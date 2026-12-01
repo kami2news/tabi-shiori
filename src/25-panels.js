@@ -50,30 +50,81 @@ function itemRow(t, it){
     meta:it.cost ? esc(costLabel(t, it.cost, it.costUnit)) : ''});
 }
 function dayLabel(t, d){ var dt = dayDate(t, d); return d + '日目' + (dt ? ' ' + md(dt) : ''); }
+/* 編集画面の縦の行程: 押すと予定を開く行。時間の重なりと空き時間をあいだに出す */
+function etlRow(t, it){
+  var move = it.cat === 'move', k = lineKind(it.mode);
+  var desc = move ? [it.from || it.to ? (it.from || '?') + ' → ' + (it.to || '?') : '', [modeLabel(it.mode), it.service].filter(Boolean).join(' '), it.seat, duration(it.start, it.end)]
+    : [it.place && it.place !== it.title ? it.place : '', it.end ? '〜' + tm(it.end) + (duration(it.start, it.end) ? '（' + duration(it.start, it.end) + '）' : '') : ''];
+  desc = desc.filter(Boolean).join(' · ') + (it.memo ? (desc.filter(Boolean).length ? ' · ' : '') + 'メモあり' : '');
+  return '<li class="etl-row' + (move ? ' etl-row--seg' : '') + '"><button type="button" class="etl-main" data-act="edit-item" data-id="' + esc(it.id) + '" id="item-' + esc(it.id) + '">' +
+    '<span class="etl-time num">' + (it.start ? tm(it.start) : '<span class="muted">—</span><span class="sr">時刻なし</span>') + (move && it.start ? '<small>発</small>' : '') + '</span>' +
+    '<span class="etl-spine" aria-hidden="true">' + (move ? '<span class="ln ln--v" data-line="' + k + '"></span>' : catMark(it.cat, 'etl-mark')) + '</span>' +
+    '<span class="etl-body"><span class="etl-text"><span class="etl-title">' + esc(it.title) + (move ? '<span class="sr">（' + LINE_LABEL[k] + '）</span>' : '') + '</span>' + (desc ? '<span class="etl-desc">' + esc(desc) + '</span>' : '') + '</span>' +
+    (it.cost ? '<span class="etl-cost num">' + esc(costLabel(t, it.cost, it.costUnit)) + '</span>' : '') + '</span></button></li>';
+}
+function etlNote(text, warn){
+  return '<li class="etl-note' + (warn ? ' etl-note--warn' : '') + '"><span class="etl-time"></span><span class="etl-spine" aria-hidden="true"></span><span class="etl-note__text">' + (warn ? icon('status-warning') : '') + text + '</span></li>';
+}
+function etlKey(time, label, place, cls){
+  return '<li class="etl-row etl-row--key"><div class="etl-main etl-main--static"><span class="etl-time num">' + esc(tm(time)) + '</span><span class="etl-spine" aria-hidden="true"><span class="tl-dot ' + cls + '"></span></span>' +
+    '<span class="etl-body"><span class="etl-text"><span class="etl-title">' + label + '</span>' + (place ? '<span class="etl-desc">' + esc(place) + '</span>' : '') + '</span></span></div></li>';
+}
+function dayEditor(t, d){
+  var items = sortItems(t.items.filter(function(it){ return it.day === d; }));
+  var rows = [];
+  if (d === 1 && (t.meet.time || t.meet.place)) rows.push(etlKey(t.meet.time, '集合', t.meet.place, 'tl-dot--meet'));
+  var prev = null, dt0 = dayDate(t, d), now = new Date(), nowM = null;
+  if (dt0 && dt0.getFullYear() === now.getFullYear() && dt0.getMonth() === now.getMonth() && dt0.getDate() === now.getDate()) nowM = now.getHours() * 60 + now.getMinutes();
+  var nowRow = function(){ return '<li class="etl-now"><span class="etl-time num">' + now.getHours() + ':' + String(now.getMinutes()).padStart(2, '0') + '</span><span class="etl-spine" aria-hidden="true"><span class="etl-now__dot"></span></span><span class="etl-now__text">いま</span></li>'; };
+  items.forEach(function(it){
+    if (nowM != null && it.start && minutesOf(it.start) > nowM) { rows.push(nowRow()); nowM = null; }
+    if (prev && prev.start && it.start) {
+      var pe = minutesOf(prev.end || prev.start), ns = minutesOf(it.start);
+      if (prev.end && ns < pe) rows.push(etlNote('「' + esc(prev.title) + '」と時間が重なっています（' + tm(prev.end) + ' まで）', true));
+      else if (prev.end && ns - pe >= 60) rows.push(etlNote('空き時間 ' + duration(prev.end, it.start)));
+    }
+    rows.push(etlRow(t, it));
+    if (it.start) prev = it;
+  });
+  if (nowM != null && items.length) rows.push(nowRow());
+  var st = stayForNight(t, d);
+  if (st && !items.some(function(it){ return it.cat === 'stay'; })) rows.push(etlKey(st.checkin, esc(st.name) + ' に泊まる', st.address, 'tl-dot--stay'));
+  if (d === t.days && (t.disband.time || t.disband.place)) rows.push(etlKey(t.disband.time, '解散', t.disband.place, 'tl-dot--meet'));
+  return rows.length ? '<ol class="etl">' + rows.join('') + '</ol>' : '';
+}
 function panelSchedule(t){
-  var h = '';
-  if (t.meet.time || t.meet.place) h += '<p class="meet-line">' + icon('people') + '<span><b>集合</b> ' + esc([tm(t.meet.time), t.meet.place].filter(Boolean).join(' ')) + '</span></p>';
-  var used = {}; t.items.forEach(function(it){ used[it.cat] = 1; });
+  var view = ui.schedView || 'day';
+  var h = '<div class="sched-tools"><div class="km1-seg" role="radiogroup" aria-label="日程の見せ方">' +
+    [['day','日ごと'],['table','行程表']].map(function(v){ var on = view === v[0]; return '<button type="button" role="radio" aria-checked="' + on + '" class="km1-seg__opt' + (on ? ' km1-seg__opt--on' : '') + '" data-act="sched-view" data-view="' + v[0] + '" tabindex="' + (on ? 0 : -1) + '">' + v[1] + '</button>'; }).join('') +
+    '</div></div>';
+  if (view === 'table') {
+    var it = itineraryTable(t);
+    h += '<section class="sec">' + secHead('行程表', {count:t.days + NB + '日', end:'<span class="sec-hint">行を押すとその日を開きます</span>'}) + '<div class="rt-screen">' + it.head +
+      it.rows.map(function(r, i){ return '<button type="button" class="rt-open" data-act="open-day" data-day="' + (i + 1) + '" id="rt-day-' + (i + 1) + '" aria-label="' + (i + 1) + '日目を開く">' + r + '</button>'; }).join('') + '</div>' +
+      lineLegend(usedLines(t)) + '<p class="sec-note">食事の「○」は日程の食事から、「宿」は宿の朝食・夕食つきから出しています。</p></section>';
+    return h;
+  }
   for (var d = 1; d <= t.days; d++) {
-    var items = sortItems(t.items.filter(function(it){ return it.day === d; }));
+    var n = t.items.filter(function(x){ return x.day === d; }).length;
     var dt = dayDate(t, d), title = t.dayTitles[d] || '';
     h += '<section class="sec" aria-labelledby="day-' + d + '">' +
-      secHead('<span class="num">' + d + '</span>日目', {id:'day-' + d, sub:(dt ? md(dt) : '') + (title ? '<span class="day-title">' + esc(title) + '</span>' : ''), count:items.length + NB + '件',
+      secHead('<span class="num">' + d + '</span>日目', {id:'day-' + d, sub:(dt ? md(dt) : '') + (title ? '<span class="day-title">' + esc(title) + '</span>' : ''), count:n + NB + '件',
         end:'<button type="button" class="km1-btn km1-btn--sm km1-btn--subtle" data-act="day-title" data-day="' + d + '" id="day-title-' + d + '">' + icon('edit') + '<span>' + (title ? '題名を直す' : '題名を付ける') + '<span class="sr">（' + d + '日目）</span></span></button>' +
           addBtn('add-item', '予定を追加<span class="sr">（' + d + '日目）</span>', 'add-day-' + d, ' data-day="' + d + '"')});
-    if (items.length) h += '<ul class="km1-list km1-list--dividers">' + items.map(function(it){ return itemRow(t, it); }).join('') + '</ul>';
-    else h += emptyRow('この日の予定はまだありません。「予定を追加」から入れるか、「行きたい所」から日程に入れます。');
+    var body = dayEditor(t, d);
+    h += n || body ? body : '';
+    if (!n) h += emptyRow('この日の予定はまだありません。「予定を追加」から入れるか、「行きたい所」から日程に入れます。');
     h += '</section>';
   }
-  if (t.disband.time || t.disband.place) h += '<p class="meet-line">' + icon('flag') + '<span><b>解散</b> ' + esc([tm(t.disband.time), t.disband.place].filter(Boolean).join(' ')) + '</span></p>';
   var out = t.items.filter(function(it){ return it.day > t.days || it.day < 1; });
   if (out.length) {
     h += '<section class="sec"><div class="km1-alert km1-alert--warning"><span class="km1-alert__icon">' + icon('status-warning') + '</span><div class="km1-alert__body"><p class="km1-alert__title">どの日にも入っていない予定が ' + out.length + NB + '件あります</p>' +
       '<p class="km1-alert__text">旅の日数を短くしたためです。予定を開いて日を選び直すと、日程に戻ります。</p></div></div>' +
-      '<ul class="km1-list km1-list--dividers">' + sortItems(out).map(function(it){ return itemRow(t, it); }).join('') + '</ul></section>';
+      '<ol class="etl">' + sortItems(out).map(function(it){ return etlRow(t, it); }).join('') + '</ol></section>';
   }
+  var used = {}; t.items.forEach(function(it){ if (it.cat !== 'move') used[it.cat] = 1; });
   var ids = CATS.filter(function(c){ return used[c.id]; }).map(function(c){ return c.id; });
-  if (ids.length) h += '<section class="sec">' + secHead('種類の見分け方') + '<div style="margin-top:12px">' + catLegend(ids) + '</div></section>';
+  if (ids.length || usedLines(t).length) h += '<section class="sec">' + secHead('印と線の見方') + '<div class="legend-box">' + (ids.length ? catLegend(ids) : '') + lineLegend(usedLines(t)) + '</div></section>';
   return h;
 }
 
@@ -102,7 +153,8 @@ function packGroups(t){
 function panelPacking(t){
   var done = t.packing.filter(function(p){ return p.done; }).length, all = t.packing.length;
   var pct = all ? Math.round(done / all * 100) : 0;
-  var h = '<section class="sec">' + secHead('持ち物', {count:done + ' / ' + all, end:'<button type="button" class="km1-btn km1-btn--sm" data-act="pack-preset">' + icon('task-list') + 'よく使う持ち物をまとめて追加</button>'});
+  var others = data.trips.filter(function(x){ return x !== t && x.packing.length; });
+  var h = '<section class="sec">' + secHead('持ち物', {count:done + ' / ' + all, end:(others.length ? '<button type="button" class="km1-btn km1-btn--sm" data-act="pack-copy" id="pack-copy">' + icon('copy') + 'ほかの旅から写す</button>' : '') + '<button type="button" class="km1-btn km1-btn--sm" data-act="pack-preset">' + icon('task-list') + 'よく使う持ち物をまとめて追加</button>'});
   if (all) h += '<div class="km1-progress' + (done === all ? ' km1-progress--success' : '') + '" style="margin-top:12px"><div class="km1-progress__head"><span class="km1-progress__label">準備できた持ち物</span><span class="km1-progress__value num">' + (done === all ? 'すべて準備済み' : done + ' / ' + all + NB + '個') + '</span></div>' +
     '<div class="km1-progress__track" role="progressbar" aria-label="準備できた持ち物" aria-valuemin="0" aria-valuemax="' + all + '" aria-valuenow="' + done + '"><div class="km1-progress__bar" style="width:' + pct + '%"></div></div></div>';
   h += '<form class="pack-add" data-form="pack-add" novalidate>' +
@@ -178,7 +230,49 @@ function panelBudget(t){
     return editRow({act:'edit-exp', id:x.id, domId:'exp-' + x.id, mark:catMark(x.cat), title:esc(x.name),
       desc:esc(cat(x.cat).label) + ' · ' + esc(costLabel(t, x.amount, x.unit)), meta:esc(yen((Number(x.amount) || 0) * (x.unit === 'total' ? 1 : b.n)))});
   }).join('') + '</ul>' : emptyRow('現地での交通費やお土産代など、予定に入らない費用をここに入れます。');
-  return h + '</section>';
+  return h + '</section>' + panelSettle(t);
+}
+
+/* 立て替えと精算: 誰がいくら払ったかから、誰が誰にいくら渡せばよいかを出す */
+function settle(t){
+  var bal = {}, paid = {}, owe = {};
+  t.members.forEach(function(m){ bal[m.id] = 0; paid[m.id] = 0; owe[m.id] = 0; });
+  t.payments.forEach(function(p){
+    var among = (p.among && p.among.length ? p.among : t.members.map(function(m){ return m.id; })).filter(function(id){ return id in bal; });
+    if (!(p.payer in bal) || !among.length) return;
+    var amt = Number(p.amount) || 0;
+    paid[p.payer] += amt; bal[p.payer] += amt;
+    among.forEach(function(id){ owe[id] += amt / among.length; bal[id] -= amt / among.length; });
+  });
+  var cred = [], debt = [];
+  Object.keys(bal).forEach(function(id){ var v = Math.round(bal[id]); if (v > 0) cred.push({id:id, v:v}); else if (v < 0) debt.push({id:id, v:-v}); });
+  cred.sort(function(a, b){ return b.v - a.v; }); debt.sort(function(a, b){ return b.v - a.v; });
+  var moves = [], i = 0, j = 0;
+  while (i < debt.length && j < cred.length) {
+    var x = Math.min(debt[i].v, cred[j].v);
+    if (x > 0) moves.push({from:debt[i].id, to:cred[j].id, v:x});
+    debt[i].v -= x; cred[j].v -= x;
+    if (debt[i].v <= 0) i++; if (cred[j].v <= 0) j++;
+  }
+  return {paid:paid, owe:owe, bal:bal, moves:moves};
+}
+function memberName(t, id){ var m = find(t.members, id); return m ? m.name : '（外れた人）'; }
+function panelSettle(t){
+  var h = '<section class="sec">' + secHead('立て替えと精算', {count:t.payments.length + NB + '件', end:t.members.length >= 2 ? addBtn('add-pay', '立て替えを記録', 'add-pay') : ''});
+  if (t.members.length < 2) return h + emptyRow('参加する人が 2 人以上いると、誰が誰にいくら渡せばよいかを出せます。人は「基本情報」で足します。') + '</section>';
+  if (!t.payments.length) return h + emptyRow('宿代やごはん代を誰かがまとめて払ったら、ここに記録します。旅の最後に、誰が誰にいくら渡せば精算できるかを出します。') + '</section>';
+  h += '<ul class="km1-list km1-list--dividers">' + t.payments.map(function(p){
+    var among = p.among && p.among.length && p.among.length < t.members.length ? p.among.map(function(id){ return memberName(t, id); }).join('、') + 'で割る' : '全員で割る';
+    return editRow({act:'edit-pay', id:p.id, domId:'pay-' + p.id, lead:icon('wallet'), title:esc(p.title || '立て替え'), desc:esc(memberName(t, p.payer) + 'が払った · ' + among), meta:esc(yen(p.amount))});
+  }).join('') + '</ul>';
+  var r = settle(t);
+  h += '<h3 class="sub-title">精算のしかた</h3>';
+  h += r.moves.length ? '<ul class="settle-list">' + r.moves.map(function(m){
+    return '<li><span class="settle-who">' + esc(memberName(t, m.from)) + '</span>' + icon('arrow-right') + '<span class="settle-who">' + esc(memberName(t, m.to)) + '</span><span class="settle-amt num">' + esc(yen(m.v)) + '</span></li>';
+  }).join('') + '</ul>' : '<p class="sec-note">いまは精算の必要はありません。</p>';
+  h += '<h3 class="sub-title">一人ずつの内訳</h3><div class="settle-table" role="table" aria-label="一人ずつの内訳"><div class="settle-row settle-row--head" role="row"><span role="columnheader">名前</span><span role="columnheader">払った</span><span role="columnheader">負担</span><span role="columnheader">差</span></div>' +
+    t.members.map(function(m){ var b = Math.round(r.bal[m.id]); return '<div class="settle-row" role="row"><span role="cell">' + esc(m.name) + '</span><span role="cell" class="num">' + esc(yen(r.paid[m.id])) + '</span><span role="cell" class="num">' + esc(yen(r.owe[m.id])) + '</span><span role="cell" class="num">' + (b > 0 ? '受け取る ' + esc(yen(b)) : b < 0 ? '渡す ' + esc(yen(-b)) : '0' + NB + '円') + '</span></div>'; }).join('') + '</div>';
+  return h + '<p class="sec-note">1 円未満は四捨五入しています。立て替えの記録は、しおりには載りません。</p></section>';
 }
 
 /* 宿と連絡先 */

@@ -117,9 +117,11 @@ function sampleTrip(){
   var I = function(day, start, end, c, title, extra){ return Object.assign({id:uid(), day:day, start:start, end:end, cat:c, title:title, place:'', cost:0, costUnit:'person', url:'', memo:''}, extra || {}); };
   var P = function(g, n, o){ return Object.assign({id:uid(), group:g, name:n, done:false}, o || {}); };
   var M = function(n, r, note){ return {id:uid(), name:n, role:r, note:note}; };
+  var mem = [M('あや', '幹事', '時間の管理はまかせて'), M('けい', '会計', '立て替えはその日のうちに精算'), M('みお', '写真係', '朝が弱いので起こしてください')];
   return normalizeTrip({
     id:uid(), title:'金沢 2泊3日', destination:'石川県金沢市', start:iso(s), days:3,
-    members:[M('あや', '幹事', '時間の管理はまかせて'), M('けい', '会計', '立て替えはその日のうちに精算'), M('みお', '写真係', '朝が弱いので起こしてください')],
+    members:mem,
+    payments:[{id:uid(), title:'宿代（2 泊分）', amount:54000, payer:mem[1].id, among:[]}, {id:uid(), title:'金沢おでん', amount:12000, payer:mem[0].id, among:[]}],
     theme:'冬の北陸で、おいしいものと古い町並みを歩く', cover:'brand', budgetLimit:80000, createdAt:Date.now(),
     meet:{time:'07:30', place:'東京駅 北陸新幹線の改札前'}, disband:{time:'17:40', place:'東京駅'},
     dayTitles:{1:'金沢へ。兼六園と美術館', 2:'茶屋街と武家屋敷を歩く', 3:'お土産を買って帰る'},
@@ -153,4 +155,46 @@ function sampleTrip(){
     contacts:[{id:uid(), name:'宿泊先のホテル', phone:'', note:'チェックインは 15:00 から'}],
     notes:[{id:uid(), title:'服装の目安', body:'12 月の金沢は雨や雪の日が多い。防水の靴と厚手の上着。'}, {id:uid(), title:'雨の日の予定', body:'兼六園は短めにして、21世紀美術館と鈴木大拙館を長めにする。'}]
   });
+}
+
+/* 立て替え: 払った人と、割る人を選ぶ */
+function payDialog(t, p){
+  var isNew = !p; p = p || {payer:(t.members[0] || {}).id, among:[]};
+  var all = !p.among || !p.among.length;
+  var body = field('g-ptitle', '内容', '<input class="km1-input" id="g-ptitle" name="ptitle" value="' + esc(p.title || '') + '" aria-describedby="g-ptitle-hint">', '例：宿代（2 泊分）', null, true) +
+    '<div class="frow">' + field('g-pamount', '金額（円）', '<input class="km1-input num" id="g-pamount" name="pamount" inputmode="numeric" value="' + (p.amount || '') + '" aria-describedby="g-pamount-hint">', '', null, true) +
+    field('g-payer', '払った人', '<select class="km1-select" id="g-payer" name="payer">' + t.members.map(function(m){ return '<option value="' + esc(m.id) + '"' + (m.id === p.payer ? ' selected' : '') + '>' + esc(m.name) + '</option>'; }).join('') + '</select>') + '</div>' +
+    '<fieldset class="cat-pick" id="g-among" aria-describedby="g-among-hint"><legend>割る人</legend><div class="pay-among">' + t.members.map(function(m){
+      return '<label class="km1-check"><input type="checkbox" class="km1-check__box" name="among" value="' + esc(m.id) + '"' + (all || p.among.indexOf(m.id) >= 0 ? ' checked' : '') + '><span>' + esc(m.name) + '</span></label>';
+    }).join('') + '</div><span class="km1-hint" id="g-among-hint">払った人も、割る人に入れるとその分を負担します。</span></fieldset>';
+  openDialog({title:isNew ? '立て替えを記録' : '立て替えを編集', body:body, submitLabel:isNew ? '記録' : '保存', deleteLabel:'この記録を削除',
+    focusSel:isNew ? '#add-pay' : '#pay-' + p.id,
+    onDelete:isNew ? null : function(){ removeWithUndo(t, 'payments', p, p.title || '立て替え', '#add-pay'); },
+    onSubmit:function(f, fail){
+      var title = val(f, 'ptitle'), amt = parseAmount(val(f, 'pamount'));
+      var among = $$('input[name=among]:checked', f).map(function(x){ return x.value; });
+      if (!title) fail('ptitle', '内容を入力してください。');
+      if (isNaN(amt) || !amt) fail('pamount', '金額を数字で入力してください（例：27000）。');
+      if (!among.length) { var h = $('#g-among-hint', f); h.textContent = '割る人を 1 人以上選んでください。'; h.classList.add('km1-hint--error'); $('input[name=among]', f).focus(); return false; }
+      if (!title || isNaN(amt) || !amt) return false;
+      var rec = isNew ? {id:uid()} : p;
+      Object.assign(rec, {title:title, amount:amt, payer:val(f, 'payer'), among:among.length === t.members.length ? [] : among});
+      if (isNew) t.payments.push(rec);
+      commit(); render(); return '#pay-' + rec.id;
+    }});
+}
+
+/* ほかの旅の持ち物を写す */
+function packCopyDialog(t){
+  var others = data.trips.filter(function(x){ return x !== t && x.packing.length; });
+  openDialog({title:'ほかの旅から持ち物を写す', submitLabel:'写す', focusSel:'#pack-copy',
+    body:field('g-src', '写す元の旅', '<select class="km1-select" id="g-src" name="src">' + others.map(function(x){ return '<option value="' + esc(x.id) + '">' + esc((x.title || '名前のない旅') + '（' + x.packing.length + ' 個）') + '</option>'; }).join('') + '</select>', '同じ名前の持ち物はとばします。準備の印は外して写します。'),
+    onSubmit:function(f){
+      var src = find(data.trips, val(f, 'src')); if (!src) return false;
+      var have = {}, n = 0; t.packing.forEach(function(x){ have[x.name] = 1; });
+      src.packing.forEach(function(x){ if (!have[x.name]) { t.packing.push({id:uid(), group:x.group, name:x.name, must:!!x.must, owner:'', done:false}); n++; } });
+      commit(); render();
+      toast(n ? '「' + (src.title || '名前のない旅') + '」から持ち物を ' + n + NB + '個写しました。' : '写す持ち物はありませんでした（すべて入っています）。', {kind:n ? 'success' : 'info'});
+      return '#pack-copy';
+    }});
 }

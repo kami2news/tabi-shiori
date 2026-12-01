@@ -142,7 +142,7 @@ function okId(id){ return typeof id === 'string' && /^[a-z0-9]{4,32}$/i.test(id)
 function normalizeTrip(t){
   if (!okId(t.id)) t.id = uid();
   t.members = (t.members || []).map(function(m){ return typeof m === 'string' ? {id:uid(), name:m, role:'', note:''} : m; });
-  ['items','packing','expenses','contacts','notes','stays','wishes','souvenirs','rules','troubles'].forEach(function(k){
+  ['items','packing','expenses','contacts','notes','stays','wishes','souvenirs','rules','troubles','payments'].forEach(function(k){
     t[k] = t[k] || []; t[k].forEach(function(x){ if (!okId(x.id)) x.id = uid(); });
   });
   t.members.forEach(function(x){ if (!okId(x.id)) x.id = uid(); });

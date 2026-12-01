@@ -93,8 +93,29 @@ function itemDialog(t, it, day, prefill, onAdded){
     submitLabel: isNew ? '追加' : '保存',
     deleteLabel: 'この予定を削除',
     focusSel: isNew ? '#add-day-' + (day || 1) : '#item-' + it.id,
+    extra: isNew ? null : {label:'この予定を複製', icon:'copy', fn:function(){
+      var c = clone(it); c.id = uid(); t.items.push(c); commit(); render();
+      toast('「' + it.title + '」を複製しました。日や時刻を直します。', {kind:'success'});
+      itemDialog(t, c);
+    }},
     onOpen: function(d){
-      $$('input[name=cat]', d).forEach(function(r){ r.addEventListener('change', function(){ $('#f-move', d).hidden = r.value !== 'move' || !r.checked; }); });
+      // 移動の出発地は、その日の直前の場所（前の移動の到着地、集合場所、前の夜の宿）で埋めておく
+      var guessFrom = function(){
+        var dd = parseInt($('#f-day', d).value, 10) || 1, st = $('#f-start', d).value || '99:99', place = '';
+        sortItems(t.items.filter(function(x){ return x.day === dd && x.id !== it.id && x.start && x.start <= st; })).forEach(function(x){ if (x.cat === 'move' && x.to) place = x.to; else if (x.place) place = x.place; });
+        if (!place && dd === 1) place = t.meet.place;
+        if (!place) { var s0 = stayForNight(t, dd - 1); if (s0) place = s0.name; }
+        return place;
+      };
+      var lastGuess = null;
+      var fill = function(){
+        var from = $('#f-from', d), isMove = ($('input[name=cat]:checked', d) || {}).value === 'move';
+        if (isMove && (!from.value || from.value === lastGuess)) { lastGuess = guessFrom(); from.value = lastGuess; }
+      };
+      $$('input[name=cat]', d).forEach(function(r){ r.addEventListener('change', function(){
+        $('#f-move', d).hidden = r.value !== 'move' || !r.checked; fill();
+      }); });
+      $('#f-start', d).addEventListener('change', fill); $('#f-day', d).addEventListener('change', fill);
     },
     onDelete: isNew ? null : function(){
       var snap = clone(t.items), title = it.title;

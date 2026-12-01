@@ -38,6 +38,11 @@ document.addEventListener('click', function(e){
     case 'add-note': noteDialog(t); break;
     case 'edit-note': noteDialog(t, find(t.notes, el.dataset.id)); break;
     case 'add-contact': contactDialog(t); break;
+    case 'sched-view': ui.schedView = el.dataset.view; focusAfter = '[data-view="' + el.dataset.view + '"]'; render(); break;
+    case 'open-day': ui.schedView = 'day'; focusAfter = '#add-day-' + el.dataset.day; render(); var sec = document.getElementById('day-' + el.dataset.day); if (sec) sec.scrollIntoView({block:'start'}); break;
+    case 'add-pay': payDialog(t); break;
+    case 'edit-pay': payDialog(t, find(t.payments, el.dataset.id)); break;
+    case 'pack-copy': packCopyDialog(t); break;
     case 'day-title': dayTitleDialog(t, parseInt(el.dataset.day, 10)); break;
     case 'add-member': memberDialog(t); break;
     case 'edit-member': memberDialog(t, find(t.members, el.dataset.id)); break;
@@ -71,6 +76,7 @@ document.addEventListener('click', function(e){
       c.packing.forEach(function(x){ x.done = false; x.id = uid(); });
       ['items','expenses','contacts','notes','stays','wishes','souvenirs','rules','troubles','members'].forEach(function(k){ c[k].forEach(function(x){ x.id = uid(); }); });
       c.souvenirs.forEach(function(x){ x.done = false; });
+      c.payments = [];
       data.trips.push(c); commit(); focusAfter = '#tab-info'; go('#trip-' + c.id + '-info');
       toast('「' + c.title + '」を作りました。名前と日にちを直してください。', {kind:'success'});
       break;
