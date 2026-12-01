@@ -13,7 +13,7 @@ assert imp.startswith('@import'), imp
 app_css = (SRC / 'app.css').read_text(encoding='utf8')
 style = imp + '\n' + tokens + '\n' + bundle_rest + '\n' + app_css
 
-js = (SRC / 'app.js').read_text(encoding='utf8')
+js = "(function(){\n'use strict';\n" + ''.join(f.read_text(encoding='utf8') + '\n' for f in sorted(SRC.glob('[0-9][0-9]-*.js'))) + '})();\n'
 sprite = (KM1 / 'icons' / 'sprite-20.svg').read_text(encoding='utf8')
 symbols = {m.group(2): m.group(1) for m in re.finditer(r'(<symbol id="km1-([^"]+)".*?</symbol>)', sprite, re.S)}
 names = {n[:-8] for n in symbols if n.endswith('-regular')}
