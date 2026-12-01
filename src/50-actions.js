@@ -38,6 +38,7 @@ document.addEventListener('click', function(e){
     case 'add-note': noteDialog(t); break;
     case 'edit-note': noteDialog(t, find(t.notes, el.dataset.id)); break;
     case 'add-contact': contactDialog(t); break;
+    case 'go-today': e.preventDefault(); ui.scrollToday = true; ui.schedView = 'day'; go('#trip-' + el.dataset.id + '-schedule'); break;
     case 'sched-view': ui.schedView = el.dataset.view; focusAfter = '[data-view="' + el.dataset.view + '"]'; render(); break;
     case 'open-day': ui.schedView = 'day'; focusAfter = '#add-day-' + el.dataset.day; render(); var sec = document.getElementById('day-' + el.dataset.day); if (sec) sec.scrollIntoView({block:'start'}); break;
     case 'add-pay': payDialog(t); break;

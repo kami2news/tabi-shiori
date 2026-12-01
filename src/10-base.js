@@ -215,7 +215,11 @@ function route(){
     ui.tripId = p[1];
     if (!trip()) { ui.view = 'list'; ui.tripId = null; }
     else if (p[0] === 'shiori') ui.view = 'booklet';
-    else { ui.view = 'trip'; ui.tab = TABS.some(function(t){ return t.id === p[2]; }) ? p[2] : 'schedule'; }
+    else {
+      var prevTrip = ui.lastTrip; ui.view = 'trip'; ui.tab = TABS.some(function(t){ return t.id === p[2]; }) ? p[2] : 'schedule';
+      if (prevTrip !== ui.tripId && ui.tab === 'schedule' && todayDay(trip())) { ui.scrollToday = true; ui.schedView = 'day'; }
+      ui.lastTrip = ui.tripId;
+    }
   } else { ui.view = 'list'; ui.tripId = null; }
   render();
 }

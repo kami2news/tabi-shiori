@@ -53,7 +53,7 @@ a{color:var(--brand-ink)}
 }
 
 /* 案内表示の組み方: 見出しの下に太い罫、行の間に細い罫 */
-.sec{margin-top:var(--space-xxxl)}
+.sec{margin-top:var(--space-xxxl);scroll-margin-top:64px}
 .sec:first-child{margin-top:0}
 .sec-head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--space-xs) var(--space-sm);padding-bottom:6px;border-bottom:var(--stroke-thick,2px) solid var(--ink)}
 .sec-title{margin:0;font:600 16px/24px var(--font-sans);color:var(--ink)}
@@ -237,6 +237,26 @@ button.etl-main:active{background:var(--surface-pressed)}
 .settle-row--head{font:600 12px/18px var(--font-sans);color:var(--ink-secondary);border-bottom-color:var(--ink)}
 .settle-row--head span:not(:first-child){text-align:right}
 @media (max-width:479px){.settle-row{grid-template-columns:minmax(0,1fr) 6em 6em;}.settle-row span:nth-child(3){display:none}}
+
+/* 地図のリンクと「今日」 */
+.etl-row{display:flex;align-items:flex-start}
+.etl-row>.etl-main{flex:1;min-width:0}
+.map-link{flex:none;margin:6px 0 0 var(--space-xxs);color:var(--ink-secondary)}
+.map-gap{flex:none;width:var(--control-height);margin-left:var(--space-xxs)}
+.etl-row--key>.etl-main{padding-right:calc(var(--control-height) + var(--space-md) + var(--space-xxs))}
+.km1-li>.map-link{align-self:center;margin:0 var(--space-xs) 0 0}
+.input-with-btn{display:flex;gap:var(--space-sm)}
+.input-with-btn .km1-input{flex:1;min-width:0}
+.input-with-btn .km1-btn{flex:none}
+@media (max-width:479px){.input-with-btn{flex-direction:column}}
+.today-card{display:flex;flex-direction:column;gap:2px;margin:var(--space-md) 0 var(--space-xs);padding:var(--space-md) var(--space-lg);border-radius:var(--radius-md);background:var(--brand-band);color:var(--on-brand);text-decoration:none}
+.today-card:hover{background:var(--brand-hover)}
+.today-card:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+.today-card__label{font:600 12px/18px var(--font-sans);color:var(--on-brand-subtle)}
+.today-card__title{font:600 16px/24px var(--font-sans)}
+.today-card__go{display:inline-flex;align-items:center;gap:4px;margin-top:var(--space-xs);font:600 14px/20px var(--font-sans)}
+.today-card .km1-icon{color:inherit;--icon-tint-start:transparent;--icon-tint-end:transparent}
+.sec-title .km1-badge{margin-left:var(--space-sm);vertical-align:2px}
 
 /* ===== しおり（決まった大きさのページ）===== */
 .bk-toolbar{position:sticky;top:48px;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-sm) var(--space-lg);padding:var(--space-sm) var(--space-xxl);background:var(--surface);border-bottom:1px solid var(--stroke-subtle)}

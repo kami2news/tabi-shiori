@@ -14,6 +14,11 @@ function render(){
     '</div>';
   renderBar(); renderBanner();
   if (ui.view === 'booklet') layoutBooklet();
+  if (ui.scrollToday) {
+    var tt = trip(), sd = tt && todayDay(tt), sec = sd && document.getElementById('sec-day-' + sd);
+    ui.scrollToday = false;
+    if (sec) { sec.scrollIntoView({block:'start'}); if (!focusAfter) focusAfter = '#add-day-' + sd; }
+  }
   if (focusAfter) {
     var el = $(focusAfter); focusAfter = null;
     if (el) el.focus();
@@ -60,6 +65,13 @@ function renderSide(){
   var list = sortedTrips();
   var h = '<div class="sec-head"><h1 class="sec-title">旅の一覧</h1><span class="sec-count">' + list.length + '</span>' +
     '<span class="sec-head__end"><button type="button" class="km1-btn' + (ui.view === 'list' ? ' km1-btn--primary' : '') + '" data-act="new-trip" id="new-trip">' + icon('add') + '旅を追加</button></span></div>';
+  var ongoing = list.filter(function(x){ return todayDay(x); })[0];
+  if (ongoing) {
+    var od = todayDay(ongoing);
+    h += '<a class="today-card" href="#trip-' + esc(ongoing.id) + '-schedule" data-act="go-today" data-id="' + esc(ongoing.id) + '">' +
+      '<span class="today-card__label">旅行中 · ' + od + '日目</span><span class="today-card__title">' + esc(ongoing.title || '名前のない旅') + '</span>' +
+      '<span class="today-card__go">今日の日程を開く' + icon('chevron-right') + '</span></a>';
+  }
   if (!list.length) {
     h += '<div class="km1-empty"><span class="km1-empty__icon">' + icon('map', {size:24}) + '</span><p class="km1-empty__title">旅はまだありません</p>' +
       '<p class="km1-empty__body">「旅を追加」で名前と日にちを決めると、日ごとの予定・持ち物・予算をまとめて、しおりとして印刷できます。</p>' +

@@ -18,6 +18,7 @@ function editRow(o){
     (o.desc ? '<span class="km1-li__desc">' + o.desc + '</span>' : '') + '</span>' +
     (o.meta ? '<span class="km1-li__meta num">' + o.meta + '</span>' : '') + '</button></li>';
 }
+function withMap(rowHtml, url, label){ return url ? rowHtml.replace(/<\/li>$/, mapLink(url, label) + '</li>') : rowHtml; }
 function badge(text, kind){ return '<span class="km1-badge ' + (kind ? 'km1-badge--' + kind : 'km1-badge--outline') + ' row-badge">' + text + '</span>'; }
 function emptyRow(text){ return '<p class="empty-row">' + text + '</p>'; }
 
@@ -60,7 +61,8 @@ function etlRow(t, it){
     '<span class="etl-time num">' + (it.start ? tm(it.start) : '<span class="muted">—</span><span class="sr">時刻なし</span>') + (move && it.start ? '<small>発</small>' : '') + '</span>' +
     '<span class="etl-spine" aria-hidden="true">' + (move ? '<span class="ln ln--v" data-line="' + k + '"></span>' : catMark(it.cat, 'etl-mark')) + '</span>' +
     '<span class="etl-body"><span class="etl-text"><span class="etl-title">' + esc(it.title) + (move ? '<span class="sr">（' + LINE_LABEL[k] + '）</span>' : '') + '</span>' + (desc ? '<span class="etl-desc">' + esc(desc) + '</span>' : '') + '</span>' +
-    (it.cost ? '<span class="etl-cost num">' + esc(costLabel(t, it.cost, it.costUnit)) + '</span>' : '') + '</span></button></li>';
+    (it.cost ? '<span class="etl-cost num">' + esc(costLabel(t, it.cost, it.costUnit)) + '</span>' : '') + '</span></button>' +
+    (mapLink(itemMapUrl(t, it), (move ? '「' + it.title + '」の経路' : '「' + it.title + '」の場所') + 'を地図で開く') || '<span class="map-gap" aria-hidden="true"></span>') + '</li>';
 }
 function etlNote(text, warn){
   return '<li class="etl-note' + (warn ? ' etl-note--warn' : '') + '"><span class="etl-time"></span><span class="etl-spine" aria-hidden="true"></span><span class="etl-note__text">' + (warn ? icon('status-warning') : '') + text + '</span></li>';
@@ -106,9 +108,9 @@ function panelSchedule(t){
   }
   for (var d = 1; d <= t.days; d++) {
     var n = t.items.filter(function(x){ return x.day === d; }).length;
-    var dt = dayDate(t, d), title = t.dayTitles[d] || '';
-    h += '<section class="sec" aria-labelledby="day-' + d + '">' +
-      secHead('<span class="num">' + d + '</span>日目', {id:'day-' + d, sub:(dt ? md(dt) : '') + (title ? '<span class="day-title">' + esc(title) + '</span>' : ''), count:n + NB + '件',
+    var dt = dayDate(t, d), title = t.dayTitles[d] || '', td = todayDay(t);
+    h += '<section class="sec" aria-labelledby="day-' + d + '" id="sec-day-' + d + '">' +
+      secHead('<span class="num">' + d + '</span>日目' + (td === d ? badge('今日', 'brand') : td && td + 1 === d ? badge('明日') : ''), {id:'day-' + d, sub:(dt ? md(dt) : '') + (title ? '<span class="day-title">' + esc(title) + '</span>' : ''), count:n + NB + '件',
         end:'<button type="button" class="km1-btn km1-btn--sm km1-btn--subtle" data-act="day-title" data-day="' + d + '" id="day-title-' + d + '">' + icon('edit') + '<span>' + (title ? '題名を直す' : '題名を付ける') + '<span class="sr">（' + d + '日目）</span></span></button>' +
           addBtn('add-item', '予定を追加<span class="sr">（' + d + '日目）</span>', 'add-day-' + d, ' data-day="' + d + '"')});
     var body = dayEditor(t, d);
@@ -132,9 +134,9 @@ function panelSchedule(t){
 function panelWish(t){
   var open = t.wishes.filter(function(w){ return !w.day; }), done = t.wishes.filter(function(w){ return w.day; });
   var row = function(w){
-    return editRow({act:'edit-wish', id:w.id, domId:'wish-' + w.id, lead:icon('location'), title:esc(w.name),
+    return withMap(editRow({act:'edit-wish', id:w.id, domId:'wish-' + w.id, lead:icon('location'), title:esc(w.name),
       badges:(w.rainy ? badge('雨の日も行ける') : '') + (w.day ? badge(w.day + '日目に入れた', 'success') : ''),
-      desc:esc([w.place, w.note].filter(Boolean).join(' · '))});
+      desc:esc([w.place, w.note].filter(Boolean).join(' · '))}), mapSearchUrl(w.name + ' ' + (t.destination || '')), '「' + w.name + '」を地図で開く');
   };
   var h = '<section class="sec">' + secHead('行きたい所', {count:open.length + NB + '件', end:addBtn('add-wish', '行きたい所を追加', 'add-wish')}) +
     '<p class="sec-note">時間があれば寄りたい所や、雨の日の代わりの候補を残しておきます。開いて「日程に入れる」を押すと、予定として足せます。</p>';
@@ -283,8 +285,8 @@ function stayNights(t, s){
 function panelStay(t){
   var h = '<section class="sec">' + secHead('宿', {count:t.stays.length + NB + '件', end:addBtn('add-stay', '宿を追加', 'add-stay')});
   h += t.stays.length ? '<ul class="km1-list km1-list--dividers">' + t.stays.slice().sort(function(a, b){ return (a.day || 1) - (b.day || 1); }).map(function(s){
-    return editRow({act:'edit-stay', id:s.id, domId:'stay-' + s.id, lead:icon('building'), title:esc(s.name),
-      desc:esc([stayNights(t, s), s.checkin ? 'チェックイン ' + tm(s.checkin) : '', s.checkout ? 'チェックアウト ' + tm(s.checkout) : '', s.address].filter(Boolean).join(' · ')) + (s.rooms ? ' · 部屋割りあり' : '')});
+    return withMap(editRow({act:'edit-stay', id:s.id, domId:'stay-' + s.id, lead:icon('building'), title:esc(s.name),
+      desc:esc([stayNights(t, s), s.checkin ? 'チェックイン ' + tm(s.checkin) : '', s.checkout ? 'チェックアウト ' + tm(s.checkout) : '', s.address].filter(Boolean).join(' · ')) + (s.rooms ? ' · 部屋割りあり' : '')}), mapSearchUrl(s.address || s.name), '「' + s.name + '」を地図で開く');
   }).join('') + '</ul>' : emptyRow('泊まる宿の名前・住所・電話番号・チェックインの時刻・部屋割りを入れておくと、しおりに宿のページができます。');
   h += '</section><section class="sec">' + secHead('連絡先', {count:t.contacts.length + NB + '件', end:addBtn('add-contact', '連絡先を追加', 'add-contact')});
   h += t.contacts.length ? '<ul class="km1-list km1-list--dividers">' + t.contacts.map(function(c){

@@ -80,7 +80,7 @@ function itemDialog(t, it, day, prefill, onAdded){
       field('f-service', '便名・列車名', '<input class="km1-input" id="f-service" name="service" value="' + esc(it.service || '') + '" aria-describedby="f-service-hint">', '例：かがやき 501 号、JL 123 便') +
       field('f-seat', '座席', '<input class="km1-input" id="f-seat" name="seat" value="' + esc(it.seat || '') + '" aria-describedby="f-seat-hint">', '例：7 号車 5〜7 番 A 席') +
     '</div></div></div>' +
-    field('f-place', '場所', '<input class="km1-input" id="f-place" name="place" value="' + esc(it.place || '') + '" aria-describedby="f-place-hint">', '例：石川県金沢市兼六町') +
+    field('f-place', '場所', '<div class="input-with-btn"><input class="km1-input" id="f-place" name="place" value="' + esc(it.place || '') + '" aria-describedby="f-place-hint"><button type="button" class="km1-btn" data-map-check>' + icon('map') + '地図で確かめる</button></div>', '例：石川県金沢市兼六町。移動のときは、出発と到着の経路を地図で開きます。') +
     '<div class="frow frow--cost">' +
       field('f-cost', '費用（円）', '<input class="km1-input num" id="f-cost" name="cost" inputmode="numeric" value="' + (it.cost || '') + '" aria-describedby="f-cost-hint">', '空なら費用なし') +
       field('f-unit', '費用の数え方', '<select class="km1-select" id="f-unit" name="costUnit"><option value="person"' + (it.costUnit !== 'total' ? ' selected' : '') + '>1人あたり</option><option value="total"' + (it.costUnit === 'total' ? ' selected' : '') + '>全員でこの額</option></select>') +
@@ -116,6 +116,13 @@ function itemDialog(t, it, day, prefill, onAdded){
         $('#f-move', d).hidden = r.value !== 'move' || !r.checked; fill();
       }); });
       $('#f-start', d).addEventListener('change', fill); $('#f-day', d).addEventListener('change', fill);
+      $('[data-map-check]', d).addEventListener('click', function(){
+        var isMove = ($('input[name=cat]:checked', d) || {}).value === 'move';
+        var url = isMove ? mapRouteUrl($('#f-from', d).value.trim(), $('#f-to', d).value.trim(), $('#f-mode', d).value)
+          : mapSearchUrl(($('#f-place', d).value.trim() || $('#f-title', d).value.trim()) + (t.destination && $('#f-place', d).value.indexOf(t.destination) < 0 ? ' ' + t.destination : ''));
+        if (!url) { toast(isMove ? '出発と到着を入れると、経路を地図で開けます。' : '場所か予定の名前を入れると、地図で開けます。', {kind:'warning'}); return; }
+        var a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
+      });
     },
     onDelete: isNew ? null : function(){
       var snap = clone(t.items), title = it.title;

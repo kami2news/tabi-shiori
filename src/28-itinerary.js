@@ -120,3 +120,28 @@ function dayTimeline(t, d){
   rows[rows.length - 1] = rows[rows.length - 1].replace('class="tl-row', 'class="tl-row tl-row--last');
   return rows;
 }
+
+/* 地図: 場所の検索と、移動の経路。どの端末でも開ける Google マップの共通の URL を使う */
+function mapSearchUrl(q){ q = String(q || '').trim(); return q ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q) : ''; }
+function mapRouteUrl(from, to, mode){
+  if (!from || !to) return '';
+  var tm2 = {walk:'walking', bike:'bicycling', car:'driving', bus:'transit', train:'transit', shinkansen:'transit'}[mode || ''] || 'transit';
+  return 'https://www.google.com/maps/dir/?api=1&origin=' + encodeURIComponent(from) + '&destination=' + encodeURIComponent(to) + '&travelmode=' + tm2;
+}
+function itemMapUrl(t, it){
+  if (it.cat === 'move') return mapRouteUrl(it.from, it.to, it.mode);
+  if (!it.place) return '';
+  var q = it.place;
+  if (t.destination && it.place.indexOf(t.destination) < 0) q = it.place + ' ' + t.destination;
+  return mapSearchUrl(q);
+}
+function mapLink(url, label){
+  if (!url) return '';
+  return '<a class="km1-btn km1-btn--subtle km1-btn--icon map-link" href="' + esc(url) + '" target="_blank" rel="noopener" aria-label="' + esc(label) + '">' + icon('map') + '</a>';
+}
+/* 今日が旅の何日目か（旅の外なら 0） */
+function todayDay(t){
+  var s = pd(t.start); if (!s) return 0;
+  var d = diffDays(s, today()) + 1;
+  return d >= 1 && d <= t.days ? d : 0;
+}
