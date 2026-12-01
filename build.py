@@ -4,7 +4,7 @@ import json, re, sys, pathlib
 import os
 KM1 = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else os.environ.get('KM1_DIR', '../km1-design-system'))
 SRC = pathlib.Path(__file__).parent / 'src'
-OUT = pathlib.Path(__file__).parent / 'dist' / 'index.html'
+OUT = pathlib.Path(__file__).parent / 'index.html'
 
 tokens = (KM1 / 'tokens.css').read_text(encoding='utf8')
 bundle = (KM1 / 'components' / 'bundle.css').read_text(encoding='utf8')

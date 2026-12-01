@@ -2,8 +2,8 @@ import asyncio, pathlib, sys
 from playwright.async_api import async_playwright
 
 ROOT = pathlib.Path(__file__).parent
-URL = (ROOT / 'dist' / 'index.html').as_uri()
-SHOTS = ROOT / 'shots'; SHOTS.mkdir(exist_ok=True)
+URL = (ROOT / 'index.html').as_uri()
+SHOTS = ROOT / 'shots'; SHOTS.mkdir(exist_ok=True); (ROOT / 'tmp').mkdir(exist_ok=True)
 
 MOCK = """
 window.__published = null;
@@ -54,7 +54,7 @@ async def main():
         await ctx.close()
 
         # 公開された HTML を、まっさらなブラウザで開く
-        rt = ROOT / 'dist' / 'roundtrip.html'; rt.write_text(html, encoding='utf8')
+        rt = ROOT / 'tmp' / 'roundtrip.html'; rt.write_text(html, encoding='utf8')
         ctx2 = await b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True)
         pg2 = await ctx2.new_page()
         pg2.on('pageerror', lambda e: errors.append('rt: ' + str(e)))
@@ -75,7 +75,7 @@ async def main():
         await pg3.screenshot(path=SHOTS / '12_dark_budget.png', full_page=True)
         await ctx3.close()
         # 枠の中（claude.ai と同じ状況）で、しおりをファイルに保存
-        wrap = ROOT / 'dist' / 'wrap.html'
+        wrap = ROOT / 'tmp' / 'wrap.html'
         wrap.write_text('<!DOCTYPE html><iframe id=f style="width:1200px;height:850px;border:0" src="' + rt.as_uri() + '#shiori-' + tripid + '"></iframe>')
         ctx4 = await b.new_context(viewport={'width': 1220, 'height': 870})
         await ctx4.add_init_script(MOCK)
@@ -86,7 +86,7 @@ async def main():
         await fr.click('[data-act=bk-save]'); await pg4.wait_for_timeout(300)
         dl = await fr.evaluate('window.__dl')
         print('download:', dl and dl['filename'], dl and len(dl['data']))
-        out = ROOT / 'dist' / 'booklet_file.html'; out.write_text(dl['data'], encoding='utf8')
+        out = ROOT / 'tmp' / 'booklet_file.html'; out.write_text(dl['data'], encoding='utf8')
         pg5 = await ctx4.new_page()
         pg5.on('pageerror', lambda e: errors.append('bk: ' + str(e)))
         await pg5.route('**/fonts.googleapis.com/**', lambda r: r.abort())

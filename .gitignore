@@ -1,5 +1,3 @@
 shots/
+tmp/
 __pycache__/
-dist/roundtrip.html
-dist/wrap.html
-dist/booklet_file.html

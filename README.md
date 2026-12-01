@@ -2,6 +2,8 @@
 
 旅行の計画を日ごとに組み立てて、そのまま「旅のしおり」として印刷・PDF にできる Web アプリ。1 つの HTML ファイルで動く。デザインは [KM1](https://github.com/kami2news/km1-design-system)（Microsoft Fluent 2 を土台にしたデザイン標準）に従う。
 
+**使う / Open:** https://kami2news.github.io/tabi-shiori/
+
 *A single-file web app for planning a trip day by day and printing it as a travel booklet ("tabi no shiori"). Styled with the KM1 design system.*
 
 ![日程の画面 / Schedule view](docs/schedule.png)
@@ -39,14 +41,14 @@
 ```
 src/app.css   アプリの CSS（KM1 の tokens.css・bundle.css の上に重ねる）
 src/app.js    アプリの本体（React などは使わない）
-build.py      KM1 の CSS・アイコンと合わせて dist/index.html を作る
+index.html    できあがったページ（GitHub Pages でそのまま公開）
+build.py      KM1 の CSS・アイコンと合わせて index.html を作る
 check.py      Playwright で画面を撮り、保存と読み直し・しおりのファイル保存を確かめる
-dist/         できあがった index.html
 ```
 
 ```bash
 git clone https://github.com/kami2news/km1-design-system ../km1-design-system
-python3 build.py ../km1-design-system      # dist/index.html ができる
+python3 build.py ../km1-design-system      # index.html ができる
 pip install playwright && python3 check.py  # 画面を shots/ に撮る（任意）
 ```
 
