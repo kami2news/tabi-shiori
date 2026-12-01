@@ -63,6 +63,7 @@ function stayDialog(t, s){
       {name:'day', label:'泊まり始める日', type:'select', options:dayOpts, def:1, half:true}, {name:'nights', label:'泊まる数', type:'select', options:[1,2,3,4,5,6,7].map(function(n){ return [n, n + ' 泊']; }), def:1, half:true},
       {name:'checkin', label:'チェックイン', type:'time', half:true}, {name:'checkout', label:'チェックアウト', type:'time', half:true},
       {name:'address', label:'住所'}, {name:'phone', label:'電話番号', type:'tel'},
+      {name:'breakfast', label:'朝食つき（次の日の朝）', type:'check'}, {name:'dinner', label:'夕食つき', type:'check'},
       {name:'rooms', label:'部屋割り', type:'textarea', rows:3, hint:'例：301 号室　あや・みお'}, {name:'memo', label:'メモ', type:'textarea', rows:3, hint:'例：朝食は 7:00〜9:00、大浴場は 23:00 まで'}],
     onSave:function(r, isNew){ r.day = parseInt(r.day, 10) || 1; r.nights = parseInt(r.nights, 10) || 1; if (isNew) t.stays.push(r); }, focusOf:function(r){ return '#stay-' + r.id; },
     onDelete:function(){ removeWithUndo(t, 'stays', s, s.name, '#add-stay'); }});
@@ -141,7 +142,7 @@ function sampleTrip(){
       I(3,'13:00','','shop','金沢駅でお土産',{place:'金沢駅', cost:3000}),
       I(3,'15:00','17:40','move','北陸新幹線で東京へ',{mode:'shinkansen', service:'かがやき', from:'金沢', to:'東京', cost:14500})
     ],
-    stays:[{id:uid(), name:'金沢駅近くのホテル', day:1, nights:2, checkin:'15:00', checkout:'10:00', address:'', phone:'', rooms:'和室 1 部屋（3 人）', memo:'朝食つき。大浴場あり'}],
+    stays:[{id:uid(), name:'金沢駅近くのホテル', day:1, nights:2, checkin:'15:00', checkout:'10:00', address:'', phone:'', rooms:'和室 1 部屋（3 人）', memo:'大浴場あり', breakfast:true}],
     wishes:[{id:uid(), name:'金沢港クルーズターミナル', place:'金沢駅からバス', note:'夕方の海がきれい', rainy:true}, {id:uid(), name:'石川県立図書館', place:'小立野', note:'建物を見に行きたい', rainy:true}, {id:uid(), name:'主計町茶屋街', place:'浅野川沿い', note:'夜の景色'}],
     packing:[P('貴重品','財布',{done:true, must:true}), P('貴重品','健康保険証',{must:true}), P('貴重品','新幹線のきっぷ',{must:true}), P('電子機器','スマートフォン',{done:true, must:true}), P('電子機器','充電器'), P('電子機器','モバイルバッテリー',{owner:'けい'}),
       P('衣類','着替え 2 日分'), P('衣類','厚手の上着'), P('衣類','歩きやすい靴'), P('洗面・衛生','歯ブラシ'), P('洗面・衛生','常備薬'), P('その他','折りたたみ傘',{done:true}), P('その他','カメラ',{owner:'みお'})],

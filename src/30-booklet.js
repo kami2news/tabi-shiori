@@ -44,14 +44,9 @@ function bkSections(t, paper){
       ov.push(blk(bkH2('集合と解散'), {kwn:true}));
       ov.push(blk('<div class="bk-meet">' + mrow('集合', s0 ? md(s0) : '1日目', t.meet) + mrow('解散', s1 ? md(s1) : t.days + '日目', t.disband) + '</div>'));
     }
-    ov.push(blk(bkH2('日ごとの流れ'), {kwn:true}));
-    var flow = '';
-    for (var d = 1; d <= t.days; d++) {
-      var its = sortItems(t.items.filter(function(it){ return it.day === d; }));
-      var sum = t.dayTitles[d] || its.filter(function(it){ return it.cat !== 'move' && it.cat !== 'other'; }).slice(0, 3).map(function(it){ return it.title; }).join('、');
-      flow += '<div class="bk-flow__row"><span class="bk-flow__day">' + esc(dayLabel(t, d)) + '</span><span>' + esc(sum || '予定はまだありません') + '</span></div>';
-    }
-    ov.push(blk('<div class="bk-flow">' + flow + '</div>'));
+    var it = itineraryTable(t);
+    ov.push(blk(bkH2('行程表') + it.head, {kwn:true}));
+    it.rows.forEach(function(r){ ov.push(blk(r, {cont:bkH2('行程表', 'つづき') + it.head})); });
     if (t.members.length) {
       ov.push(blk(bkH2('参加する人', t.members.length + NB + '人'), {kwn:true}));
       t.members.forEach(function(m){
@@ -63,26 +58,15 @@ function bkSections(t, paper){
 
   if (b.schedule) {
     var sc = [];
-    var used = {}; t.items.forEach(function(it){ used[it.cat] = 1; });
+    var used = {}; t.items.forEach(function(it){ if (it.cat !== 'move') used[it.cat] = 1; });
     var ids = CATS.filter(function(c){ return used[c.id]; }).map(function(c){ return c.id; });
-    sc.push(blk(bkH2('日程') + (ids.length ? '<div class="bk-legend">' + catLegend(ids) + '</div>' : ''), {kwn:true}));
+    sc.push(blk(bkH2('日程') + '<div class="bk-legend">' + (ids.length ? catLegend(ids) : '') + lineLegend(usedLines(t)) + '</div>', {kwn:true}));
     for (var dd = 1; dd <= t.days; dd++) {
-      var items = sortItems(t.items.filter(function(it){ return it.day === dd; }));
       var dt = dayDate(t, dd), title = t.dayTitles[dd] || '';
-      var head = '<h3 class="bk-day__h"><span>' + dd + '日目</span>' + (dt ? '<span class="num bk-day__date">' + md(dt) + '</span>' : '') + (title ? '<span class="bk-day__title">' + esc(title) + '</span>' : '');
+      var head = '<h3 class="bk-day__h"><span class="bk-day__no">' + dd + '日目</span>' + (dt ? '<span class="num bk-day__date">' + md(dt) + '</span>' : '') + (title ? '<span class="bk-day__title">' + esc(title) + '</span>' : '');
       sc.push(blk(head + '</h3>', {kwn:true}));
       var cont = head + '<span class="bk-day__cont">つづき</span></h3>';
-      if (dd === 1 && (t.meet.time || t.meet.place)) sc.push(blk(bkSpecial('集合', t.meet), {cont:cont}));
-      if (!items.length) sc.push(blk('<p class="bk-empty">予定なし</p>', {cont:cont}));
-      items.forEach(function(it){
-        var url = safeUrl(it.url);
-        sc.push(blk('<div class="bk-item"><span class="bk-item__time">' + (it.start ? tm(it.start) : '') + (it.end ? '<small>〜' + tm(it.end) + '</small>' : '') + '</span>' + catMark(it.cat) +
-          '<div><p class="bk-item__title">' + esc(it.title) + '</p><p class="bk-item__desc">' + esc(itemDesc(it)) + '</p>' +
-          (it.memo ? '<p class="bk-item__memo">' + esc(it.memo) + '</p>' : '') +
-          (url ? '<p class="bk-item__desc">' + esc(url.replace(/^https:\/\//, '').slice(0, 60)) + '</p>' : '') + '</div>' +
-          '<span class="bk-item__cost">' + esc(costLabel(t, it.cost, it.costUnit)) + '</span></div>', {cont:cont}));
-      });
-      if (dd === t.days && (t.disband.time || t.disband.place)) sc.push(blk(bkSpecial('解散', t.disband), {cont:cont}));
+      dayTimeline(t, dd).forEach(function(r){ sc.push(blk(r, {cont:cont})); });
     }
     add('schedule', '日程', sc);
   }
@@ -177,9 +161,6 @@ function bkSections(t, paper){
   if (b.yosegaki) add('yosegaki', '寄せ書き', [blk(bkH2('寄せ書き') + '<div class="bk-free" style="height:' + (P.fill - 12) + 'mm"></div>')]);
   if (b.grid) add('grid', '方眼', [blk(bkH2('地図・メモ', '方眼 5 mm') + '<div class="bk-grid" style="height:' + (P.fill - 12) + 'mm"></div>')]);
   return out;
-}
-function bkSpecial(label, x){
-  return '<div class="bk-item bk-item--special"><span class="bk-item__time">' + (tm(x.time) || '') + '</span><span class="bk-special-mark" aria-hidden="true"></span><div><p class="bk-item__title">' + label + '</p><p class="bk-item__desc">' + esc(x.place || '') + '</p></div><span></span></div>';
 }
 function bkCover(t){
   var names = memberNames(t);

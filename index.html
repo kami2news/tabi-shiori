@@ -1446,8 +1446,6 @@ a.km1-btn--primary,a.km1-btn--primary:hover{color:var(--on-brand)}
 .bk-h__sub,.bk-h3__sub{font-size:8pt;font-weight:400;color:var(--ink-secondary)}
 .bk-h3{display:flex;align-items:baseline;gap:2mm;margin:0 0 1mm;padding-bottom:.8mm;font:600 10pt/1.4 var(--font-sans);border-bottom:1px solid var(--ink)}
 .pg--a4 .bk-h3{font-size:11.5pt}
-.bk-legend{margin-top:2mm;font-size:8pt}
-.bk-legend .km1-catlegend{gap:1mm 3mm}
 .bk-toc{list-style:none;margin:0;padding:0}
 .bk-toc li{display:flex;align-items:baseline;gap:2mm;padding:1.2mm 0;border-bottom:1px solid var(--stroke-subtle)}
 .bk-toc__dots{flex:1;border-bottom:1px dotted var(--stroke-strong);transform:translateY(-.3em)}
@@ -1465,12 +1463,6 @@ a.km1-btn--primary,a.km1-btn--primary:hover{color:var(--on-brand)}
 .bk-member__name{font-weight:600}
 .bk-member__role,.bk-member__note{color:var(--ink-secondary)}
 .bk-member__note{color:var(--ink)}
-.bk-day__h{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 3mm;margin:0;padding:1.5mm 0 1mm;font:600 11pt/1.4 var(--font-sans);border-bottom:1px solid var(--ink)}
-.pg--a4 .bk-day__h{font-size:12.5pt}
-.bk-day__date{font-weight:600;color:var(--ink-secondary);font-size:.85em}
-.bk-day__title{font-weight:600}
-.bk-day__cont{font-size:7.5pt;font-weight:400;color:var(--ink-secondary)}
-.blk:has(.bk-day__h){margin-top:4mm}
 .pg__body>.blk:first-child{margin-top:0}
 .bk-item{display:grid;grid-template-columns:3.8em auto minmax(0,1fr) auto;gap:0 2mm;padding:.6mm 0 1.6mm;border-bottom:1px solid var(--stroke-subtle)}
 .bk-item__time{font:600 9.5pt/1.5 var(--font-sans-en);font-variant-numeric:tabular-nums}
@@ -1527,6 +1519,86 @@ a.km1-btn--primary,a.km1-btn--primary:hover{color:var(--on-brand)}
 .bk-ruled{flex:1;min-height:20mm;background:linear-gradient(to bottom,transparent calc(100% - 1px),var(--stroke) 0) 0 0/100% 7mm repeat;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 .bk-free{margin-top:3mm;border:1px solid var(--stroke)}
 .bk-grid{margin-top:3mm;border:1px solid var(--stroke-strong);background-image:linear-gradient(var(--stroke) 1px,transparent 1px),linear-gradient(90deg,var(--stroke) 1px,transparent 1px);background-size:5mm 5mm;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+/* 移動の線（行程表の記号）: 縦は日ごとのページ、横は行程表 */
+.ln{display:inline-block;flex:none;box-sizing:border-box;print-color-adjust:exact;-webkit-print-color-adjust:exact;--lc:var(--ink)}
+.ln--h{width:7mm;height:2.2mm;vertical-align:middle}
+.ln--v{position:absolute;top:0;bottom:0;left:50%;width:2.2mm;transform:translateX(-50%)}
+.ln[data-line="rail"]{border:1px solid var(--lc);background:repeating-linear-gradient(90deg,var(--lc) 0 1.6mm,var(--surface) 1.6mm 3.2mm)}
+.ln--v[data-line="rail"]{background:repeating-linear-gradient(180deg,var(--lc) 0 2.4mm,var(--surface) 2.4mm 4.8mm)}
+.ln[data-line="bus"]{border-top:1px solid var(--lc);border-bottom:1px solid var(--lc);height:2mm}
+.ln--v[data-line="bus"]{border:0;border-left:1px solid var(--lc);border-right:1px solid var(--lc);height:auto;width:2mm}
+.ln[data-line="car"]{height:1.2mm;background:var(--lc)}
+.ln--v[data-line="car"]{height:auto;width:1.2mm}
+.ln[data-line="plane"]{height:1mm;background:repeating-linear-gradient(90deg,var(--lc) 0 2.2mm,transparent 2.2mm 3.4mm)}
+.ln--v[data-line="plane"]{height:auto;width:1mm;background:repeating-linear-gradient(180deg,var(--lc) 0 2.2mm,transparent 2.2mm 3.4mm)}
+.ln[data-line="ship"]{height:2mm;background:repeating-linear-gradient(90deg,var(--lc) 0 1.4mm,transparent 1.4mm 2.4mm) top/100% 1px no-repeat,repeating-linear-gradient(90deg,var(--lc) 0 1.4mm,transparent 1.4mm 2.4mm) bottom/100% 1px no-repeat}
+.ln--v[data-line="ship"]{height:auto;width:2mm;background:repeating-linear-gradient(180deg,var(--lc) 0 1.4mm,transparent 1.4mm 2.4mm) left/1px 100% no-repeat,repeating-linear-gradient(180deg,var(--lc) 0 1.4mm,transparent 1.4mm 2.4mm) right/1px 100% no-repeat}
+.ln[data-line="walk"]{height:1.2mm;background:radial-gradient(circle,var(--lc) 0 .45mm,transparent .5mm) 0 50%/1.6mm 1.2mm repeat-x}
+.ln--v[data-line="walk"]{height:auto;width:1.2mm;background:radial-gradient(circle,var(--lc) 0 .45mm,transparent .5mm) 50% 0/1.2mm 1.6mm repeat-y}
+.ln[data-line="bike"]{height:.6mm;background:repeating-linear-gradient(90deg,var(--lc) 0 1mm,transparent 1mm 1.8mm)}
+.ln--v[data-line="bike"]{height:auto;width:.6mm;background:repeating-linear-gradient(180deg,var(--lc) 0 1mm,transparent 1mm 1.8mm)}
+.ln[data-line="plain"]{height:.5mm;background:var(--lc)}
+.ln--v[data-line="plain"]{height:auto;width:.5mm}
+.ln-legend{list-style:none;display:flex;flex-wrap:wrap;gap:1mm 4mm;margin:1.5mm 0 0;padding:0;font-size:8pt}
+.ln-legend li{display:inline-flex;align-items:center;gap:1.5mm}
+.bk-legend{margin-top:2mm;font-size:8pt}
+.bk-legend .km1-catlegend{gap:1mm 3mm}
+
+/* 行程表（概要ページ） */
+.rt-row{display:grid;grid-template-columns:4.2em minmax(0,1fr) 2.6em 5.2em;gap:2.5mm;padding:2mm 0;border-bottom:1px solid var(--stroke-subtle);font-size:8.5pt;line-height:1.5}
+.pg--a4 .rt-row{grid-template-columns:5em minmax(0,1fr) 3em 7em}
+.rt-row--head{padding:1mm 0;border-bottom:1px solid var(--ink);font-size:7.5pt;font-weight:600;color:var(--ink-secondary)}
+.rt-day{display:flex;flex-direction:column}
+.rt-day b{font-weight:600}
+.rt-day .num{font-size:7.5pt;color:var(--ink-secondary)}
+.rt-route{display:flex;flex-wrap:wrap;align-items:center;gap:1mm 1.2mm;min-width:0}
+.rt-title{flex-basis:100%;font-weight:600}
+.rt-node{display:inline-flex;align-items:baseline;gap:1mm;font-weight:600}
+.rt-node small{font-weight:400;font-size:7pt;color:var(--ink-secondary)}
+.rt-node--stay{font-weight:600}
+.rt-join{display:inline-block;width:3mm;height:0;border-top:1px solid var(--ink)}
+.rt-seg{display:inline-flex;align-items:center;gap:1mm}
+.rt-seg small{font-size:7pt;color:var(--ink-secondary);white-space:nowrap}
+.rt-seg .ln--h{width:4mm}
+.rt-meal{font-size:7.5pt;line-height:1.45;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rt-stay{font-size:8pt;overflow-wrap:anywhere}
+
+/* 日ごとのページ（縦の行程） */
+.bk-day__h{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 3mm;margin:0;padding:1.6mm 2.5mm;font:600 11pt/1.4 var(--font-sans);background:var(--ink);color:var(--surface);print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.pg--a4 .bk-day__h{font-size:12.5pt}
+.bk-day__date{font-weight:600;font-size:.85em;color:inherit;opacity:.8}
+.bk-day__title{font-weight:600}
+.bk-day__cont{font-size:7.5pt;font-weight:400;opacity:.8}
+.blk:has(.bk-day__h){margin-top:5mm}
+.blk[data-kwn]+.blk:has(.tl-row){margin-top:1mm}
+.blk:has(.tl-row)+.blk:has(.tl-row){margin-top:0}
+.tl-row{position:relative;display:grid;grid-template-columns:3.4em 6mm minmax(0,1fr) auto;gap:0 2mm;min-height:6mm}
+.tl-time{padding-top:1.4mm;font:600 9.5pt/1.3 var(--font-sans-en);text-align:right;white-space:nowrap}
+.tl-time small{margin-left:.4mm;font:400 7pt/1 var(--font-sans);color:var(--ink-secondary)}
+.tl-spine{position:relative;display:flex;justify-content:center}
+.tl-spine::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:.5mm;transform:translateX(-50%);background:var(--stroke-strong)}
+.tl-row--first .tl-spine::before{top:2.6mm}
+.tl-row--last .tl-spine::before{bottom:auto;height:2.6mm}
+.tl-row--first.tl-row--last .tl-spine::before{display:none}
+.tl-row--seg .tl-spine::before{display:none}
+.tl-dot,.tl-mark{position:relative;z-index:1;margin-top:1.7mm;box-sizing:border-box}
+.tl-mark.km1-catmark{width:3.4mm;height:3.4mm}
+.tl-dot{width:3.4mm;height:3.4mm;border:.5mm solid var(--ink);border-radius:50%;background:var(--surface)}
+.tl-dot--station{width:3mm;height:3mm;margin-top:1.9mm;border-width:.6mm}
+.tl-dot--meet{background:var(--ink)}
+.tl-dot--stay{border-radius:.6mm;background:var(--ink)}
+.tl-body{min-width:0;padding:1mm 0 1.6mm;border-bottom:1px solid var(--stroke-subtle)}
+.tl-row--seg .tl-body{padding:1.4mm 0 2mm;border-bottom-style:dashed}
+.tl-row--station .tl-body{padding-bottom:1mm}
+.tl-title{margin:0;font-weight:600;overflow-wrap:anywhere}
+.tl-row--station .tl-title{font-size:1.05em}
+.tl-row--key .tl-title{font-weight:600}
+.tl-seg{margin:0;font-weight:600;font-size:.95em}
+.tl-desc{margin:.2mm 0 0;font-size:8pt;line-height:1.45;color:var(--ink-secondary);overflow-wrap:anywhere}
+.tl-memo{margin:.6mm 0 0;padding-left:2mm;border-left:.6mm solid var(--stroke-strong);font-size:8pt;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.tl-cost{padding-top:1.4mm;font-size:8pt;white-space:nowrap;text-align:right;color:var(--ink)}
+.pg--a4 .tl-row{grid-template-columns:3.6em 7mm minmax(0,1fr) auto}
+
 /* 表紙と裏表紙 */
 .pg--plain .pg__body{display:flex;flex-direction:column}
 .cover-band{flex:none;height:14mm;margin:0 0 10mm;background:var(--cover,var(--brand));print-color-adjust:exact;-webkit-print-color-adjust:exact}
@@ -2164,6 +2236,129 @@ function field(id, label, control, hint, hintId, required){
     '<span class="km1-hint" id="' + (hintId || id + '-hint') + '">' + (hint || '') + '</span></div>';
 }
 
+/* ---------- 行程表（旅行会社の日程表の書き方にならう）---------- */
+/* 移動の線: 鉄道は白黒の帯、バスは二重線、車は太線、飛行機は長い破線、船は二重の破線、徒歩は点、自転車は短い破線 */
+var LINE_KIND = {shinkansen:'rail', train:'rail', bus:'bus', car:'car', plane:'plane', ship:'ship', walk:'walk', bike:'bike', other:'plain', '':'plain'};
+var LINE_LABEL = {rail:'鉄道', bus:'バス', car:'車・タクシー', plane:'飛行機', ship:'船', walk:'徒歩', bike:'自転車', plain:'そのほかの移動'};
+function samePlace(a, b){
+  a = String(a || '').replace(/\s/g, ''); b = String(b || '').replace(/\s/g, '');
+  return !!(a && b && (a.indexOf(b) === 0 || b.indexOf(a) === 0));
+}
+function lineKind(mode){ return LINE_KIND[mode || ''] || 'plain'; }
+function minutesOf(s){ var m = /^(\d{1,2}):(\d{2})/.exec(s || ''); return m ? (+m[1]) * 60 + (+m[2]) : null; }
+function duration(a, b){
+  var x = minutesOf(a), y = minutesOf(b); if (x == null || y == null || y <= x) return '';
+  var d = y - x, h = Math.floor(d / 60), m = d % 60;
+  return (h ? h + '時間' : '') + (m ? m + '分' : '');
+}
+function stayForNight(t, d){
+  for (var i = 0; i < t.stays.length; i++) { var s = t.stays[i], a = s.day || 1, n = Math.max(1, s.nights || 1); if (d >= a && d < a + n) return s; }
+  return null;
+}
+/* 食事: 予定の食事の時刻と、宿の朝食・夕食つきから出す */
+function meals(t, d){
+  var food = t.items.filter(function(it){ return it.day === d && it.cat === 'food'; });
+  var at = function(lo, hi){ return food.some(function(it){ var m = minutesOf(it.start); return m != null && m >= lo && m < hi; }); };
+  var prev = stayForNight(t, d - 1), cur = stayForNight(t, d);
+  return {
+    breakfast: at(0, 630) ? '○' : (prev && prev.breakfast ? '宿' : '－'),
+    lunch: at(630, 900) ? '○' : '－',
+    dinner: at(900, 1440) ? '○' : (cur && cur.dinner ? '宿' : '－')
+  };
+}
+function lineLegend(kinds){
+  if (!kinds.length) return '';
+  return '<ul class="ln-legend" aria-label="移動の線の見方">' + kinds.map(function(k){ return '<li><span class="ln ln--h" data-line="' + k + '" aria-hidden="true"></span>' + LINE_LABEL[k] + '</li>'; }).join('') + '</ul>';
+}
+function usedLines(t, day){
+  var seen = {}, out = [];
+  t.items.forEach(function(it){ if (it.cat === 'move' && (!day || it.day === day)) { var k = lineKind(it.mode); if (!seen[k]) { seen[k] = 1; out.push(k); } } });
+  return out;
+}
+
+/* 概要ページの行程表: 1 日 1 行。行程は「地名 ― 地名 ＝＝ 地名〈泊〉」の流れで書く */
+function routeHtml(t, d){
+  var its = sortItems(t.items.filter(function(it){ return it.day === d; }));
+  var parts = [], lastPlace = '';
+  var node = function(text, cls){ parts.push('<span class="rt-node' + (cls ? ' ' + cls : '') + '">' + text + '</span>'); };
+  var joint = function(){ if (parts.length && !/rt-seg/.test(parts[parts.length - 1])) parts.push('<span class="rt-join" aria-hidden="true"></span>'); };
+  if (d === 1 && (t.meet.place || t.meet.time)) { node(esc(t.meet.place || '集合') + '<small class="num">' + esc(tm(t.meet.time)) + ' 集合</small>'); lastPlace = t.meet.place || ''; }
+  its.forEach(function(it){
+    if (it.cat === 'move') {
+      if (it.from && !samePlace(it.from, lastPlace)) { joint(); node(esc(it.from)); }
+      parts.push('<span class="rt-seg"><small class="num">' + esc(tm(it.start)) + '</small><span class="ln ln--h" data-line="' + lineKind(it.mode) + '" aria-hidden="true"></span><small>' + esc([modeLabel(it.mode), it.service].filter(Boolean).join(' ') || it.title) + '</small><span class="ln ln--h" data-line="' + lineKind(it.mode) + '" aria-hidden="true"></span><small class="num">' + esc(tm(it.end)) + '</small></span>');
+      if (it.to) { node(esc(it.to)); lastPlace = it.to; } else lastPlace = '';
+      return;
+    }
+    if (it.cat === 'stay' && stayForNight(t, d)) return;
+    joint(); node(esc(it.title)); lastPlace = it.place || '';
+  });
+  var st = stayForNight(t, d);
+  if (st) { joint(); node(esc(st.name) + '〈泊〉', 'rt-node--stay'); }
+  else if (d === t.days && (t.disband.place || t.disband.time)) {
+    if (samePlace(t.disband.place, lastPlace) && parts.length) parts[parts.length - 1] = parts[parts.length - 1].replace(/<\/span>$/, '<small>解散</small></span>');
+    else { joint(); node(esc(t.disband.place || '解散') + '<small class="num">' + esc(tm(t.disband.time)) + ' 解散</small>'); }
+  }
+  return parts.length ? parts.join('') : '<span class="muted">予定なし</span>';
+}
+function itineraryTable(t){
+  var head = '<div class="rt-row rt-row--head"><span>日次</span><span>行程</span><span>食事</span><span>宿泊</span></div>';
+  var rows = [];
+  for (var d = 1; d <= t.days; d++) {
+    var dt = dayDate(t, d), m = meals(t, d), st = stayForNight(t, d);
+    rows.push('<div class="rt-row"><span class="rt-day"><b>' + d + '日目</b><span class="num">' + (dt ? md(dt) : '') + '</span></span>' +
+      '<span class="rt-route">' + (t.dayTitles[d] ? '<span class="rt-title">' + esc(t.dayTitles[d]) + '</span>' : '') + routeHtml(t, d) + '</span>' +
+      '<span class="rt-meal">朝 ' + m.breakfast + '<br>昼 ' + m.lunch + '<br>夕 ' + m.dinner + '</span>' +
+      '<span class="rt-stay">' + (st ? esc(st.name) : (d === t.days ? '—' : '未定')) + '</span></div>');
+  }
+  return {head:head, rows:rows};
+}
+
+/* 日ごとのページ: 時刻・線・中身の 3 列。移動は出発と到着の 2 つの点と、そのあいだの線で描く */
+function tlRow(o){
+  return '<div class="tl-row' + (o.cls ? ' ' + o.cls : '') + '"' + (o.line ? ' data-line="' + o.line + '"' : '') + '>' +
+    '<span class="tl-time num">' + (o.time || '') + '</span>' +
+    '<span class="tl-spine" aria-hidden="true">' + (o.mark || '') + '</span>' +
+    '<div class="tl-body">' + o.body + '</div>' +
+    '<span class="tl-cost num">' + (o.cost || '') + '</span></div>';
+}
+function tlDot(cls){ return '<span class="tl-dot ' + (cls || '') + '"></span>'; }
+function dayTimeline(t, d){
+  var its = sortItems(t.items.filter(function(it){ return it.day === d; }));
+  var rows = [], lastPlace = '';
+  var P = function(x){ return '<p class="tl-title">' + x + '</p>'; };
+  var D = function(x){ return x ? '<p class="tl-desc">' + x + '</p>' : ''; };
+  if (d === 1 && (t.meet.time || t.meet.place)) { rows.push(tlRow({time:tm(t.meet.time), mark:tlDot('tl-dot--meet'), body:P('集合') + D(esc(t.meet.place)), cls:'tl-row--key'})); lastPlace = t.meet.place || ''; }
+  its.forEach(function(it){
+    var url = safeUrl(it.url);
+    var memo = (it.memo ? '<p class="tl-memo">' + esc(it.memo) + '</p>' : '') + (url ? D(esc(url.replace(/^https:\/\//, '').slice(0, 60))) : '');
+    if (it.cat === 'move') {
+      var k = lineKind(it.mode);
+      var fromShown = it.from && !samePlace(it.from, lastPlace);
+      if (fromShown) rows.push(tlRow({time:tm(it.start) + (it.start ? '<small>発</small>' : ''), mark:tlDot('tl-dot--station'), body:P(esc(it.from)), cls:'tl-row--station'}));
+      var info = [[modeLabel(it.mode), it.service].filter(Boolean).join(' '), it.seat, duration(it.start, it.end)].filter(Boolean).join(' · ');
+      rows.push(tlRow({line:k, cls:'tl-row--seg', mark:'<span class="ln ln--v" data-line="' + k + '"></span>',
+        time:(!fromShown && it.start ? tm(it.start) + '<small>発</small>' : ''),
+        body:'<p class="tl-seg">' + esc(it.title) + '</p>' + D(esc(info)) + memo, cost:esc(costLabel(t, it.cost, it.costUnit))}));
+      if (it.to) { rows.push(tlRow({time:tm(it.end) + (it.end ? '<small>着</small>' : ''), mark:tlDot('tl-dot--station'), body:P(esc(it.to)), cls:'tl-row--station'})); lastPlace = it.to; }
+      else lastPlace = '';
+      return;
+    }
+    var dur = duration(it.start, it.end);
+    var desc = [it.place && it.place !== it.title ? it.place : '', it.end ? '〜' + tm(it.end) + (dur ? '（' + dur + '）' : '') : ''].filter(Boolean).join(' · ');
+    rows.push(tlRow({time:tm(it.start), mark:catMark(it.cat, 'tl-mark'), body:P(esc(it.title)) + D(esc(desc)) + memo, cost:esc(costLabel(t, it.cost, it.costUnit))}));
+    lastPlace = it.place || '';
+  });
+  var st = stayForNight(t, d);
+  if (st && !its.some(function(it){ return it.cat === 'stay'; }))
+    rows.push(tlRow({time:'', mark:tlDot('tl-dot--stay'), body:P(esc(st.name) + ' に泊まる') + D(esc([st.checkin ? 'チェックイン ' + tm(st.checkin) + ' から' : '', st.address].filter(Boolean).join(' · '))), cls:'tl-row--key'}));
+  if (d === t.days && (t.disband.time || t.disband.place)) rows.push(tlRow({time:tm(t.disband.time), mark:tlDot('tl-dot--meet'), body:P('解散') + D(esc(t.disband.place)), cls:'tl-row--key'}));
+  if (!rows.length) rows.push(tlRow({time:'', mark:'', body:'<p class="tl-desc">予定なし</p>'}));
+  rows[0] = rows[0].replace('class="tl-row', 'class="tl-row tl-row--first');
+  rows[rows.length - 1] = rows[rows.length - 1].replace('class="tl-row', 'class="tl-row tl-row--last');
+  return rows;
+}
+
 /* ---------- しおり（決まった大きさのページに割り付けて印刷する冊子）---------- */
 /* 用紙: A5・A4 は 1 枚に 1 ページ。book は A5 のページを A4 横の両面に 2 面ずつ並べる中綴じ冊子 */
 var PAPERS = {
@@ -2210,14 +2405,9 @@ function bkSections(t, paper){
       ov.push(blk(bkH2('集合と解散'), {kwn:true}));
       ov.push(blk('<div class="bk-meet">' + mrow('集合', s0 ? md(s0) : '1日目', t.meet) + mrow('解散', s1 ? md(s1) : t.days + '日目', t.disband) + '</div>'));
     }
-    ov.push(blk(bkH2('日ごとの流れ'), {kwn:true}));
-    var flow = '';
-    for (var d = 1; d <= t.days; d++) {
-      var its = sortItems(t.items.filter(function(it){ return it.day === d; }));
-      var sum = t.dayTitles[d] || its.filter(function(it){ return it.cat !== 'move' && it.cat !== 'other'; }).slice(0, 3).map(function(it){ return it.title; }).join('、');
-      flow += '<div class="bk-flow__row"><span class="bk-flow__day">' + esc(dayLabel(t, d)) + '</span><span>' + esc(sum || '予定はまだありません') + '</span></div>';
-    }
-    ov.push(blk('<div class="bk-flow">' + flow + '</div>'));
+    var it = itineraryTable(t);
+    ov.push(blk(bkH2('行程表') + it.head, {kwn:true}));
+    it.rows.forEach(function(r){ ov.push(blk(r, {cont:bkH2('行程表', 'つづき') + it.head})); });
     if (t.members.length) {
       ov.push(blk(bkH2('参加する人', t.members.length + NB + '人'), {kwn:true}));
       t.members.forEach(function(m){
@@ -2229,26 +2419,15 @@ function bkSections(t, paper){
 
   if (b.schedule) {
     var sc = [];
-    var used = {}; t.items.forEach(function(it){ used[it.cat] = 1; });
+    var used = {}; t.items.forEach(function(it){ if (it.cat !== 'move') used[it.cat] = 1; });
     var ids = CATS.filter(function(c){ return used[c.id]; }).map(function(c){ return c.id; });
-    sc.push(blk(bkH2('日程') + (ids.length ? '<div class="bk-legend">' + catLegend(ids) + '</div>' : ''), {kwn:true}));
+    sc.push(blk(bkH2('日程') + '<div class="bk-legend">' + (ids.length ? catLegend(ids) : '') + lineLegend(usedLines(t)) + '</div>', {kwn:true}));
     for (var dd = 1; dd <= t.days; dd++) {
-      var items = sortItems(t.items.filter(function(it){ return it.day === dd; }));
       var dt = dayDate(t, dd), title = t.dayTitles[dd] || '';
-      var head = '<h3 class="bk-day__h"><span>' + dd + '日目</span>' + (dt ? '<span class="num bk-day__date">' + md(dt) + '</span>' : '') + (title ? '<span class="bk-day__title">' + esc(title) + '</span>' : '');
+      var head = '<h3 class="bk-day__h"><span class="bk-day__no">' + dd + '日目</span>' + (dt ? '<span class="num bk-day__date">' + md(dt) + '</span>' : '') + (title ? '<span class="bk-day__title">' + esc(title) + '</span>' : '');
       sc.push(blk(head + '</h3>', {kwn:true}));
       var cont = head + '<span class="bk-day__cont">つづき</span></h3>';
-      if (dd === 1 && (t.meet.time || t.meet.place)) sc.push(blk(bkSpecial('集合', t.meet), {cont:cont}));
-      if (!items.length) sc.push(blk('<p class="bk-empty">予定なし</p>', {cont:cont}));
-      items.forEach(function(it){
-        var url = safeUrl(it.url);
-        sc.push(blk('<div class="bk-item"><span class="bk-item__time">' + (it.start ? tm(it.start) : '') + (it.end ? '<small>〜' + tm(it.end) + '</small>' : '') + '</span>' + catMark(it.cat) +
-          '<div><p class="bk-item__title">' + esc(it.title) + '</p><p class="bk-item__desc">' + esc(itemDesc(it)) + '</p>' +
-          (it.memo ? '<p class="bk-item__memo">' + esc(it.memo) + '</p>' : '') +
-          (url ? '<p class="bk-item__desc">' + esc(url.replace(/^https:\/\//, '').slice(0, 60)) + '</p>' : '') + '</div>' +
-          '<span class="bk-item__cost">' + esc(costLabel(t, it.cost, it.costUnit)) + '</span></div>', {cont:cont}));
-      });
-      if (dd === t.days && (t.disband.time || t.disband.place)) sc.push(blk(bkSpecial('解散', t.disband), {cont:cont}));
+      dayTimeline(t, dd).forEach(function(r){ sc.push(blk(r, {cont:cont})); });
     }
     add('schedule', '日程', sc);
   }
@@ -2343,9 +2522,6 @@ function bkSections(t, paper){
   if (b.yosegaki) add('yosegaki', '寄せ書き', [blk(bkH2('寄せ書き') + '<div class="bk-free" style="height:' + (P.fill - 12) + 'mm"></div>')]);
   if (b.grid) add('grid', '方眼', [blk(bkH2('地図・メモ', '方眼 5 mm') + '<div class="bk-grid" style="height:' + (P.fill - 12) + 'mm"></div>')]);
   return out;
-}
-function bkSpecial(label, x){
-  return '<div class="bk-item bk-item--special"><span class="bk-item__time">' + (tm(x.time) || '') + '</span><span class="bk-special-mark" aria-hidden="true"></span><div><p class="bk-item__title">' + label + '</p><p class="bk-item__desc">' + esc(x.place || '') + '</p></div><span></span></div>';
 }
 function bkCover(t){
   var names = memberNames(t);
@@ -2850,6 +3026,7 @@ function stayDialog(t, s){
       {name:'day', label:'泊まり始める日', type:'select', options:dayOpts, def:1, half:true}, {name:'nights', label:'泊まる数', type:'select', options:[1,2,3,4,5,6,7].map(function(n){ return [n, n + ' 泊']; }), def:1, half:true},
       {name:'checkin', label:'チェックイン', type:'time', half:true}, {name:'checkout', label:'チェックアウト', type:'time', half:true},
       {name:'address', label:'住所'}, {name:'phone', label:'電話番号', type:'tel'},
+      {name:'breakfast', label:'朝食つき（次の日の朝）', type:'check'}, {name:'dinner', label:'夕食つき', type:'check'},
       {name:'rooms', label:'部屋割り', type:'textarea', rows:3, hint:'例：301 号室　あや・みお'}, {name:'memo', label:'メモ', type:'textarea', rows:3, hint:'例：朝食は 7:00〜9:00、大浴場は 23:00 まで'}],
     onSave:function(r, isNew){ r.day = parseInt(r.day, 10) || 1; r.nights = parseInt(r.nights, 10) || 1; if (isNew) t.stays.push(r); }, focusOf:function(r){ return '#stay-' + r.id; },
     onDelete:function(){ removeWithUndo(t, 'stays', s, s.name, '#add-stay'); }});
@@ -2928,7 +3105,7 @@ function sampleTrip(){
       I(3,'13:00','','shop','金沢駅でお土産',{place:'金沢駅', cost:3000}),
       I(3,'15:00','17:40','move','北陸新幹線で東京へ',{mode:'shinkansen', service:'かがやき', from:'金沢', to:'東京', cost:14500})
     ],
-    stays:[{id:uid(), name:'金沢駅近くのホテル', day:1, nights:2, checkin:'15:00', checkout:'10:00', address:'', phone:'', rooms:'和室 1 部屋（3 人）', memo:'朝食つき。大浴場あり'}],
+    stays:[{id:uid(), name:'金沢駅近くのホテル', day:1, nights:2, checkin:'15:00', checkout:'10:00', address:'', phone:'', rooms:'和室 1 部屋（3 人）', memo:'大浴場あり', breakfast:true}],
     wishes:[{id:uid(), name:'金沢港クルーズターミナル', place:'金沢駅からバス', note:'夕方の海がきれい', rainy:true}, {id:uid(), name:'石川県立図書館', place:'小立野', note:'建物を見に行きたい', rainy:true}, {id:uid(), name:'主計町茶屋街', place:'浅野川沿い', note:'夜の景色'}],
     packing:[P('貴重品','財布',{done:true, must:true}), P('貴重品','健康保険証',{must:true}), P('貴重品','新幹線のきっぷ',{must:true}), P('電子機器','スマートフォン',{done:true, must:true}), P('電子機器','充電器'), P('電子機器','モバイルバッテリー',{owner:'けい'}),
       P('衣類','着替え 2 日分'), P('衣類','厚手の上着'), P('衣類','歩きやすい靴'), P('洗面・衛生','歯ブラシ'), P('洗面・衛生','常備薬'), P('その他','折りたたみ傘',{done:true}), P('その他','カメラ',{owner:'みお'})],
