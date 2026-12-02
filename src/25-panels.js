@@ -23,12 +23,12 @@ function badge(text, kind){ return '<span class="km1-badge ' + (kind ? 'km1-badg
 function emptyRow(text){ return '<p class="empty-row">' + text + '</p>'; }
 
 /* 日程 */
+/* 並び: 時刻のある予定は時刻の順。時刻のない予定は slot（並べ替えで決めた位置）で、まだ決めていなければ最後 */
+function sortKey(it, i){ return it.start ? minutesOf(it.start) : (it.slot != null ? it.slot : 100000 + i); }
 function sortItems(items){
-  return items.slice().sort(function(a, b){
-    if (!a.start && !b.start) return 0;
-    if (!a.start) return 1; if (!b.start) return -1;
-    return a.start.localeCompare(b.start);
-  });
+  return items.map(function(it, i){ return {it:it, k:sortKey(it, i), i:i}; })
+    .sort(function(a, b){ return (a.k - b.k) || (a.it.start ? 0 : 1) - (b.it.start ? 0 : 1) || a.i - b.i; })
+    .map(function(x){ return x.it; });
 }
 function sortByDay(items){ return items.slice().sort(function(a, b){ return (a.day - b.day) || (a.start || '99').localeCompare(b.start || '99'); }); }
 function itemCostTotal(t, it){ var c = Number(it.cost) || 0; return it.costUnit === 'total' ? c : c * memberCount(t); }
@@ -52,7 +52,12 @@ function itemRow(t, it){
 }
 function dayLabel(t, d){ var dt = dayDate(t, d); return d + '日目' + (dt ? ' ' + md(dt) : ''); }
 /* 編集画面の縦の行程: 押すと予定を開く行。時間の重なりと空き時間をあいだに出す */
-function etlRow(t, it){
+function moveBtns(it, list){
+  var i = list.indexOf(it);
+  return '<span class="move-btns"><button type="button" class="km1-btn km1-btn--subtle km1-btn--icon" data-act="mv" data-dir="-1" data-id="' + esc(it.id) + '" id="mv-up-' + esc(it.id) + '" aria-label="「' + esc(it.title) + '」を上へ"' + (i <= 0 ? ' disabled' : '') + '>' + icon('arrow-up') + '</button>' +
+    '<button type="button" class="km1-btn km1-btn--subtle km1-btn--icon" data-act="mv" data-dir="1" data-id="' + esc(it.id) + '" id="mv-down-' + esc(it.id) + '" aria-label="「' + esc(it.title) + '」を下へ"' + (i >= list.length - 1 ? ' disabled' : '') + '>' + icon('arrow-down') + '</button></span>';
+}
+function etlRow(t, it, list){
   var move = it.cat === 'move', k = lineKind(it.mode);
   var desc = move ? [it.from || it.to ? (it.from || '?') + ' → ' + (it.to || '?') : '', [modeLabel(it.mode), it.service].filter(Boolean).join(' '), it.seat, duration(it.start, it.end)]
     : [it.place && it.place !== it.title ? it.place : '', it.end ? '〜' + tm(it.end) + (duration(it.start, it.end) ? '（' + duration(it.start, it.end) + '）' : '') : ''];
@@ -62,7 +67,7 @@ function etlRow(t, it){
     '<span class="etl-spine" aria-hidden="true">' + (move ? '<span class="ln ln--v" data-line="' + k + '"></span>' : catMark(it.cat, 'etl-mark')) + '</span>' +
     '<span class="etl-body"><span class="etl-text"><span class="etl-title">' + esc(it.title) + (move ? '<span class="sr">（' + LINE_LABEL[k] + '）</span>' : '') + '</span>' + (desc ? '<span class="etl-desc">' + esc(desc) + '</span>' : '') + '</span>' +
     (it.cost ? '<span class="etl-cost num">' + esc(costLabel(t, it.cost, it.costUnit)) + '</span>' : '') + '</span></button>' +
-    (mapLink(itemMapUrl(t, it), (move ? '「' + it.title + '」の経路' : '「' + it.title + '」の場所') + 'を地図で開く') || '<span class="map-gap" aria-hidden="true"></span>') + '</li>';
+    (list ? moveBtns(it, list) : (mapLink(itemMapUrl(t, it), (move ? '「' + it.title + '」の経路' : '「' + it.title + '」の場所') + 'を地図で開く') || '<span class="map-gap" aria-hidden="true"></span>')) + '</li>';
 }
 function etlNote(text, warn){
   return '<li class="etl-note' + (warn ? ' etl-note--warn' : '') + '"><span class="etl-time"></span><span class="etl-spine" aria-hidden="true"></span><span class="etl-note__text">' + (warn ? icon('status-warning') : '') + text + '</span></li>';
@@ -85,7 +90,7 @@ function dayEditor(t, d){
       if (prev.end && ns < pe) rows.push(etlNote('「' + esc(prev.title) + '」と時間が重なっています（' + tm(prev.end) + ' まで）', true));
       else if (prev.end && ns - pe >= 60) rows.push(etlNote('空き時間 ' + duration(prev.end, it.start)));
     }
-    rows.push(etlRow(t, it));
+    rows.push(etlRow(t, it, ui.reorderDay === d ? items : null));
     if (it.start) prev = it;
   });
   if (nowM != null && items.length) rows.push(nowRow());
@@ -111,9 +116,11 @@ function panelSchedule(t){
     var dt = dayDate(t, d), title = t.dayTitles[d] || '', td = todayDay(t);
     h += '<section class="sec" aria-labelledby="day-' + d + '" id="sec-day-' + d + '">' +
       secHead('<span class="num">' + d + '</span>日目' + (td === d ? badge('今日', 'brand') : td && td + 1 === d ? badge('明日') : ''), {id:'day-' + d, sub:(dt ? md(dt) : '') + (title ? '<span class="day-title">' + esc(title) + '</span>' : ''), count:n + NB + '件',
-        end:'<button type="button" class="km1-btn km1-btn--sm km1-btn--subtle" data-act="day-title" data-day="' + d + '" id="day-title-' + d + '">' + icon('edit') + '<span>' + (title ? '題名を直す' : '題名を付ける') + '<span class="sr">（' + d + '日目）</span></span></button>' +
+        end:(n > 1 ? '<button type="button" class="km1-btn km1-btn--sm' + (ui.reorderDay === d ? ' km1-btn--primary' : ' km1-btn--subtle') + '" data-act="reorder" data-day="' + d + '" id="reorder-' + d + '" aria-pressed="' + (ui.reorderDay === d) + '">' + icon(ui.reorderDay === d ? 'check' : 'sort') + '<span>' + (ui.reorderDay === d ? '並べ替えを終える' : '並べ替え') + '<span class="sr">（' + d + '日目）</span></span></button>' : '') +
+          '<button type="button" class="km1-btn km1-btn--sm km1-btn--subtle" data-act="day-title" data-day="' + d + '" id="day-title-' + d + '">' + icon('edit') + '<span>' + (title ? '題名を直す' : '題名を付ける') + '<span class="sr">（' + d + '日目）</span></span></button>' +
           addBtn('add-item', '予定を追加<span class="sr">（' + d + '日目）</span>', 'add-day-' + d, ' data-day="' + d + '"')});
     var body = dayEditor(t, d);
+    if (ui.reorderDay === d) body = '<p class="sec-note reorder-note">' + icon('status-info') + '矢印で順番を入れ替えます。時刻のある予定どうしは、長さはそのままで開始の時刻を入れ替えます。</p>' + body;
     h += n || body ? body : '';
     if (!n) h += emptyRow('この日の予定はまだありません。「予定を追加」から入れるか、「行きたい所」から日程に入れます。');
     h += '</section>';
@@ -334,9 +341,20 @@ function panelInfo(t){
   h += t.members.length ? '<ul class="km1-list km1-list--dividers">' + t.members.map(function(m){
     return editRow({act:'edit-member', id:m.id, domId:'member-' + m.id, lead:icon('person'), title:esc(m.name), badges:m.role ? badge(esc(m.role)) : '', desc:esc(m.note || '')});
   }).join('') + '</ul>' : emptyRow('人数は予算の 1 人あたりの計算に使います。幹事・会計などの役割や、ひとことも付けられます。');
-  h += '</section><section class="sec">' + secHead('表紙の色') + '<fieldset class="cat-pick" style="margin-top:12px"><legend class="sr">表紙の色</legend><div class="cat-pick__opts">' + COVERS.map(function(c){
+  h += '</section><section class="sec">' + secHead('しおりの表紙', {end:'<a class="km1-btn km1-btn--sm" href="#shiori-' + esc(t.id) + '">' + icon('eye') + '表紙を見る</a>'}) +
+    '<div class="form-body info-form"><fieldset class="cover-pick"><legend>形</legend><div class="cover-pick__opts">' + COVER_STYLES.map(function(c){
+      return '<label class="cover-pick__opt"><input type="radio" name="coverStyle" value="' + c.id + '" data-bind="coverStyle"' + ((t.coverStyle || 'band') === c.id ? ' checked' : '') + '><span class="cover-pick__label">' + c.label + '</span><span class="cover-pick__desc">' + c.desc + '</span></label>';
+    }).join('') + '</div></fieldset>' +
+    '<fieldset class="cat-pick"><legend>色</legend><div class="cat-pick__opts">' + COVERS.map(function(c){
       return '<label class="cat-pick__opt"><input type="radio" name="cover" value="' + c.id + '" data-bind="cover"' + ((t.cover || 'brand') === c.id ? ' checked' : '') + '><span class="swatch" style="--sw:' + c.css + '"></span>' + c.label + '</label>';
-    }).join('') + '</div></fieldset></section>' +
+    }).join('') + '</div></fieldset>' +
+    '<div class="km1-field"><span class="km1-label" id="photo-label">写真</span>' +
+      (t.coverPhoto ? '<img class="cover-thumb" src="' + esc(t.coverPhoto) + '" alt="いま表紙に入っている写真">' : '') +
+      '<div class="danger-zone" style="margin-top:0"><button type="button" class="km1-btn" data-act="cover-photo" aria-describedby="photo-hint">' + icon('image') + (t.coverPhoto ? '写真を差し替える' : '写真を選ぶ') + '</button>' +
+      (t.coverPhoto ? '<button type="button" class="km1-btn km1-btn--subtle" data-act="cover-photo-del">' + icon('delete') + '写真を外す</button>' : '') + '</div>' +
+      '<input type="file" id="cover-file" accept="image/*" class="sr" tabindex="-1" aria-hidden="true">' +
+      '<span class="km1-hint" id="photo-hint">表紙のタイトルの下に入ります。長い辺 1600 px に縮めて、この旅のデータに入れます。</span></div>' +
+    '</div></section>' +
     '<section class="sec">' + secHead('この旅をまるごと扱う') +
     '<div class="danger-zone"><button type="button" class="km1-btn" data-act="dup-trip">' + icon('copy') + 'この旅を複製</button>' +
     '<button type="button" class="km1-btn km1-btn--danger" data-act="del-trip">' + icon('delete') + 'この旅を削除</button></div>' +

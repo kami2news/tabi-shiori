@@ -162,17 +162,53 @@ function bkSections(t, paper){
   if (b.grid) add('grid', '方眼', [blk(bkH2('地図・メモ', '方眼 5 mm') + '<div class="bk-grid" style="height:' + (P.fill - 12) + 'mm"></div>')]);
   return out;
 }
+var COVER_STYLES = [
+  {id:'band', label:'帯', desc:'上に色の帯。いちばん落ち着いた形'},
+  {id:'ticket', label:'きっぷ', desc:'乗車券のように「出発 → 行き先」と日付を大きく'},
+  {id:'route', label:'路線図', desc:'日ごとの題名を駅に見立てて 1 本の線でつなぐ'},
+  {id:'date', label:'日付', desc:'出発の日付を大きな数字で'}
+];
+function coverRoute(t){
+  var mv = sortItems(t.items.filter(function(it){ return it.day === 1 && it.cat === 'move'; }))[0];
+  var from = (mv && mv.from) || t.meet.place || '', to = (mv && mv.to) || t.destination || '';
+  return {from:from.replace(/\s.*$/, ''), to:to};
+}
 function bkCover(t){
-  var names = memberNames(t);
-  return '<div class="cover-band" style="--cover:' + coverCss(t.cover) + '"></div>' +
-    '<p class="cover-kicker">旅のしおり</p><h1 class="cover-title">' + esc(t.title || '名前のない旅') + '</h1>' +
-    (t.theme ? '<p class="cover-theme">' + esc(t.theme) + '</p>' : '') +
-    '<dl class="cover-meta">' +
+  var names = memberNames(t), st = t.coverStyle || 'band', col = coverCss(t.cover);
+  var photo = t.coverPhoto && /^data:image\//.test(t.coverPhoto) ? '<div class="cover-photo"><img src="' + esc(t.coverPhoto) + '" alt=""></div>' : '';
+  var meta = '<dl class="cover-meta">' +
       '<dt>日にち</dt><dd><span class="num">' + esc(tripRange(t, true)) + '</span>' + NB + NB + esc(nightsLabel(t.days)) + '</dd>' +
       (t.destination ? '<dt>行き先</dt><dd>' + esc(t.destination) + '</dd>' : '') +
       (names.length ? '<dt>参加する人</dt><dd>' + esc(names.join('、')) + '</dd>' : '') +
-    '</dl>' +
-    '<p class="cover-owner"><span>このしおりの持ち主</span><span class="cover-owner__line"></span></p>';
+    '</dl>';
+  var owner = '<p class="cover-owner"><span>このしおりの持ち主</span><span class="cover-owner__line"></span></p>';
+  var title = '<h1 class="cover-title">' + esc(t.title || '名前のない旅') + '</h1>' + (t.theme ? '<p class="cover-theme">' + esc(t.theme) + '</p>' : '');
+  var s0 = pd(t.start), s1 = s0 ? addDays(s0, t.days - 1) : null;
+  if (st === 'ticket') {
+    var r = coverRoute(t);
+    return '<div class="cv-ticket" style="--cover:' + col + '"><p class="cv-ticket__kind">旅のしおり<span>' + esc(nightsLabel(t.days)) + '</span></p>' +
+      '<p class="cv-ticket__route"><span>' + esc(r.from || '出発') + '</span><span class="cv-ticket__arrow" aria-hidden="true"></span><span>' + esc(r.to || '行き先') + '</span></p>' +
+      '<div class="cv-ticket__fields"><div><span>出発</span><b class="num">' + (s0 ? (s0.getMonth() + 1) + '月' + s0.getDate() + '日（' + WD[s0.getDay()] + '）' : '—') + '</b></div>' +
+      '<div><span>帰着</span><b class="num">' + (s1 ? (s1.getMonth() + 1) + '月' + s1.getDate() + '日（' + WD[s1.getDay()] + '）' : '—') + '</b></div>' +
+      '<div><span>人数</span><b class="num">' + (names.length || 1) + NB + '名</b></div></div></div>' +
+      photo + title + (names.length ? '<p class="cover-names">' + esc(names.join('、')) + '</p>' : '') + owner;
+  }
+  if (st === 'route') {
+    var stops = '';
+    for (var d = 1; d <= t.days; d++) {
+      var dt = dayDate(t, d);
+      stops += '<li><span class="cv-route__dot" aria-hidden="true"></span><span class="cv-route__day"><b>' + d + '日目</b><span class="num">' + (dt ? md(dt) : '') + '</span></span><span class="cv-route__name">' + esc(t.dayTitles[d] || (d === 1 ? '出発' : d === t.days ? '帰る' : '')) + '</span></li>';
+    }
+    return '<div class="cover-band" style="--cover:' + col + '"></div><p class="cover-kicker">旅のしおり</p>' + title + photo +
+      '<ol class="cv-route" style="--cover:' + col + '">' + stops + '</ol>' + meta + owner;
+  }
+  if (st === 'date') {
+    return '<p class="cover-kicker">旅のしおり</p><div class="cv-date" style="--cover:' + col + '">' +
+      (s0 ? '<span class="cv-date__y num">' + s0.getFullYear() + '</span><span class="cv-date__md num">' + (s0.getMonth() + 1) + '.' + s0.getDate() + '</span>' +
+        (t.days > 1 ? '<span class="cv-date__to num">— ' + (s1.getMonth() !== s0.getMonth() ? (s1.getMonth() + 1) + '.' : '') + s1.getDate() + '</span>' : '') : '') +
+      '</div>' + title + photo + meta + owner;
+  }
+  return '<div class="cover-band" style="--cover:' + col + '"></div><p class="cover-kicker">旅のしおり</p>' + title + photo + meta + owner;
 }
 function bkBack(t){
   var b = t.booklet;

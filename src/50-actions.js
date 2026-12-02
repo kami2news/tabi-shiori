@@ -39,6 +39,10 @@ document.addEventListener('click', function(e){
     case 'edit-note': noteDialog(t, find(t.notes, el.dataset.id)); break;
     case 'add-contact': contactDialog(t); break;
     case 'go-today': e.preventDefault(); ui.scrollToday = true; ui.schedView = 'day'; go('#trip-' + el.dataset.id + '-schedule'); break;
+    case 'reorder': var rd = parseInt(el.dataset.day, 10); ui.reorderDay = ui.reorderDay === rd ? null : rd; focusAfter = '#reorder-' + rd; render(); break;
+    case 'mv': moveItem(t, find(t.items, el.dataset.id), parseInt(el.dataset.dir, 10)); break;
+    case 'cover-photo': var fi = document.getElementById('cover-file'); if (fi) fi.click(); break;
+    case 'cover-photo-del': var snapP = t.coverPhoto; delete t.coverPhoto; commit(); focusAfter = '[data-act="cover-photo"]'; render(); toast('表紙の写真を外しました。', {action:'元に戻す', onAction:function(){ t.coverPhoto = snapP; commit(); render(); }}); break;
     case 'sched-view': ui.schedView = el.dataset.view; focusAfter = '[data-view="' + el.dataset.view + '"]'; render(); break;
     case 'open-day': ui.schedView = 'day'; focusAfter = '#add-day-' + el.dataset.day; render(); var sec = document.getElementById('day-' + el.dataset.day); if (sec) sec.scrollIntoView({block:'start'}); break;
     case 'add-pay': payDialog(t); break;
@@ -130,6 +134,7 @@ function bindChange(el, final){
   if (k === 'title' || k === 'destination' || k === 'theme') { t[k] = v.trim(); commit(); if (final) refreshHead(); return; }
   if (/^(meet|disband)\.(time|place)$/.test(k)) { var kk = k.split('.'); t[kk[0]][kk[1]] = v.trim(); commit(); return; }
   if (k === 'cover') { t.cover = v; commit(); return; }
+  if (k === 'coverStyle') { t.coverStyle = v; commit(); return; }
   if (k === 'budgetLimit') {
     var n = parseAmount(v);
     if (isNaN(n)) { setFieldError(el, '数字だけで入力してください（例：50000）。'); return; }
@@ -203,3 +208,46 @@ if (ssGet(SS_KEY)) { ssDel(SS_KEY); toast('保存しました。共有したリ�
   } else if (tries < 20) setTimeout(function(){ connect(tries + 1); }, 500);
   else { store.checked = true; }
 })(0);
+
+/* 並べ替え: 上下の予定と入れ替える */
+function addMin(s, d){ var m = minutesOf(s); if (m == null) return s; m = Math.max(0, Math.min(1439, m + d)); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
+function moveItem(t, x, dir){
+  if (!x) return;
+  var list = sortItems(t.items.filter(function(it){ return it.day === x.day; }));
+  var i = list.indexOf(x), j = i + dir; if (j < 0 || j >= list.length) return;
+  var y = list[j], keys = list.map(sortKey);
+  if (x.start && y.start) {
+    // 時刻のある予定どうし: 前にある方の開始時刻から、入れ替えた順に並べ直す（それぞれの長さは変えない）
+    var first = dir < 0 ? y : x, second = dir < 0 ? x : y;
+    var s0 = first.start, gap = Math.max(0, minutesOf(second.start) - minutesOf(first.end || first.start));
+    var len2 = second.end ? minutesOf(second.end) - minutesOf(second.start) : null, len1 = first.end ? minutesOf(first.end) - minutesOf(first.start) : null;
+    second.start = s0; if (len2 != null) second.end = addMin(s0, len2);
+    first.start = addMin(s0, (len2 != null ? len2 : 0) + gap); if (len1 != null) first.end = addMin(first.start, len1);
+  } else {
+    // 時刻のない予定を動かす（時刻のある予定と入れ替えるときは、時刻のない方を動かす）
+    var mover = x.start ? y : x, k = list.indexOf(mover), d2 = x.start ? -dir : dir;
+    var a = keys[k + d2], b = keys[k + 2 * d2];
+    var lo = d2 < 0 ? (b != null ? b : a - 2) : a, hi = d2 < 0 ? a : (b != null ? b : a + 2);
+    mover.slot = (lo + hi) / 2;
+  }
+  commit(); focusAfter = '#mv-' + (dir < 0 ? 'up' : 'down') + '-' + x.id;
+  render();
+  if (!$(focusAfter)) { var other = $('#mv-' + (dir < 0 ? 'down' : 'up') + '-' + x.id); if (other) other.focus(); }
+}
+/* 表紙の写真: 長い辺 1600 px の JPEG に縮めて入れる */
+document.addEventListener('change', function(e){
+  if (e.target.id !== 'cover-file') return;
+  var f = e.target.files && e.target.files[0], t = trip(); if (!f || !t) return;
+  if (!/^image\//.test(f.type)) { toast('画像のファイルを選んでください。', {kind:'warning'}); return; }
+  var img = new Image(), url = URL.createObjectURL(f);
+  img.onload = function(){
+    var k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(url);
+    t.coverPhoto = c.toDataURL('image/jpeg', 0.82); commit(); focusAfter = '[data-act="cover-photo"]'; render();
+    toast('表紙に写真を入れました。', {kind:'success'});
+  };
+  img.onerror = function(){ URL.revokeObjectURL(url); toast('この画像は読み込めませんでした。JPEG か PNG を選んでください。', {kind:'danger'}); };
+  img.src = url;
+});
