@@ -262,7 +262,7 @@ function newTripDialog(){
         members:splitMembers(val(f, 'members')).map(function(n){ return {id:uid(), name:n, role:'', note:''}; }), cover:'brand', createdAt:Date.now()});
       data.trips.push(t); commit();
       dlgState.focusSel = null;
-      setTimeout(function(){ focusAfter = '#tab-schedule'; go('#trip-' + t.id + '-schedule'); toast('「' + title + '」を作りました。日ごとに予定を足していきます。', {kind:'success'}); }, 0);
+      setTimeout(function(){ focusAfter = '#tab-schedule'; go('#trip-' + t.id + '-schedule'); if (t.destination) candNotice(t); else toast('「' + title + '」を作りました。日ごとに予定を足していきます。', {kind:'success'}); }, 0);
       return true;
     }
   });

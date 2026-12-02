@@ -162,7 +162,8 @@ function panelBooking(t){
       desc:esc(x.sub + ' · ' + BOOK_KIND_LABEL[bookKind(x.r, x.stay)] + ' · ' + st)}).replace('data-act="book"', 'data-act="book" data-stay="' + (x.stay ? 1 : 0) + '"');
   }).join('') + '</ul>' : emptyRow('新幹線・飛行機・バスの移動や宿を入れると、ここに並びます。押すと予約サイトを開いたり、予約番号を書いたりできます。');
   h += '<p class="sec-note">予約サイトとは連携の契約をしていません。行き先・日にち・人数を入れた検索のページを開くだけなので、空き・料金・条件は開いた先で確かめてください。</p></section>';
-  if (t.days > 1 || !t.stays.length) h += '<section class="sec">' + secHead('宿を探す', {sub:t.days > 1 ? md(pd(t.start) || today()) + 'から ' + (t.days - 1) + NB + '泊・' + memberCount(t) + NB + '人' : ''}) + bookLinksHtml(tripStayCtx(t), 'trip') + '</section>';
+  h += hotelSection(t);
+  if (t.days > 1 || !t.stays.length) h += '<section class="sec">' + secHead('予約サイトで宿を探す', {sub:t.days > 1 ? md(pd(t.start) || today()) + 'から ' + (t.days - 1) + NB + '泊・' + memberCount(t) + NB + '人' : ''}) + bookLinksHtml(tripStayCtx(t), 'trip') + '</section>';
   return h;
 }
 

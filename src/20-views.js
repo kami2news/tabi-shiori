@@ -12,7 +12,7 @@ function render(){
         '<main class="main" id="main">' + renderMain() + '</main>' +
       '</div>' +
     '</div>';
-  renderBar(); renderBanner(); fitTabs();
+  renderBar(); renderBanner(); fitTabs(); setTimeout(kickCand, 0);
   if (ui.view === 'booklet') layoutBooklet();
   if (ui.scrollToday) {
     var tt = trip(), sd = tt && todayDay(tt), sec = sd && document.getElementById('sec-day-' + sd);

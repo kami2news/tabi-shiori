@@ -50,6 +50,17 @@ document.addEventListener('click', function(e){
     case 'cover-photo': var fi = document.getElementById('cover-file'); if (fi) fi.click(); break;
     case 'cover-photo-del': var snapP = t.coverPhoto; delete t.coverPhoto; commit(); focusAfter = '[data-act="cover-photo"]'; render(); toast('表紙の写真を外しました。', {action:'元に戻す', onAction:function(){ t.coverPhoto = snapP; commit(); render(); }}); break;
     case 'open-ref': openRef(el.dataset.trip, el.dataset.kind, el.dataset.id); break;
+    case 'cand-wish':
+      var sp = cand.spots.list.filter(function(x){ return x.name === el.dataset.name; })[0]; if (!sp) break;
+      t.wishes.push({id:uid(), name:sp.name, place:kmLabel(sp.km) + '（' + t.destination + 'の中心から）', note:[sp.fee === 'free' ? '無料' : sp.fee === 'paid' ? '有料' : '', sp.hours ? '営業 ' + sp.hours : ''].filter(Boolean).join('・'), url:sp.url || '', rainy:sp.indoor, source:'osm'});
+      commit(); focusAfter = '#add-wish'; render(); toast('「' + sp.name + '」を行きたい所に入れました。', {kind:'success'}); break;
+    case 'spot-more': ui.spotMore = true; refreshCand(); break;
+    case 'spots-retry': loadSpots(t, true); break;
+    case 'hotels-retry': loadHotels(t, true); break;
+    case 'cand-stay':
+      var ho = cand.hotels.list[parseInt(el.dataset.i, 10)]; if (!ho) break;
+      t.stays.push({id:uid(), name:ho.name, day:1, nights:Math.max(1, t.days - 1), checkin:'', checkout:'', address:ho.address, phone:ho.tel, rooms:'', memo:[ho.access, ho.url].filter(Boolean).join('\n'), breakfast:/朝食/.test(ho.meals), dinner:/夕食/.test(ho.meals), book:'need'});
+      commit(); render(); toast('「' + ho.name + '」を宿に入れました。予約したら「予約済み」に直します。', {kind:'success'}); break;
     case 'book':
       var isSt = el.dataset.stay === '1', br = (isSt ? t.stays : t.items).filter(function(x){ return x.id === el.dataset.id; })[0];
       if (br) bookDialog(t, br, isSt); break;
@@ -146,6 +157,19 @@ document.addEventListener('change', function(e){
   if (el.dataset.act === 'bk-opt') { t.booklet[el.dataset.key] = el.checked; commit(); layoutBooklet(); return; }
   if (el.dataset.bind) bindChange(el, true);
 });
+document.addEventListener('change', function(e){
+  var f = e.target.form; if (!f || (f.dataset.form !== 'spot-filter' && f.dataset.form !== 'hotel-filter')) return;
+  var t = trip(); if (!t) return;
+  if (f.dataset.form === 'spot-filter') {
+    var r0 = cand.sf.radius;
+    cand.sf = {types:$$('input[name=type]:checked', f).map(function(x){ return x.value; }), free:f.elements.free.checked, rainy:f.elements.rainy.checked, radius:+f.elements.radius.value};
+    ui.spotMore = false;
+    if (r0 !== cand.sf.radius) loadSpots(t, true); else refreshCand();
+  } else {
+    cand.hf = {max:f.elements.max.value, min:f.elements.min.value, rooms:f.elements.rooms.value, radius:f.elements.radius.value, sort:f.elements.sort.value, cond:$$('input[name=cond]:checked', f).map(function(x){ return x.value; })};
+    loadHotels(t);
+  }
+});
 document.addEventListener('input', function(e){
   if (e.target.id === 'search-q') { ui.q = e.target.value; var sq = document.getElementById('side-q'); if (sq) sq.value = ui.q; var rs = document.getElementById('search-results'); if (rs) rs.innerHTML = searchResultsHtml(ui.q); return; }
   if (e.target.id === 'ask-cond') { ask.cond = e.target.value; return; }
@@ -160,7 +184,11 @@ function setFieldError(el, msg){
 function bindChange(el, final){
   var t = trip(); if (!t) return;
   var k = el.dataset.bind, v = el.value;
-  if (k === 'title' || k === 'destination' || k === 'theme') { t[k] = v.trim(); commit(); if (final) refreshHead(); return; }
+  if (k === 'title' || k === 'destination' || k === 'theme') {
+    var changed = t[k] !== v.trim(); t[k] = v.trim(); commit(); if (final) refreshHead();
+    if (k === 'destination' && final && t.destination && (changed || el.dataset.kicked !== t.destination)) { el.dataset.kicked = t.destination; candNotice(t); }
+    return;
+  }
   if (/^(meet|disband)\.(time|place)$/.test(k)) { var kk = k.split('.'); t[kk[0]][kk[1]] = v.trim(); commit(); return; }
   if (k === 'cover') { t.cover = v; commit(); return; }
   if (k === 'coverStyle') { t.coverStyle = v; commit(); return; }
