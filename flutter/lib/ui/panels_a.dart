@@ -739,6 +739,7 @@ class _PackingPanelState extends State<PackingPanel> {
               LabeledFieldRow(
                 label: 'だれの準備を見るか',
                 child: DropdownButton<String?>(
+                  icon: const Km1BIcon(Km1BIconName.chevronDown, size: Km1Size.iconSm),
                   value: who,
                   items: [
                     const DropdownMenuItem(value: null, child: Text('全体（みんなで 1 つの物と全体の印）')),
@@ -789,6 +790,7 @@ class _PackingPanelState extends State<PackingPanel> {
             Row(
               children: [
                 DropdownButton<String>(
+                  icon: const Km1BIcon(Km1BIconName.chevronDown, size: Km1Size.iconSm),
                   value: packGroups(t).contains(group) ? group : kPackGroups.first,
                   items: [for (final g in packGroups(t)) DropdownMenuItem(value: g, child: Text(g))],
                   onChanged: (v) => setState(() => group = v ?? group),

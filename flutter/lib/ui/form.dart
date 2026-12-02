@@ -190,6 +190,7 @@ class _FormDialogState extends State<_FormDialog> {
     final Widget input;
     if (f.type == FType.select) {
       input = DropdownButtonFormField<String>(
+        icon: const Km1BIcon(Km1BIconName.chevronDown, size: Km1Size.iconSm),
         initialValue: sel[f.name],
         focusNode: focus[f.name],
         isExpanded: true,

@@ -428,6 +428,7 @@ class _PayDialogState extends State<_PayDialog> {
               LabeledField(
                 label: '払った人',
                 child: DropdownButtonFormField<String>(
+                  icon: const Km1BIcon(Km1BIconName.chevronDown, size: Km1Size.iconSm),
                   initialValue: payer,
                   items: [for (final m in members) DropdownMenuItem(value: str(m['id']), child: Text(str(m['name'])))],
                   onChanged: (v) => setState(() => payer = v ?? payer),
