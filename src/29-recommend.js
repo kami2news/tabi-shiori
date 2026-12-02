@@ -146,7 +146,7 @@ function panelRecommend(t){
     return '<li class="km1-li rec-row"><span class="rec-row__icon">' + icon('task-list') + '</span><span class="rec-row__text"><b>' + esc(p.name) + '</b><span class="rec-row__why">' + esc(p.group) + ' · ' + esc(p.why) + '</span></span>' +
       '<button type="button" class="km1-btn km1-btn--sm" data-act="rec-pack" data-i="' + i + '" id="rec-pack-' + i + '">' + icon('add') + '<span>足す<span class="sr">（' + esc(p.name) + '）</span></span></button></li>';
   }).join('') + '</ul>' : emptyRow('季節や行き先から思いつく持ち物は、すべてリストに入っています。');
-  h += '<p class="sec-note">季節（出発の月）、泊まる数、乗り物、予定や行き先の言葉（温泉・海・登山・海外など）から出しています。</p></section>';
+  h += '<p class="sec-note">季節（出発の月）、泊まる数、乗り物、予定や行き先の言葉（温泉・海水浴・登山・海外など）から出しています。</p></section>';
   /* Claude に聞く */
   if (askAvailable()) h += askSection(t);
   /* 地図で探す */
