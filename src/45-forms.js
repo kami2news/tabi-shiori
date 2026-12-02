@@ -18,6 +18,7 @@ function formDialog(o){
     if (f.half) row.push(html); else { flush(); body += html; }
   });
   flush();
+  if (o.intro) body = '<div class="dlg-intro">' + o.intro + '</div>' + body;
   openDialog({
     title: (isNew ? o.addTitle : o.editTitle), submitLabel: isNew ? '追加' : '保存', deleteLabel: o.deleteLabel,
     focusSel: isNew ? o.addFocus : (o.editFocus || null), body: body, extra: o.extra && !isNew ? o.extra : null,
@@ -64,6 +65,7 @@ function stayDialog(t, s){
       {name:'checkin', label:'チェックイン', type:'time', half:true}, {name:'checkout', label:'チェックアウト', type:'time', half:true},
       {name:'address', label:'住所'}, {name:'phone', label:'電話番号', type:'tel'},
       {name:'breakfast', label:'朝食つき（次の日の朝）', type:'check'}, {name:'dinner', label:'夕食つき', type:'check'},
+      {name:'book', label:'予約', type:'select', options:BOOK_STATUS, def:'done'}, {name:'bookSite', label:'予約したサイト・会社', half:true}, {name:'bookNo', label:'予約番号', half:true},
       {name:'rooms', label:'部屋割り', type:'textarea', rows:3, hint:'例：301 号室　あや・みお'}, {name:'memo', label:'メモ', type:'textarea', rows:3, hint:'例：朝食は 7:00〜9:00、大浴場は 23:00 まで'}],
     onSave:function(r, isNew){ r.day = parseInt(r.day, 10) || 1; r.nights = parseInt(r.nights, 10) || 1; if (isNew) t.stays.push(r); }, focusOf:function(r){ return '#stay-' + r.id; },
     onDelete:function(){ removeWithUndo(t, 'stays', s, s.name, '#add-stay'); }});
@@ -126,7 +128,7 @@ function sampleTrip(){
     meet:{time:'07:30', place:'東京駅 北陸新幹線の改札前'}, disband:{time:'17:40', place:'東京駅'},
     dayTitles:{1:'金沢へ。兼六園と美術館', 2:'茶屋街と武家屋敷を歩く', 3:'お土産を買って帰る'},
     items:[
-      I(1,'08:00','10:40','move','北陸新幹線で金沢へ',{mode:'shinkansen', service:'かがやき', seat:'指定席（号車は予約後に記入）', from:'東京', to:'金沢', cost:14500, memo:'金額は目安。予約したら直す'}),
+      I(1,'08:00','10:40','move','北陸新幹線で金沢へ',{mode:'shinkansen', service:'かがやき', seat:'指定席（号車は予約後に記入）', from:'東京', to:'金沢', cost:14500, memo:'金額は目安。予約したら直す', book:'need'}),
       I(1,'11:00','12:00','food','近江町市場で海鮮丼',{place:'近江町市場', cost:3000}),
       I(1,'13:00','15:00','sight','兼六園を散歩',{place:'兼六園'}),
       I(1,'15:30','17:00','sight','金沢21世紀美術館',{place:'金沢21世紀美術館'}),
@@ -142,9 +144,9 @@ function sampleTrip(){
       I(3,'10:00','','stay','チェックアウト'),
       I(3,'10:30','12:00','sight','鈴木大拙館',{place:'鈴木大拙館'}),
       I(3,'13:00','','shop','金沢駅でお土産',{place:'金沢駅', cost:3000}),
-      I(3,'15:00','17:40','move','北陸新幹線で東京へ',{mode:'shinkansen', service:'かがやき', from:'金沢', to:'東京', cost:14500})
+      I(3,'15:00','17:40','move','北陸新幹線で東京へ',{mode:'shinkansen', service:'かがやき', from:'金沢', to:'東京', cost:14500, book:'need'})
     ],
-    stays:[{id:uid(), name:'金沢駅近くのホテル', day:1, nights:2, checkin:'15:00', checkout:'10:00', address:'', phone:'', rooms:'和室 1 部屋（3 人）', memo:'大浴場あり', breakfast:true}],
+    stays:[{id:uid(), name:'金沢駅近くのホテル', day:1, nights:2, checkin:'15:00', checkout:'10:00', address:'', phone:'', rooms:'和室 1 部屋（3 人）', memo:'大浴場あり', breakfast:true, book:'need'}],
     wishes:[{id:uid(), name:'金沢港クルーズターミナル', place:'金沢駅からバス', note:'夕方の海がきれい', rainy:true}, {id:uid(), name:'石川県立図書館', place:'小立野', note:'建物を見に行きたい', rainy:true}, {id:uid(), name:'主計町茶屋街', place:'浅野川沿い', note:'夜の景色'}],
     packing:[P('貴重品','財布',{done:true, must:true}), P('貴重品','健康保険証',{must:true}), P('貴重品','新幹線のきっぷ',{must:true}), P('電子機器','スマートフォン',{done:true, must:true}), P('電子機器','充電器'), P('電子機器','モバイルバッテリー',{owner:'けい'}),
       P('衣類','着替え 2 日分'), P('衣類','厚手の上着'), P('衣類','歩きやすい靴'), P('洗面・衛生','歯ブラシ'), P('洗面・衛生','常備薬'), P('その他','折りたたみ傘',{done:true}), P('その他','カメラ',{owner:'みお'})],

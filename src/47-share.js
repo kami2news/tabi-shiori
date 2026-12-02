@@ -26,17 +26,19 @@ function shareCopy(t, o){
   var c = clone(t);
   if (!o.photo) delete c.coverPhoto;
   if (!o.money) { c.payments = []; c.expenses = []; c.budgetLimit = 0; c.items.forEach(function(x){ x.cost = 0; }); c.souvenirs.forEach(function(x){ x.budget = 0; }); }
+  if (!o.bookno) { c.items.concat(c.stays).forEach(function(x){ x.bookNo = ''; }); }
   if (!o.phones) { c.contacts.forEach(function(x){ x.phone = ''; }); c.stays.forEach(function(x){ x.phone = ''; }); }
   c.packing.forEach(function(x){ x.done = false; });
   return {app:'tabi-shiori', share:1, at:new Date().toISOString(), trip:c};
 }
 function shareBase(){ return !inFrame && /^https:/.test(location.protocol) && /github\.io$/.test(location.hostname) ? location.origin + location.pathname : SHARE_BASE; }
 function shareDialog(t){
-  var opt = {money:true, phones:false, photo:false};
+  var opt = {money:true, phones:false, bookno:false, photo:false};
   var body = '<p style="margin:0">リンクを開いた人は、ログインもアプリもなしで、この旅をそのまま見て、自分の一覧に入れられます。旅のデータはリンクの中に入るので、どこのサーバーにも残りません。</p>' +
     '<fieldset class="cat-pick"><legend>リンクに入れるもの</legend><div class="share-opts">' +
       '<label class="km1-check"><input type="checkbox" class="km1-check__box" name="money" checked><span>費用・予算・立て替え</span></label>' +
       '<label class="km1-check"><input type="checkbox" class="km1-check__box" name="phones"><span>連絡先と宿の電話番号</span></label>' +
+      '<label class="km1-check"><input type="checkbox" class="km1-check__box" name="bookno"><span>予約番号（番号だけで予約を変えられるサイトもあるので、ふつうは入れません）</span></label>' +
       (t.coverPhoto ? '<label class="km1-check"><input type="checkbox" class="km1-check__box" name="photo"><span>表紙の写真（リンクがとても長くなります）</span></label>' : '') +
     '</div></fieldset>' +
     '<div class="km1-field"><label class="km1-label" for="share-url">共有リンク</label><textarea class="km1-input km1-textarea share-url" id="share-url" rows="3" readonly aria-describedby="share-url-hint">作っています…</textarea>' +
@@ -48,7 +50,7 @@ function shareDialog(t){
   openDialog({title:'「' + (t.title || '名前のない旅') + '」を共有', body:body, submitLabel:null, cancelLabel:'閉じる', initialFocus:'[data-share="copy"]',
     onOpen:function(d){
       var make = function(){
-        opt.money = d.querySelector('[name=money]').checked; opt.phones = d.querySelector('[name=phones]').checked;
+        opt.money = d.querySelector('[name=money]').checked; opt.phones = d.querySelector('[name=phones]').checked; opt.bookno = d.querySelector('[name=bookno]').checked;
         var ph = d.querySelector('[name=photo]'); opt.photo = !!(ph && ph.checked);
         packShare(shareCopy(t, opt)).then(function(s){
           url = shareBase() + '#share=' + s;

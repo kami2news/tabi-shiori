@@ -16,6 +16,7 @@ function renderBooklet(t){
     '<details class="bk-parts"' + (ui.partsOpen ? ' open' : '') + '><summary class="km1-btn">' + icon('list') + '載せる内容</summary><div class="bk-parts__body" role="group" aria-label="しおりに載せる内容">' +
       BOOKLET_PARTS.map(function(p){ return '<label class="km1-check"><input type="checkbox" class="km1-check__box" data-act="bk-opt" data-key="' + p.k + '"' + (b[p.k] ? ' checked' : '') + '><span>' + p.label + '</span></label>'; }).join('') +
       '<label class="km1-check bk-parts__wide"><input type="checkbox" class="km1-check__box" data-act="bk-opt" data-key="phones"' + (b.phones ? ' checked' : '') + '><span>連絡先の電話番号を載せる（宿の番号は外しても載ります）</span></label>' +
+      '<label class="km1-check bk-parts__wide"><input type="checkbox" class="km1-check__box" data-act="bk-opt" data-key="bookno"' + (b.bookno ? ' checked' : '') + '><span>予約番号を載せる（窓口やフロントで見せられます）</span></label>' +
     '</div></details>' +
     '<span class="bk-count" id="bk-count" role="status"></span>' +
     printControl() + '</div>' +
@@ -74,7 +75,7 @@ function bkSections(t, paper){
   if (b.stays && t.stays.length) {
     var st = [blk(bkH2('宿'), {kwn:true})];
     t.stays.slice().sort(function(a, c){ return (a.day || 1) - (c.day || 1); }).forEach(function(s){
-      var rows = [['泊まる日', stayNights(t, s)], ['住所', s.address], ['電話', s.phone], ['チェックイン', tm(s.checkin)], ['チェックアウト', tm(s.checkout)]].filter(function(r){ return r[1]; });
+      var rows = [['泊まる日', stayNights(t, s)], ['住所', s.address], ['電話', s.phone], ['チェックイン', tm(s.checkin)], ['チェックアウト', tm(s.checkout)], ['予約', bookLine(s, t.booklet)]].filter(function(r){ return r[1]; });
       st.push(blk('<div class="bk-stay">' + bkH3(esc(s.name)) + '<dl class="bk-dl">' + rows.map(function(r){ return '<dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('') + '</dl>' +
         (s.rooms ? '<p class="bk-sub-label">部屋割り</p><p class="bk-pre">' + esc(s.rooms) + '</p>' : '') +
         (s.memo ? '<p class="bk-sub-label">メモ</p><p class="bk-pre">' + esc(s.memo) + '</p>' : '') + '</div>'));

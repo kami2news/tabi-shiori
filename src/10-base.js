@@ -94,7 +94,7 @@ var PACK_PRESET = {
 };
 var TABS = [
   {id:'schedule', label:'日程'}, {id:'wish', label:'行きたい所'}, {id:'recommend', label:'おすすめ'}, {id:'packing', label:'持ち物・お土産'},
-  {id:'budget', label:'予算'}, {id:'stay', label:'宿・連絡先'}, {id:'notes', label:'きまり・メモ'}, {id:'info', label:'基本情報'}
+  {id:'budget', label:'予算'}, {id:'stay', label:'予約・宿'}, {id:'notes', label:'きまり・メモ'}, {id:'info', label:'基本情報'}
 ];
 var RULE_PRESET = ['集合時刻の 5 分前に集まる', '遅れるときは、わかった時点ですぐに連絡する', '貴重品は自分で持ち歩く', '乗り物や宿では、ほかの人の迷惑にならないようにする', '立て替えたお金は、その日のうちに記録する'];
 var TROUBLE_PRESET = ['遅れそうなとき', 'はぐれたとき', '体調が悪くなったとき', '忘れ物・落とし物をしたとき'];
@@ -152,7 +152,7 @@ function normalizeTrip(t){
   t.meet = Object.assign({time:'', place:''}, t.meet || {});
   t.disband = Object.assign({time:'', place:''}, t.disband || {});
   t.dayTitles = t.dayTitles || {};
-  var bk = Object.assign({paper:'A5', phones:true}, t.booklet || {});
+  var bk = Object.assign({paper:'A5', phones:true, bookno:true}, t.booklet || {});
   BOOKLET_PARTS.forEach(function(p){ if (bk[p.k] == null) bk[p.k] = p.k !== 'grid'; });
   if (['A5','A4','book'].indexOf(bk.paper) < 0) bk.paper = 'A5';
   t.booklet = bk;

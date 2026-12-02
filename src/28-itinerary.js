@@ -93,7 +93,8 @@ function dayTimeline(t, d){
   if (d === 1 && (t.meet.time || t.meet.place)) { rows.push(tlRow({time:tm(t.meet.time), mark:tlDot('tl-dot--meet'), body:P('集合') + D(esc(t.meet.place)), cls:'tl-row--key'})); lastPlace = t.meet.place || ''; }
   its.forEach(function(it){
     var url = safeUrl(it.url);
-    var memo = (it.memo ? '<p class="tl-memo">' + esc(it.memo) + '</p>' : '') + (url ? D(esc(url.replace(/^https:\/\//, '').slice(0, 60))) : '');
+    var bl = bookLine(it, t.booklet);
+    var memo = (bl ? '<p class="tl-book">' + esc(bl) + '</p>' : '') + (it.memo ? '<p class="tl-memo">' + esc(it.memo) + '</p>' : '') + (url ? D(esc(url.replace(/^https:\/\//, '').slice(0, 60))) : '');
     if (it.cat === 'move') {
       var k = lineKind(it.mode);
       var fromShown = it.from && !samePlace(it.from, lastPlace);

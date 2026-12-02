@@ -71,7 +71,7 @@ function etlRow(t, it, list){
   return '<li class="etl-row' + (move ? ' etl-row--seg' : '') + '"><button type="button" class="etl-main" data-act="edit-item" data-id="' + esc(it.id) + '" id="item-' + esc(it.id) + '">' +
     '<span class="etl-time num">' + (it.start ? tm(it.start) : '<span class="muted">—</span><span class="sr">時刻なし</span>') + (move && it.start ? '<small>発</small>' : '') + '</span>' +
     '<span class="etl-spine" aria-hidden="true">' + (move ? '<span class="ln ln--v" data-line="' + k + '"></span>' : catMark(it.cat, 'etl-mark')) + '</span>' +
-    '<span class="etl-body"><span class="etl-text"><span class="etl-title">' + esc(it.title) + (move ? '<span class="sr">（' + LINE_LABEL[k] + '）</span>' : '') + verifyBadge(it) + '</span>' + (desc ? '<span class="etl-desc">' + esc(desc) + '</span>' : '') + '</span>' +
+    '<span class="etl-body"><span class="etl-text"><span class="etl-title">' + esc(it.title) + (move ? '<span class="sr">（' + LINE_LABEL[k] + '）</span>' : '') + verifyBadge(it) + bookBadge(it) + '</span>' + (desc ? '<span class="etl-desc">' + esc(desc) + '</span>' : '') + '</span>' +
     (it.cost ? '<span class="etl-cost num">' + esc(costLabel(t, it.cost, it.costUnit)) + '</span>' : '') + '</span></button>' +
     (list ? moveBtns(it, list) : (mapLink(itemMapUrl(t, it), (move ? '「' + it.title + '」の経路' : '「' + it.title + '」の場所') + 'を地図で開く') || '<span class="map-gap" aria-hidden="true"></span>')) + '</li>';
 }
@@ -308,9 +308,9 @@ function stayNights(t, s){
   return (n > 1 ? from + '〜' + to + '日目の夜' : from + '日目の夜') + '（' + n + '泊）';
 }
 function panelStay(t){
-  var h = '<section class="sec">' + secHead('宿', {count:t.stays.length + NB + '件', end:addBtn('add-stay', '宿を追加', 'add-stay')});
+  var h = panelBooking(t) + '<section class="sec">' + secHead('宿', {count:t.stays.length + NB + '件', end:addBtn('add-stay', '宿を追加', 'add-stay')});
   h += t.stays.length ? '<ul class="km1-list km1-list--dividers">' + t.stays.slice().sort(function(a, b){ return (a.day || 1) - (b.day || 1); }).map(function(s){
-    return withMap(editRow({act:'edit-stay', id:s.id, domId:'stay-' + s.id, lead:icon('building'), title:esc(s.name),
+    return withMap(editRow({act:'edit-stay', id:s.id, domId:'stay-' + s.id, lead:icon('building'), title:esc(s.name) + bookBadge(s),
       desc:esc([stayNights(t, s), s.checkin ? 'チェックイン ' + tm(s.checkin) : '', s.checkout ? 'チェックアウト ' + tm(s.checkout) : '', s.address].filter(Boolean).join(' · ')) + (s.rooms ? ' · 部屋割りあり' : '')}), mapSearchUrl(s.address || s.name), '「' + s.name + '」を地図で開く');
   }).join('') + '</ul>' : emptyRow('泊まる宿の名前・住所・電話番号・チェックインの時刻・部屋割りを入れておくと、しおりに宿のページができます。');
   h += '</section><section class="sec">' + secHead('連絡先', {count:t.contacts.length + NB + '件', end:addBtn('add-contact', '連絡先を追加', 'add-contact')});

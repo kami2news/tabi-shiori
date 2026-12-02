@@ -20,6 +20,12 @@ function toast(msg, o){
 }
 
 /* ---------- 操作 ---------- */
+/* Shift_JIS の予約サイトは、フォームを送って開く（ダイアログの中からも） */
+document.addEventListener('click', function(e){
+  var b = e.target.closest('[data-act="book-open"]'); if (!b) return;
+  var x = (BOOK_CACHE[b.dataset.ref] || [])[parseInt(b.dataset.i, 10)];
+  if (x) { e.stopPropagation(); openSjis(x); }
+}, true);
 document.addEventListener('click', function(e){
   var el = e.target.closest('[data-act],[data-tab]');
   if (!el || dlg.contains(el)) return;
@@ -44,6 +50,9 @@ document.addEventListener('click', function(e){
     case 'cover-photo': var fi = document.getElementById('cover-file'); if (fi) fi.click(); break;
     case 'cover-photo-del': var snapP = t.coverPhoto; delete t.coverPhoto; commit(); focusAfter = '[data-act="cover-photo"]'; render(); toast('表紙の写真を外しました。', {action:'元に戻す', onAction:function(){ t.coverPhoto = snapP; commit(); render(); }}); break;
     case 'open-ref': openRef(el.dataset.trip, el.dataset.kind, el.dataset.id); break;
+    case 'book':
+      var isSt = el.dataset.stay === '1', br = (isSt ? t.stays : t.items).filter(function(x){ return x.id === el.dataset.id; })[0];
+      if (br) bookDialog(t, br, isSt); break;
     case 'rec-check': recCheck(t, scheduleChecks(t)[parseInt(el.dataset.i, 10)]); break;
     case 'rec-pack': var ps = packSuggestions(t)[parseInt(el.dataset.i, 10)]; if (ps) { t.packing.push({id:uid(), group:ps.group, name:ps.name, done:false}); commit(); focusAfter = '#rec-pack-' + el.dataset.i; render(); if (!$(focusAfter)) focusFirst('[data-act=rec-pack]', '[data-act=rec-pack-all]'); toast('「' + ps.name + '」を持ち物に足しました。', {kind:'success'}); } break;
     case 'rec-pack-all': var all2 = packSuggestions(t); all2.forEach(function(x){ t.packing.push({id:uid(), group:x.group, name:x.name, done:false}); }); commit(); render(); toast('持ち物を ' + all2.length + NB + '個足しました。いらないものは「持ち物・お土産」で削除します。', {kind:'success'}); break;
@@ -295,6 +304,7 @@ function recCheck(t, c){
   if (c.act === 'goto-info') { focusAfter = '#meet-time'; go('#trip-' + t.id + '-info'); return; }
   if (c.act === 'goto-stay') { go('#trip-' + t.id + '-stay'); stayDialog(t); return; }
   if (c.act === 'edit-item') { itemDialog(t, find(t.items, c.id)); return; }
+  if (c.act === 'book') { var bi = find(t.items, c.id); bookDialog(t, bi || find(t.stays, c.id), !bi); return; }
   if (c.act === 'open-day') { ui.schedView = 'day'; focusAfter = '#add-day-' + c.day; go('#trip-' + t.id + '-schedule'); var sec = document.getElementById('sec-day-' + c.day); if (sec) sec.scrollIntoView({block:'start'}); return; }
   if (c.act === 'add-item-at') { itemDialog(t, null, c.day, {start:c.start || '', cat:c.cat || 'sight', title:c.title || ''}); return; }
   if (c.act === 'fill-gap') {
