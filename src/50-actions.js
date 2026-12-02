@@ -57,6 +57,12 @@ document.addEventListener('click', function(e){
     case 'spot-more': ui.spotMore = true; refreshCand(); break;
     case 'spots-retry': loadSpots(t, true); break;
     case 'hotels-retry': loadHotels(t, true); break;
+    case 'osm-hotels-retry': loadOsmHotels(t, true); break;
+    case 'hotel-more': ui.hotelMore = true; refreshCand(); break;
+    case 'osm-stay':
+      var oh = osmHotels.list[parseInt(el.dataset.i, 10)]; if (!oh) break;
+      t.stays.push({id:uid(), name:oh.name, day:1, nights:Math.max(1, t.days - 1), checkin:'', checkout:'', address:oh.address, phone:oh.tel, rooms:'', memo:oh.web || '', breakfast:false, dinner:false, book:'need'});
+      commit(); render(); toast('「' + oh.name + '」を宿に入れました。料金と空室を確かめて予約したら「予約済み」に直します。', {kind:'success'}); break;
     case 'cand-stay':
       var ho = cand.hotels.list[parseInt(el.dataset.i, 10)]; if (!ho) break;
       t.stays.push({id:uid(), name:ho.name, day:1, nights:Math.max(1, t.days - 1), checkin:'', checkout:'', address:ho.address, phone:ho.tel, rooms:'', memo:[ho.access, ho.url].filter(Boolean).join('\n'), breakfast:/朝食/.test(ho.meals), dinner:/夕食/.test(ho.meals), book:'need'});
@@ -158,8 +164,15 @@ document.addEventListener('change', function(e){
   if (el.dataset.bind) bindChange(el, true);
 });
 document.addEventListener('change', function(e){
-  var f = e.target.form; if (!f || (f.dataset.form !== 'spot-filter' && f.dataset.form !== 'hotel-filter')) return;
+  var f = e.target.form; if (!f || ['spot-filter', 'hotel-filter', 'osm-hotel-filter'].indexOf(f.dataset.form) < 0) return;
   var t = trip(); if (!t) return;
+  if (f.dataset.form === 'osm-hotel-filter') {
+    var r1 = ohf.radius;
+    ohf = {kinds:$$('input[name=kind]:checked', f).map(function(x){ return x.value; }), tier:f.elements.tier.value, radius:f.elements.radius.value, sort:f.elements.sort.value};
+    ui.hotelMore = false;
+    if (r1 !== ohf.radius) loadOsmHotels(t, true); else refreshCand();
+    return;
+  }
   if (f.dataset.form === 'spot-filter') {
     var r0 = cand.sf.radius;
     cand.sf = {types:$$('input[name=type]:checked', f).map(function(x){ return x.value; }), rainy:f.elements.rainy.checked, radius:+f.elements.radius.value, sort:f.elements.sort.value};

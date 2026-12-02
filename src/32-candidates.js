@@ -251,12 +251,12 @@ function loadHotels(t, force){
 function kickCand(){
   var t = trip(); if (!t || ui.view !== 'trip' || store.readOnly) return;
   if (ui.tab === 'wish') loadSpots(t);
-  if (ui.tab === 'stay') loadHotels(t);
+  if (ui.tab === 'stay') { if (rakutenReady()) loadHotels(t); else loadOsmHotels(t); }
 }
 function hotelSection(t){
   var h = '<section class="sec cand" id="cand-hotels" aria-labelledby="cand-hotels-title">' + secHead('宿の候補', {id:'cand-hotels-title', sub:t.days > 1 && pd(t.start) ? md(pd(t.start)) + 'から ' + (t.days - 1) + NB + '泊・' + memberCount(t) + NB + '人' : ''});
   if (!t.destination) return h + emptyRow('「基本情報」で行き先を入れると、空いている宿の候補がここに出ます。') + '</section>';
-  if (!rakutenReady()) return h + '<p class="sec-note">宿の候補をこの画面に出す準備（楽天トラベルの API キー）がまだです。それまでは下の予約サイトのボタンで、条件を入れて探せます。</p></section>';
+  if (!rakutenReady()) return h + osmHotelBody(t) + '</section>';
   var f = cand.hf, st = cand.hotels, budgetHint = t.budgetLimit && t.days > 1 ? '予算の上限は 1 人 ' + yen(t.budgetLimit) + '。宿に半分使うなら、1 泊 1 室あたり ' + yen(Math.round(t.budgetLimit / 2 / (t.days - 1) * memberCount(t) / Math.max(1, +f.rooms) / 1000) * 1000) + 'が目安です。' : '';
   h += '<form class="cand-filter" data-form="hotel-filter" aria-label="宿の絞り込み"><div class="cand-filter__row">' +
     '<label class="cand-filter__sel"><span>1 泊 1 室の上限</span><select class="km1-select km1-select--sm" name="max">' + [['', '決めない'], [8000,'8,000 円'], [12000,'12,000 円'], [18000,'18,000 円'], [25000,'25,000 円'], [35000,'35,000 円'], [50000,'50,000 円']].map(function(o){ return '<option value="' + o[0] + '"' + (String(f.max) === String(o[0]) ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
@@ -289,5 +289,91 @@ function hotelSection(t){
 /* 行き先が決まったら、候補を集め始めて知らせる */
 function candNotice(t){
   loadSpots(t);
-  toast('「' + t.destination + '」のまわりの観光地' + (rakutenReady() ? 'と空いている宿' : '') + 'の候補を集めています。', {action:'候補を見る', onAction:function(){ focusAfter = '#cand-spots-title'; go('#trip-' + t.id + '-wish'); }});
+  toast('「' + t.destination + '」のまわりの観光地と宿の候補を集めています。', {action:'候補を見る', onAction:function(){ focusAfter = '#cand-spots-title'; go('#trip-' + t.id + '-wish'); }});
+}
+
+/* ---- 宿（キーなし：OpenStreetMap の宿の一覧） ----
+   料金と空室は分からない。宿の種類から価格帯の目安を出し、料金と空室は宿ごとに予約サイトで確かめる。
+   Nominatim の利用規約（1 秒に 1 回まで）に合わせて、3 つの検索を 1.1 秒ずつ空けて送る。 */
+var OSM_HOTEL_KINDS = [
+  {id:'business', label:'ビジネスホテル', tier:2}, {id:'hotel', label:'ホテル', tier:3}, {id:'ryokan', label:'旅館', tier:4},
+  {id:'cheap', label:'ゲストハウス・ホステル', tier:1}
+];
+var TIER_LABEL = {1:'安め（相部屋・素泊まりが多い）', 2:'ふつう', 3:'ふつう〜高め', 4:'高め（食事つきが多い）', 5:'高め'};
+var BUSINESS_RE = /東横|toyoko|アパホテル|apa hotel|ルートイン|route.?inn|ドーミー|dormy|スーパーホテル|super hotel|コンフォート|comfort|ロイネット|roynet|ベッセル|vessel|ホテルウィング|hotel wing|リッチモンド|richmond|ダイワ|サンルート|sunroute|ヴィアイン|via inn|ユニゾ|unizo|相鉄フレッサ|sotetsu fresa|ホテルマイステイズ|mystays|ビジネス|business|イン$|inn$/i;
+var RYOKAN_RE = /旅館|ryokan|御宿|お宿|の宿|荘$|亭$|楼$|屋$|ya$/i;
+var osmHotels = {key:'', status:'idle', list:[], error:''};
+var ohf = {kinds:['business','hotel','ryokan','cheap'], tier:'5', radius:'2', sort:'near'};
+function osmHotelKind(x){
+  var nm = (x.name || '') + ' ' + ((x.extratags && x.extratags['name:en']) || '');
+  if (x.type === 'hostel' || x.type === 'guest_house') return 'cheap';
+  if ((x.extratags && x.extratags.hotel === 'ryokan') || RYOKAN_RE.test(nm)) return 'ryokan';
+  if (BUSINESS_RE.test(nm)) return 'business';
+  return 'hotel';
+}
+function loadOsmHotels(t, force){
+  var dest = (t.destination || '').trim(); if (!dest) return;
+  var key = dest + '|' + ohf.radius;
+  if (!force && osmHotels.key === key && osmHotels.status !== 'idle') return;
+  osmHotels = {key:key, status:'busy', step:'位置を調べています', list:[], error:''};
+  refreshCand();
+  geoFor(dest, function(g){
+    if (osmHotels.key !== key) return;
+    var dLat = (+ohf.radius) / 111, dLng = (+ohf.radius) / (111 * Math.cos(g.lat * Math.PI / 180));
+    var vb = [(g.lng - dLng).toFixed(5), (g.lat + dLat).toFixed(5), (g.lng + dLng).toFixed(5), (g.lat - dLat).toFixed(5)].join(',');
+    var qs = [['hotel', 'ホテルと旅館'], ['guest house', 'ゲストハウス'], ['hostel', 'ホステル']], seen = {}, list = [], i = 0;
+    var next = function(){
+      if (osmHotels.key !== key) return;
+      if (i >= qs.length) {
+        osmHotels.status = 'ok'; osmHotels.list = list; refreshCand(); return;
+      }
+      var q = qs[i++];
+      osmHotels.step = q[1] + 'を探しています（' + i + '/' + qs.length + '）'; refreshCand();
+      fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&extratags=1&accept-language=ja&limit=40&bounded=1&viewbox=' + vb + '&q=' + encodeURIComponent(q[0]))
+        .then(function(r){ if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+        .then(function(a){
+          (a || []).forEach(function(x){
+            if (!x.name || seen[x.osm_type + x.osm_id] || !/^(hotel|guest_house|hostel|motel|apartment)$/.test(x.type)) return;
+            seen[x.osm_type + x.osm_id] = 1;
+            var e = x.extratags || {}, kind = osmHotelKind(x), stars = parseInt(e.stars, 10) || 0;
+            var tier = OSM_HOTEL_KINDS.filter(function(k){ return k.id === kind; })[0].tier;
+            if (stars >= 4) tier = 5; else if (stars && stars <= 2 && tier > 2) tier = 2;
+            list.push({name:x.name, kind:kind, tier:tier, stars:stars, km:distKm(g.lat, g.lng, +x.lat, +x.lon), web:safeUrl(e.website || e['contact:website'] || ''), tel:e.phone || e['contact:phone'] || '',
+              address:(x.display_name || '').split(',').slice(0, 3).join(' ')});
+          });
+          setTimeout(next, 1100);
+        })
+        .catch(function(){ if (osmHotels.key !== key) return; osmHotels.status = 'error'; osmHotels.error = netMsg(); refreshCand(); });
+    };
+    next();
+  }, function(msg){ if (osmHotels.key !== key) return; osmHotels.status = 'error'; osmHotels.error = msg; refreshCand(); });
+}
+function osmHotelBody(t){
+  var st = osmHotels, h = '';
+  h += '<form class="cand-filter" data-form="osm-hotel-filter" aria-label="宿の絞り込み"><fieldset class="cand-filter__group"><legend>種類</legend><div class="chip-row">' +
+    OSM_HOTEL_KINDS.map(function(k){ return '<label class="chip"><input type="checkbox" name="kind" value="' + k.id + '"' + (ohf.kinds.indexOf(k.id) >= 0 ? ' checked' : '') + '><span>' + k.label + '</span></label>'; }).join('') + '</div></fieldset>' +
+    '<div class="cand-filter__row"><label class="cand-filter__sel"><span>価格帯の目安</span><select class="km1-select km1-select--sm" name="tier">' +
+    [['1','安めだけ'], ['2','ふつうまで'], ['3','ふつう〜高めまで'], ['5','決めない']].map(function(o){ return '<option value="' + o[0] + '"' + (ohf.tier === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
+    '<label class="cand-filter__sel"><span>範囲</span><select class="km1-select km1-select--sm" name="radius">' + [['1','1 km'],['2','2 km'],['4','4 km']].map(function(o){ return '<option value="' + o[0] + '"' + (ohf.radius === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
+    '<label class="cand-filter__sel"><span>並び順</span><select class="km1-select km1-select--sm" name="sort">' + [['near','近い順'], ['cheap','安そうな順']].map(function(o){ return '<option value="' + o[0] + '"' + (ohf.sort === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label></div></form>';
+  if (t.budgetLimit && t.days > 1) h += '<p class="sec-note">予算の上限は 1 人 ' + yen(t.budgetLimit) + '。宿に半分使うなら、1 人 1 泊 ' + yen(Math.round(t.budgetLimit / 2 / (t.days - 1) / 500) * 500) + 'くらいまでが目安です。</p>';
+  if (st.status === 'busy') return h + candBusy(st.step, '位置を調べる → ホテルと旅館・ゲストハウス・ホステルの順に探す。地図データの決まりで 1 秒ずつ空けるので、5 秒ほどかかります。');
+  if (st.status === 'error') return h + candError(st.error, 'osm-hotels-retry');
+  if (st.status !== 'ok') return h;
+  var list = st.list.filter(function(x){ return ohf.kinds.indexOf(x.kind) >= 0 && x.tier <= +ohf.tier && x.km <= +ohf.radius; });
+  list.sort(ohf.sort === 'cheap' ? function(a, b){ return a.tier - b.tier || a.km - b.km; } : function(a, b){ return a.km - b.km; });
+  var shown = list.slice(0, ui.hotelMore ? 80 : 15), d0 = pd(t.start), d1 = d0 ? addDays(d0, Math.max(1, t.days - 1)) : null;
+  h += '<p class="cand-count" role="status">' + list.length + NB + '軒' + (list.length !== st.list.length ? '（全 ' + st.list.length + NB + '軒から絞り込み）' : '') + '</p>';
+  h += list.length ? '<ul class="km1-list km1-list--dividers cand-list">' + shown.map(function(x, i){
+    var kind = OSM_HOTEL_KINDS.filter(function(k){ return k.id === x.kind; })[0].label;
+    var bk = 'https://www.booking.com/searchresults.ja.html?ss=' + encodeURIComponent(x.name + ' ' + cityOf(t.destination)) + (d0 && d1 && t.days > 1 ? '&checkin=' + iso(d0) + '&checkout=' + iso(d1) : '') + '&group_adults=' + memberCount(t) + '&no_rooms=1';
+    var reg = t.stays.some(function(s){ return s.name === x.name; });
+    return '<li class="km1-li cand-row"><span class="cand-row__img cand-row__img--none" aria-hidden="true">' + icon('building') + '</span>' +
+      '<span class="cand-row__text"><span class="cand-row__name">' + esc(x.name) + '</span><span class="cand-row__info">' + esc([kind + (x.stars ? '（★' + x.stars + '）' : ''), '価格帯の目安：' + TIER_LABEL[x.tier], kmLabel(x.km)].join(' · ')) + '</span></span>' +
+      '<span class="cand-row__acts">' + mapLink(mapSearchUrl(x.name + ' ' + cityOf(t.destination)), '「' + x.name + '」を地図で開く') +
+      '<a class="km1-btn km1-btn--sm" href="' + esc(bk) + '" target="_blank" rel="noopener">' + icon('open-external') + '<span>料金と空室<span class="sr">（' + esc(x.name) + '、Booking.com で開く）</span></span></a>' +
+      (reg ? '<span class="km1-badge km1-badge--success row-badge">宿に入れた</span>' : '<button type="button" class="km1-btn km1-btn--sm" data-act="osm-stay" data-i="' + st.list.indexOf(st.list.filter(function(y){ return y.name === x.name; })[0]) + '" id="osm-stay-' + i + '">' + icon('add') + '<span>宿に入れる<span class="sr">（' + esc(x.name) + '）</span></span></button>') + '</span></li>';
+  }).join('') + '</ul>' + (list.length > shown.length ? '<button type="button" class="km1-btn cand-more" data-act="hotel-more">あと ' + Math.min(65, list.length - shown.length) + NB + '軒を見る</button>' : '')
+    : emptyRow('この条件に合う宿は見つかりませんでした。種類を増やすか、価格帯や範囲を広げます。');
+  return h + '<p class="sec-note">宿の名前と位置は <a class="km1-link" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> から集めています。料金と空室はこの画面では分からないので、価格帯は宿の種類と星の数からの目安です。「料金と空室」を押すと、旅の日程と人数を入れた Booking.com でその宿を開きます。載っていない宿もあるので、下の予約サイトでも探せます。</p>';
 }
