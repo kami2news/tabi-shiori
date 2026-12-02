@@ -91,10 +91,10 @@ function dayTimeline(t, d){
   var P = function(x){ return '<p class="tl-title">' + x + '</p>'; };
   var D = function(x){ return x ? '<p class="tl-desc">' + x + '</p>' : ''; };
   if (d === 1 && (t.meet.time || t.meet.place)) { rows.push(tlRow({time:tm(t.meet.time), mark:tlDot('tl-dot--meet'), body:P('集合') + D(esc(t.meet.place)), cls:'tl-row--key'})); lastPlace = t.meet.place || ''; }
-  its.forEach(function(it){
+  its.forEach(function(it, ii){
     var url = safeUrl(it.url);
-    var bl = bookLine(it, t.booklet);
-    var memo = (bl ? '<p class="tl-book">' + esc(bl) + '</p>' : '') + (it.memo ? '<p class="tl-memo">' + esc(it.memo) + '</p>' : '') + (url ? D(esc(url.replace(/^https:\/\//, '').slice(0, 60))) : '');
+    var bl = bookLine(it, t.booklet), ck = it.cat === 'move' ? '' : checkedLine(it), hl = hopLine(t, its, ii);
+    var memo = (bl ? '<p class="tl-book">' + esc(bl) + '</p>' : '') + (ck ? '<p class="tl-book">' + esc(ck) + '</p>' : '') + (hl ? '<p class="tl-hop">' + esc(hl) + '</p>' : '') + (it.memo ? '<p class="tl-memo">' + esc(it.memo) + '</p>' : '') + (url ? D(esc(url.replace(/^https:\/\//, '').slice(0, 60))) : '');
     if (it.cat === 'move') {
       var k = lineKind(it.mode);
       var fromShown = it.from && !samePlace(it.from, lastPlace);

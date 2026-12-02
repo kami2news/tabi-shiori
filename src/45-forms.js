@@ -77,7 +77,7 @@ function wishDialog(t, w){
       {name:'note', label:'メモ', hint:'例：夕方がきれい。休館日は月曜'}, {name:'url', label:'リンク', type:'url', hint:'https:// から始まるもの'}, {name:'rainy', label:'雨の日も行ける（屋内など）', type:'check'}],
     validate:function(r){ return r.url && !safeUrl(r.url) ? ['url', 'https:// から始まるリンクを入力してください。'] : null; },
     extra: w ? {label:'日程に入れる', icon:'calendar', fn:function(){
-      itemDialog(t, null, 1, {title:w.name, place:w.place, memo:w.note, url:w.url, cat:'sight', source:w.source || ''}, function(rec){ w.day = rec.day; });
+      itemDialog(t, null, 1, {title:w.name, place:w.place, memo:w.note, url:w.url, cat:'sight', source:w.source || ''}, function(rec){ w.day = rec.day; if (w.lat != null) { rec.lat = w.lat; rec.lng = w.lng; rec.geoQ = geoQuery(t, rec); } });
     }} : null,
     onSave:function(r, isNew){ if (isNew) t.wishes.push(r); }, focusOf:function(r){ return '#wish-' + r.id; },
     onDelete:function(){ removeWithUndo(t, 'wishes', w, w.name, '#add-wish'); }});

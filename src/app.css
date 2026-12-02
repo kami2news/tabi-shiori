@@ -791,3 +791,7 @@ section.drop-day{outline:2px dashed var(--brand);outline-offset:4px;border-radiu
 .wx-cell{display:inline-flex;align-items:center;gap:6px}
 .wx-cell svg{width:20px;height:20px}
 @media print{.wx-slot{display:none}}
+.locate{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-sm);margin:var(--space-sm) 0 0;font:400 13px/20px var(--font-sans);color:var(--ink-secondary)}
+.locate .sec-note{margin:0}
+.locate svg{width:16px;height:16px}
+.tl-hop{margin:2px 0 0;font:400 8.5pt/1.4 var(--font-sans);color:var(--ink-secondary)}

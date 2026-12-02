@@ -89,6 +89,8 @@ function itemDialog(t, it, day, prefill, onAdded){
     '<div class="km1-field"><label class="km1-label" for="f-memo">メモ</label><textarea class="km1-input km1-textarea" id="f-memo" name="memo" rows="3">' + esc(it.memo || '') + '</textarea></div>' +
     '<div class="km1-field"><label class="km1-check"><input type="checkbox" class="km1-check__box" name="verified" aria-describedby="f-verified-hint"' + (it.verified ? ' checked' : '') + '><span>営業日・時刻・料金・予約を確かめた</span></label>' +
     '<span class="km1-hint" id="f-verified-hint">' + (it.source === 'claude' ? 'Claude の提案から入れた予定です。閉まっていたり営業時間が変わっていたりすることがあるので、公式の情報で確かめてから印を付けます。' : it.source === 'wikipedia' ? 'Wikipedia の候補から入れた予定です。Wikipedia は入口なので、営業日・時刻・料金はリンクの公式サイトで確かめてから印を付けます。' : '確かめた予定には「確認済み」の印が付きます。') + '</span></div>' +
+    '<div class="frow">' + field('f-hours', '確かめた営業時間・定休日', '<input class="km1-input" id="f-hours" name="hours" value="' + esc(it.hours || '') + '" aria-describedby="f-hours-hint">', '例：9:00〜17:00（入館 16:30 まで）、月曜休み') +
+    field('f-fee', '確かめた料金', '<input class="km1-input" id="f-fee" name="feeNote" value="' + esc(it.feeNote || '') + '" aria-describedby="f-fee-hint">', '例：大人 320円、65 歳以上 無料') + '</div>' +
     '<details class="book-box"' + (it.book ? ' open' : '') + '><summary>' + icon('ticket') + '予約' + (it.book ? '：' + bookLabel(it.book) : '') + '</summary><div class="book-box__body">' +
       '<div class="frow">' + field('f-book', '予約', '<select class="km1-select" id="f-book" name="book">' + BOOK_STATUS.map(function(o){ return '<option value="' + o[0] + '"' + ((it.book || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>') +
       field('f-bookSite', '予約したサイト・会社', '<input class="km1-input" id="f-bookSite" name="bookSite" value="' + esc(it.bookSite || '') + '">') +
@@ -151,7 +153,9 @@ function itemDialog(t, it, day, prefill, onAdded){
         service: c === 'move' ? val(f, 'service') : '', seat: c === 'move' ? val(f, 'seat') : '',
         place:val(f, 'place'), cost:cost, costUnit:val(f, 'costUnit'), url:url, memo:f.elements.memo.value.trim(),
         book:val(f, 'book'), bookSite:val(f, 'bookSite'), bookNo:val(f, 'bookNo'),
-        verified:f.elements.verified.checked, verifiedAt:f.elements.verified.checked ? (it.verifiedAt || iso(today())) : '', source:it.source || ''});
+        hours:val(f, 'hours'), feeNote:val(f, 'feeNote'),
+        verified:f.elements.verified.checked, verifiedAt:f.elements.verified.checked ? ((it.verified && it.verifiedAt) || iso(today())) : '', source:it.source || ''});
+      if (rec.lat != null && rec.geoQ !== geoQuery(t, rec)) { delete rec.lat; delete rec.lng; delete rec.geoQ; }
       if (isNew) t.items.push(rec);
       if (isNew && onAdded) onAdded(rec);
       commit(); render();

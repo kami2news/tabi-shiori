@@ -11,7 +11,7 @@ var cand = {
   geo:{}, // 行き先の文字 → {status, lat, lng, label, error}
   spots:{key:'', status:'idle', list:[], error:''},
   hotels:{key:'', status:'idle', list:[], total:0, error:''},
-  sf:{types:['sight','museum','history','shrine','park','view','spa','nature'], rainy:false, official:false, radius:3000, sort:'famous'},
+  sf:{types:['sight','museum','history','shrine','park','view','spa','nature','event'], rainy:false, official:false, radius:3000, sort:'famous'},
   hf:{max:'', min:'', cond:[], sort:'standard', radius:'3', rooms:'1'}
 };
 
@@ -70,9 +70,10 @@ function refreshCand(){
    種類は記事の短い説明（例：「石川県金沢市にある庭園」）から見分け、駅・学校・役所などは除く。 */
 var SPOT_TYPES = [
   {id:'sight', label:'街並み・市場'}, {id:'museum', label:'博物館・美術館'}, {id:'history', label:'城・史跡'}, {id:'shrine', label:'寺社'},
-  {id:'park', label:'公園・庭園'}, {id:'view', label:'山・展望'}, {id:'spa', label:'温泉'}, {id:'nature', label:'海・滝・湖'}
+  {id:'park', label:'公園・庭園'}, {id:'view', label:'山・展望'}, {id:'spa', label:'温泉'}, {id:'nature', label:'海・滝・湖'}, {id:'event', label:'祭り・行事'}
 ];
 var SPOT_RULES = [
+  ['event', /祭$|祭り|まつり|祭礼|花火大会|神事|行事|例大祭|火祭/],
   ['museum', /美術館|博物館|資料館|記念館|文学館|水族館|科学館|ミュージアム|能楽堂|劇場|工芸館|ギャラリー|館$|館 /],
   ['shrine', /神社|寺院|寺$|寺\b|仏閣|大社|八幡宮|天満宮|教会|聖堂|稲荷/],
   ['park', /庭園|公園|植物園|緑地/],
@@ -115,7 +116,7 @@ function loadSpots(t, force){
           var type = spotType(p.title, p.description); if (!type) return;
           var c = (p.coordinates || [])[0]; if (!c) return;
           var km = distKm(g.lat, g.lng, c.lat, c.lon);
-          list.push({name:p.title.replace(/ \(.*\)$/, ''), desc:p.description || '', type:type, indoor:spotIndoor(type), km:km, len:p.length || 0,
+          list.push({name:p.title.replace(/ \(.*\)$/, ''), desc:p.description || '', type:type, indoor:spotIndoor(type), km:km, len:p.length || 0, lat:c.lat, lng:c.lon,
             img:'', thumb:p.thumbnail ? safeUrl(p.thumbnail.source) : '', file:p.pageimage || '', credit:null, url:'https://ja.wikipedia.org/wiki/' + encodeURIComponent(p.title.replace(/ /g, '_')), qid:(p.pageprops && p.pageprops.wikibase_item) || '', web:'', heritage:[],
             score:Math.log(1 + (p.length || 0)) - km * 0.15});
         });
@@ -211,7 +212,7 @@ function spotSection(t){
     h += '<p class="cand-count" role="status">' + list.length + NB + '件' + (list.length !== st.list.length ? '（全 ' + st.list.length + NB + '件から絞り込み）' : '') + '</p>';
     h += list.length ? '<ul class="km1-list km1-list--dividers cand-list">' + shown.map(function(s, i){
       var type = SPOT_TYPES.filter(function(x){ return x.id === s.type; })[0].label;
-      var info = [type, kmLabel(s.km), s.indoor ? '屋内' : '', s.desc].filter(Boolean).join(' · ');
+      var info = [type, kmLabel(s.km), s.indoor ? '屋内' : '', s.desc, s.type === 'event' ? '開催日は公式で確かめます' : ''].filter(Boolean).join(' · ');
       var src = '<span class="cand-src">出典：<a class="km1-link" href="' + esc(s.url) + '" target="_blank" rel="noopener">Wikipedia</a>' +
         (s.web ? ' → <a class="km1-link" href="' + esc(s.web) + '" target="_blank" rel="noopener">公式サイト（' + esc(s.web.replace(/^https:\/\/(www\.)?/, '').split('/')[0]) + '）</a>' : st.trace === 'busy' ? ' → 公式サイトをたどっています' : ' → 公式サイトは見つかりませんでした') + '</span>' +
         (s.credit ? '<span class="cand-src">写真：<a class="km1-link" href="' + esc(s.credit.page) + '" target="_blank" rel="noopener">' + esc(s.credit.artist.slice(0, 40)) + '</a>（' + (s.credit.licenseUrl ? '<a class="km1-link" href="' + esc(s.credit.licenseUrl) + '" target="_blank" rel="noopener">' + esc(s.credit.license) + '</a>' : esc(s.credit.license)) + '）</span>' : '');
@@ -418,7 +419,7 @@ function loadOsmHotels(t, force, auto){
             var e = x.extratags || {}, kind = osmHotelKind(x), stars = parseInt(e.stars, 10) || 0;
             var tier = OSM_HOTEL_KINDS.filter(function(k){ return k.id === kind; })[0].tier;
             if (stars >= 4) tier = 5; else if (stars && stars <= 2 && tier > 2) tier = 2;
-            list.push({name:x.name, kind:kind, tier:tier, stars:stars, km:distKm(g.lat, g.lng, +x.lat, +x.lon), web:safeUrl(e.website || e['contact:website'] || ''), tel:e.phone || e['contact:phone'] || '',
+            list.push({name:x.name, kind:kind, tier:tier, stars:stars, lat:+x.lat, lng:+x.lon, km:distKm(g.lat, g.lng, +x.lat, +x.lon), web:safeUrl(e.website || e['contact:website'] || ''), tel:e.phone || e['contact:phone'] || '',
               address:(x.display_name || '').split(',').slice(0, 3).join(' ')});
           });
           setTimeout(next, 1100);

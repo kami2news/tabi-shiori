@@ -23,6 +23,10 @@ WDL = {"entities": {"Q900": {"labels": {"ja": {"value": "特別名勝"}}}}}
 IMG = {"query": {"pages": [{"title": "ファイル:K.jpg", "imageinfo": [{"descriptionurl": "https://commons.wikimedia.org/wiki/File:K.jpg", "extmetadata": {"Artist": {"value": "Taro"}, "LicenseShortName": {"value": "CC BY-SA 4.0"}}}]}]}}
 def H(name, typ, lat, lon):
     return {"osm_type": "node", "osm_id": abs(hash(name)) % 10**8, "name": name, "type": typ, "lat": str(lat), "lon": str(lon), "display_name": name + ", 金沢市, 石川県", "extratags": {}}
+def F(name, typ, lat, lon, cuisine=''):
+    x = H(name, typ, lat, lon); x['extratags'] = {'cuisine': cuisine, 'opening_hours': 'Mo-Su 11:00-21:00'} if cuisine else {}; return x
+FOODS = {'restaurant': [F('金沢おでん 赤玉', 'restaurant', 36.5625, 136.6580, 'japanese'), F('すし処 近江町', 'restaurant', 36.5640, 136.6560, 'sushi'), F('遠い食堂', 'restaurant', 36.70, 136.80, 'japanese')],
+         'cafe': [F('喫茶 ひがし', 'cafe', 36.5615, 136.6570, 'coffee_shop')]}
 HOTELS = {'hotel': [H('東横INN金沢駅東口', 'hotel', 36.570, 136.656), H('旅館 あさだ', 'hotel', 36.565, 136.658)], 'guest house': [H('ゲストハウス白', 'guest_house', 36.566, 136.660)], 'hostel': []}
 
 def archive():
@@ -50,8 +54,12 @@ async def route(r):
         return await r.fulfill(status=200, content_type='application/json', body=json.dumps(jma_fc()), headers=CORS)
     if 'nominatim' in u:
         if 'viewbox' in u:
-            q = [k for k in HOTELS if 'q=' + k.replace(' ', '%20') in u]
-            return await r.fulfill(status=200, content_type='application/json', body=json.dumps(HOTELS[q[0]] if q else []), headers=CORS)
+            qv = urllib.parse.parse_qs(urllib.parse.urlparse(u).query).get('q', [''])[0]
+            if qv in HOTELS: return await r.fulfill(status=200, content_type='application/json', body=json.dumps(HOTELS[qv]), headers=CORS)
+            if qv in FOODS: return await r.fulfill(status=200, content_type='application/json', body=json.dumps(FOODS[qv]), headers=CORS)
+            if 'どこにもない' in qv: return await r.fulfill(status=200, content_type='application/json', body='[]', headers=CORS)
+            h = sum(map(ord, qv)) % 50  # 予定の場所: 名前から決まる、中心から 0〜2 km ほどの位置
+            return await r.fulfill(status=200, content_type='application/json', body=json.dumps([{"lat": str(36.5613 + h * 0.0004), "lon": str(136.6562 + h * 0.0003)}]), headers=CORS)
         return await r.fulfill(status=200, content_type='application/json', body=json.dumps([{"lat": "36.5613", "lon": "136.6562", "display_name": "金沢市, 石川県, 日本", "address": {"state": "石川県"}}]), headers=CORS)
     if 'wikidata' in u:
         return await r.fulfill(status=200, content_type='application/json', body=json.dumps(WDL if 'props=labels' in u else WD), headers=CORS)
@@ -129,6 +137,33 @@ async def main():
         check('出典を公式サイトまでたどる', any('公式サイト（pref.ishikawa.jp）' in r for r in rows), rows)
         check('写真の作者を出す', any('写真：Taro' in r for r in rows), rows)
 
+        # お店の候補
+        await pg.click('#foods-go'); await pg.wait_for_timeout(3500)
+        fr = await pg.eval_on_selector_all('#cand-foods .cand-row__text', 'es=>es.map(e=>e.innerText)')
+        check('お店の候補（範囲の外は除く）', len(fr) == 3 and not any('遠い食堂' in r for r in fr), fr)
+        await pg.uncheck('#cand-foods input[value=sushi]'); await pg.wait_for_timeout(200)
+        fr2 = await pg.eval_on_selector_all('#cand-foods .cand-row__text', 'es=>es.map(e=>e.innerText)')
+        check('お店を種類で絞り込む', len(fr2) == 2 and not any('すし' in r for r in fr2), fr2)
+        tb = await pg.get_attribute('#cand-foods a[href*=tabelog]', 'href')
+        check('食べログへ日にちと人数つきで渡す', 'svd=' in tb and 'svps=' in tb, tb)
+        await pg.click('#food-wish-0'); await pg.wait_for_timeout(200)
+        check('お店を行きたい所に入れる', await pg.locator('#cand-foods .row-badge').count() == 1)
+
+        # 移動時間の目安
+        await pg.click('#tab-schedule'); await pg.wait_for_timeout(300)
+        await pg.click('#locate-1 button'); await pg.wait_for_timeout(9000)
+        notes = await pg.eval_on_selector_all('#sec-day-1 .etl-note__text', 'es=>es.map(e=>e.innerText)')
+        check('場所の位置を調べて移動の目安を出す', any('次まで 約' in n and '分' in n for n in notes), notes)
+        it = await pg.evaluate("(()=>{var d=JSON.parse(localStorage.getItem('tabi-shiori:draft')).data.trips[0];return d.items.filter(function(x){return x.day===1&&x.lat!=null;}).length})()")
+        check('位置は保存される', it >= 2, it)
+
+        # 確かめた営業時間・料金
+        await pg.locator('#sec-day-1 .etl-main[data-act=edit-item]').nth(1).click(); await pg.wait_for_timeout(200)
+        await pg.fill('[name=hours]', '9:00〜17:00 月曜休み'); await pg.fill('[name=feeNote]', '大人 320円')
+        await pg.check('[name=verified]'); await pg.click('.dlg button[type=submit]'); await pg.wait_for_timeout(200)
+        d1 = await pg.inner_text('#sec-day-1')
+        check('確かめた営業時間・料金が予定に出る', '営業 9:00〜17:00 月曜休み' in d1 and '料金 大人 320円' in d1 and 'に確かめた' in d1, d1[:400])
+
         # 天気：7 日以内は気象庁の予報
         tid = await pg.evaluate("location.hash.split('-')[1]")
         await pg.evaluate("(()=>{var d=JSON.parse(localStorage.getItem('tabi-shiori:draft'));var t=d.data.trips[0];var x=new Date();t.start=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()+1).padStart(2,'0');localStorage.setItem('tabi-shiori:draft',JSON.stringify(d));})()")
@@ -161,4 +196,5 @@ async def main():
     print('failed:', len(fails))
     sys.exit(1 if fails else 0)
 
-asyncio.run(main())
+if __name__ == "__main__":
+    asyncio.run(main())

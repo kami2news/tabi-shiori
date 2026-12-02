@@ -52,7 +52,7 @@ document.addEventListener('click', function(e){
     case 'open-ref': openRef(el.dataset.trip, el.dataset.kind, el.dataset.id); break;
     case 'cand-wish':
       var sp = cand.spots.list.filter(function(x){ return x.name === el.dataset.name; })[0]; if (!sp) break;
-      t.wishes.push({id:uid(), name:sp.name, place:kmLabel(sp.km) + '（' + t.destination + 'の中心から）', note:[sp.desc].concat(sp.heritage || []).filter(Boolean).join('・'), url:sp.web || sp.url || '', rainy:sp.indoor, source:'wikipedia', refs:{wiki:sp.url, official:sp.web || ''}});
+      t.wishes.push({id:uid(), name:sp.name, place:sp.name, note:[sp.desc].concat(sp.heritage || []).filter(Boolean).join('・'), url:sp.web || sp.url || '', rainy:sp.indoor, source:'wikipedia', refs:{wiki:sp.url, official:sp.web || ''}, lat:sp.lat, lng:sp.lng});
       commit(); focusAfter = '#add-wish'; render(); toast('「' + sp.name + '」を行きたい所に入れました。', {kind:'success'}); break;
     case 'spot-more': ui.spotMore = true; refreshCand(); break;
     case 'spots-retry': loadSpots(t, true); break;
@@ -60,10 +60,18 @@ document.addEventListener('click', function(e){
     case 'osm-hotels-retry': loadOsmHotels(t, true); break;
     case 'osm-hotels-go': loadOsmHotels(t); break;
     case 'wx-retry': loadWeather(t, true); break;
+    case 'locate': locateDay(t, parseInt(el.dataset.day, 10)); break;
+    case 'foods-go': loadFoods(t); break;
+    case 'foods-retry': loadFoods(t, true); break;
+    case 'food-more': ui.foodMore = true; refreshFoods(); break;
+    case 'food-wish':
+      var fd = foods.list[parseInt(el.dataset.i, 10)]; if (!fd) break;
+      t.wishes.push({id:uid(), name:fd.name, place:fd.name, note:FOOD_KINDS.filter(function(k){ return k.id === fd.kind; })[0].label, url:fd.web || '', rainy:true, source:'osm', lat:fd.lat, lng:fd.lng});
+      commit(); render(); toast('「' + fd.name + '」を行きたい所に入れました。', {kind:'success'}); break;
     case 'hotel-more': ui.hotelMore = true; refreshCand(); break;
     case 'osm-stay':
       var oh = osmHotels.list[parseInt(el.dataset.i, 10)]; if (!oh) break;
-      t.stays.push({id:uid(), name:oh.name, day:1, nights:Math.max(1, t.days - 1), checkin:'', checkout:'', address:oh.address, phone:oh.tel, rooms:'', memo:oh.web || '', breakfast:false, dinner:false, book:'need'});
+      t.stays.push({id:uid(), name:oh.name, day:1, nights:Math.max(1, t.days - 1), checkin:'', checkout:'', address:oh.address, phone:oh.tel, rooms:'', memo:oh.web || '', breakfast:false, dinner:false, book:'need', lat:oh.lat, lng:oh.lng});
       commit(); render(); toast('「' + oh.name + '」を宿に入れました。料金と空室を確かめて予約したら「予約済み」に直します。', {kind:'success'}); break;
     case 'cand-stay':
       var ho = cand.hotels.list[parseInt(el.dataset.i, 10)]; if (!ho) break;
@@ -170,8 +178,15 @@ document.addEventListener('change', function(e){
   if (el.dataset.bind) bindChange(el, true);
 });
 document.addEventListener('change', function(e){
-  var f = e.target.form; if (!f || ['spot-filter', 'hotel-filter', 'osm-hotel-filter'].indexOf(f.dataset.form) < 0) return;
+  var f = e.target.form; if (!f || ['spot-filter', 'hotel-filter', 'osm-hotel-filter', 'food-filter'].indexOf(f.dataset.form) < 0) return;
   var t = trip(); if (!t) return;
+  if (f.dataset.form === 'food-filter') {
+    var fk = ff.base + '|' + ff.radius;
+    ff = {kinds:$$('input[name=kind]:checked', f).map(function(x){ return x.value; }), base:f.elements.base.value, radius:f.elements.radius.value};
+    ui.foodMore = false;
+    if (fk !== ff.base + '|' + ff.radius && foods.status !== 'idle') loadFoods(t); else refreshFoods();
+    return;
+  }
   if (f.dataset.form === 'osm-hotel-filter') {
     var r1 = ohf.radius;
     ohf = {kinds:$$('input[name=kind]:checked', f).map(function(x){ return x.value; }), tier:f.elements.tier.value, radius:f.elements.radius.value, sort:f.elements.sort.value};

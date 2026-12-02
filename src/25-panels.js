@@ -24,6 +24,7 @@ function verifyBadge(it){
   if (it.verified) return '<span class="verify verify--ok">' + icon('check') + '確認済み</span>';
   if (it.source === 'claude') return '<span class="verify verify--no">' + icon('status-warning') + '未確認（Claude の提案）</span>';
   if (it.source === 'wikipedia') return '<span class="verify verify--no">' + icon('status-warning') + '未確認（Wikipedia から）</span>';
+  if (it.source === 'osm') return '<span class="verify verify--no">' + icon('status-warning') + '未確認（地図データから）</span>';
   return '';
 }
 function badge(text, kind){ return '<span class="km1-badge ' + (kind ? 'km1-badge--' + kind : 'km1-badge--outline') + ' row-badge">' + text + '</span>'; }
@@ -68,6 +69,7 @@ function etlRow(t, it, list){
   var move = it.cat === 'move', k = lineKind(it.mode);
   var desc = move ? [it.from || it.to ? (it.from || '?') + ' → ' + (it.to || '?') : '', [modeLabel(it.mode), it.service].filter(Boolean).join(' '), it.seat, duration(it.start, it.end)]
     : [it.place && it.place !== it.title ? it.place : '', it.end ? '〜' + tm(it.end) + (duration(it.start, it.end) ? '（' + duration(it.start, it.end) + '）' : '') : ''];
+  desc.push(checkedLine(it));
   desc = desc.filter(Boolean).join(' · ') + (it.memo ? (desc.filter(Boolean).length ? ' · ' : '') + 'メモあり' : '');
   return '<li class="etl-row' + (move ? ' etl-row--seg' : '') + '"><button type="button" class="etl-main" data-act="edit-item" data-id="' + esc(it.id) + '" id="item-' + esc(it.id) + '">' +
     '<span class="etl-time num">' + (it.start ? tm(it.start) : '<span class="muted">—</span><span class="sr">時刻なし</span>') + (move && it.start ? '<small>発</small>' : '') + '</span>' +
@@ -92,7 +94,17 @@ function dayEditor(t, d){
   var nowRow = function(){ return '<li class="etl-now"><span class="etl-time num">' + now.getHours() + ':' + String(now.getMinutes()).padStart(2, '0') + '</span><span class="etl-spine" aria-hidden="true"><span class="etl-now__dot"></span></span><span class="etl-now__text">いま</span></li>'; };
   var L = dayLoad(t, d), tightBefore = {};
   if (L) L.tight.forEach(function(x){ tightBefore[x.b.id] = x; });
+  var lastLoc = null;
   items.forEach(function(it){
+    if (it.cat === 'move') lastLoc = null;
+    else {
+      var pos = itemPos(t, it);
+      if (pos && lastLoc) {
+        var hp = hop(lastLoc.pos, pos), a = lastLoc.it, gapMin = a.start && it.start ? minutesOf(it.start) - minutesOf(a.end || a.start) : null;
+        if (hp.km >= 0.15) { var hn = hopNote(hp, gapMin); rows.push(etlNote(esc(hn.text), hn.warn)); }
+      }
+      lastLoc = pos ? {it:it, pos:pos} : (geoQuery(t, it) ? null : lastLoc);
+    }
     var tg = tightBefore[it.id];
     if (tg) rows.push(etlNote('「' + esc(tg.a.title) + '」から ' + tg.gap + NB + '分で次の場所へ。移動の時間が足りないかもしれません', true));
     if (nowM != null && it.start && minutesOf(it.start) > nowM) { rows.push(nowRow()); nowM = null; }
@@ -130,7 +142,7 @@ function panelSchedule(t){
         end:(n > 1 ? '<button type="button" class="km1-btn km1-btn--sm' + (ui.reorderDay === d ? ' km1-btn--primary' : ' km1-btn--subtle') + '" data-act="reorder" data-day="' + d + '" id="reorder-' + d + '" aria-pressed="' + (ui.reorderDay === d) + '">' + icon(ui.reorderDay === d ? 'check' : 'sort') + '<span>' + (ui.reorderDay === d ? '並べ替えを終える' : '並べ替え') + '<span class="sr">（' + d + '日目）</span></span></button>' : '') +
           '<button type="button" class="km1-btn km1-btn--sm km1-btn--subtle" data-act="day-title" data-day="' + d + '" id="day-title-' + d + '">' + icon('edit') + '<span>' + (title ? '題名を直す' : '題名を付ける') + '<span class="sr">（' + d + '日目）</span></span></button>' +
           addBtn('add-item', '予定を追加<span class="sr">（' + d + '日目）</span>', 'add-day-' + d, ' data-day="' + d + '"')});
-    var body = yutoriBar(t, d) + dayEditor(t, d);
+    var body = yutoriBar(t, d) + (store.readOnly ? '' : locateBtn(t, d)) + dayEditor(t, d);
     if (ui.reorderDay === d) body = '<p class="sec-note reorder-note">' + icon('status-info') + 'つまみをドラッグするか、矢印で順番を入れ替えます。別の日の欄まで運ぶと、その日に移ります。時刻のある予定どうしは、長さはそのままで開始の時刻を入れ替えます。</p>' + body;
     h += n || body ? body : '';
     if (!n) h += emptyRow('この日の予定はまだありません。下の欄に 1 行で書くか、「予定を追加」「行きたい所」から入れます。');
@@ -161,7 +173,7 @@ function panelWish(t){
     '<p class="sec-note">時間があれば寄りたい所や、雨の日の代わりの候補を残しておきます。開いて「日程に入れる」を押すと、予定として足せます。</p>';
   h += open.length ? '<ul class="km1-list km1-list--dividers">' + open.map(row).join('') + '</ul>' : emptyRow('行きたい所はまだありません。');
   h += '</section>';
-  h += spotSection(t);
+  h += spotSection(t) + foodSection(t);
   if (done.length) h += '<section class="sec">' + secHead('日程に入れた所', {count:done.length + NB + '件'}) + '<ul class="km1-list km1-list--dividers">' + done.map(row).join('') + '</ul></section>';
   return h;
 }

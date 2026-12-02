@@ -7,7 +7,7 @@
 
 *English summary: This app is a trip-planning tool, not a travel agency. It never takes bookings or payments; it only opens search pages of booking sites. This file lists which Japanese laws and data licenses apply, what the app does today, and the lines new features must not cross.*
 
-## いまの形（2026-12-02）
+## いまの形（2026-12-03）
 
 - 無料・広告なし・個人の運営。サーバーを持たず、旅のデータは利用者のブラウザの中だけ。
 - 予約サイトへは、行き先・日付・人数を入れた検索ページを開くだけ。予約・代金の受け取り・各社との契約や提携・紹介の報酬は、どれもない。
@@ -55,11 +55,13 @@
 
 | データ元 | 条件 | いまの対応 |
 |---|---|---|
-| OpenStreetMap / Nominatim | 1 秒に 1 回まで（サイト全体で）。結果は自前でキャッシュ。帰属表示。オートコンプリートや、範囲の中の場所をまとめて取る使い方は禁止 | 行き先の位置は端末に保存して再利用。宿の一覧は自動では取らず、押したときだけ 1.1 秒ずつ空けて 3 回。結果は 7 日間端末に保存。帰属を表示。**利用者が増えたら、自前の Nominatim か商用の地図サービスに移す**（公開サーバーは中程度の利用までを想定） |
+| OpenStreetMap / Nominatim | 1 秒に 1 回まで（サイト全体で）。結果は自前でキャッシュ。帰属表示。オートコンプリートや、範囲の中の場所をまとめて取る使い方は禁止 | 行き先の位置は端末に保存して再利用。宿・お店の一覧は自動では取らず、押したときだけ 1.1 秒ずつ空けて数回（宿 3 回、お店 2 回）。結果は 7 日間端末に保存。予定の場所の位置も「場所の位置を調べる」を押したときだけ、1 件ずつ 1.1 秒空けて調べ、端末に保存して再利用する。帰属を表示。**利用者が増えたら、自前の Nominatim か商用の地図サービスに移す**（公開サーバーは中程度の利用までを想定） |
 | Wikipedia / Wikidata | 本文は CC BY-SA、Wikidata は CC0。API には連絡先の分かる識別を付ける | 記事の本文は載せない（Wikidata 由来の短い説明とリンクだけ）。`Api-User-Agent` を付けている |
 | Wikimedia Commons の写真 | 写真ごとのライセンス（多くは作者とライセンスの表示が条件） | 写真ごとに作者・ライセンスを取得して表示。取れない写真や自由でない写真は出さない |
+| 気象庁（防災情報 JSON） | 政府標準利用規約に準じ、出典（気象庁ホームページ）を書く。加工したときは加工したと書き、気象庁が作ったように見せない。**気象業務法 17 条**：自分で予報を出すには許可が要る。気象庁の予報をそのまま伝えるのは予報業務にあたらない | 週間予報の天気・気温・降水確率・信頼度をそのまま表示し、出典と「表に並べる・絵を付けるなどの編集はこのサイトの責任」を書く。自分で予報は作らない。8 日以上先は予報を出さず、過去の実績（下）を「例年」として出す |
+| Open-Meteo（過去の気象データ ERA5） | CC BY 4.0。帰属表示。無料の API は非商用、1 日 1 万回まで。商用は有料プラン | 出典を表示。行き先と時期ごとに 30 日間端末に保存。**収益化するときは有料プランに移すか、気象庁の過去データ（CSV を自前で集計）に切り替える** |
 | 楽天ウェブサービス | アプリ ID とアクセスキー、許可したサイトからの呼び出しのみ。クレジット表示 | キーは未設定。使うときは「Supported by Rakuten Developers」を表示（実装済み） |
-| 予約サイトの検索ページ | ページの自動読み取り（スクレイピング）は多くの規約で禁止 | 読み取らない。検索ページを開くだけ |
+| 予約サイトの検索ページ（食べログを含む） | ページの自動読み取り（スクレイピング）は多くの規約で禁止 | 読み取らない。検索ページを開くだけ。お店の料金・評判は載せない（提携していない旨を表示） |
 
 ## 機能を足すときの確認
 
@@ -76,5 +78,8 @@
 - 旅行業法施行要領 https://www.mlit.go.jp/notice/noticedata/sgml/119/82000372/82000372.html
 - 観光庁 民泊制度総合サイト（住宅宿泊仲介業） https://www.mlit.go.jp/kankocho/minpaku/business/mediation/index.html
 - 総務省「外部送信規律」 https://www.soumu.go.jp/main_content/000862755.pdf
+- 気象業務法 第 17 条（予報業務の許可） https://laws.e-gov.go.jp/law/327AC0000000165
+- 気象庁ホームページについて（著作権・リンク） https://www.jma.go.jp/jma/kishou/info/coment.html
+- Open-Meteo Terms https://open-meteo.com/en/terms
 - Nominatim Usage Policy https://operations.osmfoundation.org/policies/nominatim/
 - Extension:CommonsMetadata（写真のライセンス情報） https://www.mediawiki.org/wiki/Extension:CommonsMetadata

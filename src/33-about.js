@@ -4,7 +4,7 @@
    電気通信事業法の外部送信規律に合わせて、ブラウザがどこへ何を送るかも一覧にする。 */
 var EXT_SENDS = [
   {to:'Google Fonts（Google LLC）', what:'このページを開いた端末の IP アドレス、ブラウザの種類、開いたページの URL', why:'日本語の書体を表示するため', when:'ページを開いたとき'},
-  {to:'OpenStreetMap Foundation（Nominatim）', what:'行き先の文字、IP アドレス、開いたページの URL（リファラ）', why:'行き先の位置を調べるため。宿の候補を集めるときは、まわりの範囲と宿の種類も送る', when:'行き先を決めたとき、候補を集めるとき'},
+  {to:'OpenStreetMap Foundation（Nominatim）', what:'行き先の文字、予定の場所の名前、IP アドレス、開いたページの URL（リファラ）', why:'行き先と予定の場所の位置を調べるため。宿・お店の候補を集めるときは、まわりの範囲と種類も送る', when:'行き先を決めたとき、「場所の位置を調べる」「宿を集める」「お店を集める」を押したとき'},
   {to:'Wikimedia Foundation（Wikipedia・Wikidata・Wikimedia Commons）', what:'行き先の緯度・経度、IP アドレス、開いたページの URL', why:'まわりの観光地と、その公式サイト・文化財の指定・写真の作者を調べるため', when:'行き先を決めたとき、「行きたい所」タブを開いたとき'},
   {to:'気象庁', what:'IP アドレス、開いたページの URL（送るのは地域の番号だけで、行き先の文字や日程は送らない）', why:'旅の日が 7 日以内のとき、週間天気予報を表示するため', when:'「日程」「おすすめ」タブを開いたとき'},
   {to:'Open-Meteo', what:'行き先の緯度・経度、IP アドレス、開いたページの URL', why:'その時期の過去 10 年の気温と雨の実績を出すため', when:'「日程」「おすすめ」タブを開いたとき（30 日間は端末に覚えた結果を使う）'},
@@ -15,7 +15,7 @@ var DATA_SOURCES = [
   ['観光地の候補', 'Wikipedia（記事の短い説明と記事へのリンク。Wikidata 由来の説明は CC0）', 'https://ja.wikipedia.org/'],
   ['公式サイト・文化財の指定', 'Wikidata（CC0）', 'https://www.wikidata.org/'],
   ['観光地の写真', 'Wikimedia Commons。写真ごとに作者とライセンスを表示し、表示できない写真は出さない', 'https://commons.wikimedia.org/'],
-  ['位置・宿の一覧', 'OpenStreetMap（© OpenStreetMap contributors、ODbL）', 'https://www.openstreetmap.org/copyright'],
+  ['位置・宿とお店の一覧', 'OpenStreetMap（© OpenStreetMap contributors、ODbL）', 'https://www.openstreetmap.org/copyright'],
   ['天気予報', '気象庁ホームページの週間天気予報。旅のしおりが日付ごとに並べ替えて表示（編集の責任は旅のしおり）', 'https://www.jma.go.jp/bosai/forecast/'],
   ['過去の気候（予報ではない）', 'Open-Meteo（CC BY 4.0。非営利の利用は無料）', 'https://open-meteo.com/'],
   ['宿の空室と料金（キーがあるときだけ）', '楽天ウェブサービス', 'https://webservice.rakuten.co.jp/']
