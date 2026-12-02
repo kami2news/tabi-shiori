@@ -4,7 +4,7 @@ function render(){
   var t = trip();
   document.title = t ? (t.title || '名前のない旅') + ' | 旅のしおり' : '旅のしおり';
   root.innerHTML =
-    '<div class="app" data-view="' + ui.view + '">' +
+    '<div class="app" data-view="' + ui.view + '"' + (data.trips.length ? '' : ' data-empty="1"') + '>' +
       '<header class="bar" id="bar"></header>' +
       '<div id="banner"></div>' +
       '<div class="layout">' +
@@ -12,7 +12,7 @@ function render(){
         '<main class="main" id="main">' + renderMain() + '</main>' +
       '</div>' +
     '</div>';
-  renderBar(); renderBanner();
+  renderBar(); renderBanner(); fitTabs();
   if (ui.view === 'booklet') layoutBooklet();
   if (ui.scrollToday) {
     var tt = trip(), sd = tt && todayDay(tt), sec = sd && document.getElementById('sec-day-' + sd);
@@ -76,8 +76,7 @@ function renderSide(){
   }
   if (!list.length) {
     h += '<div class="km1-empty"><span class="km1-empty__icon">' + icon('map', {size:24}) + '</span><p class="km1-empty__title">旅はまだありません</p>' +
-      '<p class="km1-empty__body">「旅を追加」で名前と日にちを決めると、日ごとの予定・持ち物・予算をまとめて、しおりとして印刷できます。</p>' +
-      '<div class="km1-empty__actions"><button type="button" class="km1-btn" data-act="sample">見本の旅（金沢 2泊3日）を入れる</button></div></div>';
+      '<p class="km1-empty__body">「旅を追加」で名前と日にちを決めると、ここに並びます。</p></div>';
   } else {
     h += '<ul class="km1-list km1-list--dividers">' + list.map(function(t){
       var s = pd(t.start), cd = countdown(t);
@@ -101,12 +100,7 @@ function renderMain(){
   if (ui.view === 'booklet' && t) return renderBooklet(t);
   if (ui.view === 'search') return renderSearch();
   if (ui.view === 'shared') return renderShared();
-  if (!t && !data.trips.length) {
-    var rows = [['calendar','日ごとの予定','時刻・種類・場所・費用を入れると、日ごとに時刻の順で並びます。'],['task-list','持ち物','チェックを付けながら準備を進められます。'],['wallet','予算','予定の費用から、合計と 1 人あたりを出します。'],['map','行きたい所','時間があれば寄りたい所や雨の日の候補を残し、あとから日程に入れられます。'],['print','しおり','表紙・もくじ・日程・宿・持ち物・きまり・旅の記録までを冊子にして、A5・A4、または A4 に 2 面の中綴じ冊子で印刷できます。']];
-    return '<div class="main__inner"><div class="sec-head"><h2 class="sec-title">このサイトでできること</h2></div><ul class="km1-list km1-list--dividers">' + rows.map(function(r){
-      return '<li class="km1-li"><div class="km1-li__primary km1-li__primary--static"><span class="km1-li__lead">' + icon(r[0], {size:24}) + '</span><span class="km1-li__text"><span class="km1-li__title">' + r[1] + '</span><span class="km1-li__desc">' + r[2] + '</span></span></div></li>';
-    }).join('') + '</ul></div>';
-  }
+  if (!t && !data.trips.length) return renderWelcome();
   if (!t) {
     return '<div class="main__inner"><div class="km1-empty"><span class="km1-empty__icon">' + icon('book', {size:24}) + '</span>' +
       '<p class="km1-empty__title">旅を選んでください</p><p class="km1-empty__body">左の一覧から旅を選ぶと、日程・持ち物・予算・メモを編集できます。新しい旅は「旅を追加」から作ります。</p></div></div>';
@@ -135,3 +129,37 @@ function renderMain(){
   return h + '</div></div>';
 }
 
+
+/* 旅がひとつもないときの最初の画面 */
+function renderWelcome(){
+  var steps = [
+    ['edit', '予定を書く', '「<span class="num">13:00</span> 兼六園を散歩 <span class="num">500</span>円」のように 1 行で書くと、時刻・種類・費用を読み取って並べます。'],
+    ['status-warning', 'ゆとりと抜けを確かめる', '詰め込みすぎの日、昼食や夕食の抜け、乗り換えの短さ、宿の入れ忘れを知らせます。'],
+    ['book', 'しおりにする', '表紙・もくじ・行程表・持ち物・きまりまでを冊子に。A5・A4、または A4 に 2 面の中綴じで印刷でき、リンクで配れます。']
+  ];
+  var more = [['task-list','持ち物とお土産','人ごとの係や「必ず持つ物」を付けて、チェックしながら準備します。'],['wallet','予算と精算','予定の費用から 1 人あたりを出し、立て替えた分を誰が誰に払えばよいかまで計算します。'],['map','行きたい所','雨の日の候補や時間があれば寄りたい所を残し、あとから日程に入れます。'],['offline','電波がなくても','一度開けば、山の中や機内でも日程を見られます。']];
+  var mini = '<div class="welcome__art" aria-hidden="true"><div class="mini-book">' +
+    '<div class="mini-page mini-page--cover"><span class="mini-band"></span><span class="mini-kicker">旅のしおり</span><span class="mini-title">金沢 2泊3日</span><span class="mini-sub">12/25（金）〜12/27（日）</span><span class="mini-route"><i></i><i></i><i></i></span></div>' +
+    '<div class="mini-page"><span class="mini-h">1日目</span>' +
+    [['7:30','meet'],['8:00','move'],['11:00','food'],['13:00','sight'],['15:30','sight'],['18:00','stay']].map(function(r){ return '<span class="mini-row"><b class="num">' + r[0] + '</b><span class="mini-dot mini-dot--' + r[1] + '"></span><span class="mini-line"></span></span>'; }).join('') +
+    '</div></div></div>';
+  return '<div class="main__inner main__inner--wide"><section class="welcome" aria-labelledby="welcome-title"><div class="welcome__text">' +
+    '<p class="welcome__kicker">旅行の計画づくりと、しおりづくり</p>' +
+    '<h1 class="welcome__title" id="welcome-title">旅の計画から、<br>手に持てるしおりまで。</h1>' +
+    '<p class="welcome__lead">予定を書いていくだけで、行程表・持ち物・予算・宿の連絡先をまとめた冊子になります。登録はいりません。無料で、広告もありません。データはこの端末の中だけに置きます。</p>' +
+    '<div class="welcome__actions"><button type="button" class="km1-btn km1-btn--primary km1-btn--lg" data-act="new-trip" id="hero-new">' + icon('add') + '旅をつくる</button>' +
+    '<button type="button" class="km1-btn km1-btn--lg" data-act="sample" id="hero-sample">見本の旅（金沢 2泊3日）を開く</button></div></div>' + mini + '</section>' +
+    '<section class="sec" aria-labelledby="steps-title"><div class="sec-head"><h2 class="sec-title" id="steps-title">3 つの段階で仕上がります</h2></div><ol class="steps">' +
+    steps.map(function(r, i){ return '<li class="step"><span class="step__no num">' + (i + 1) + '</span><span class="step__title">' + r[1] + '</span><span class="step__desc">' + r[2] + '</span></li>'; }).join('') + '</ol></section>' +
+    '<section class="sec" aria-labelledby="more-title"><div class="sec-head"><h2 class="sec-title" id="more-title">ほかにできること</h2></div><ul class="km1-list km1-list--dividers more-list">' + more.map(function(r){
+      return '<li class="km1-li"><div class="km1-li__primary km1-li__primary--static"><span class="km1-li__lead">' + icon(r[0], {size:24}) + '</span><span class="km1-li__text"><span class="km1-li__title">' + r[1] + '</span><span class="km1-li__desc">' + r[2] + '</span></span></div></li>';
+    }).join('') + '</ul></section></div>';
+}
+
+/* 狭い画面でタブが画面の外に隠れるとき：選んだタブを見える位置に寄せる（続きがある側には影が出る） */
+function fitTabs(){
+  var tl = $('.km1-tablist'); if (!tl) return;
+  var on = $('[role=tab][aria-selected=true]', tl);
+  if (on && tl.scrollWidth > tl.clientWidth) tl.scrollLeft = Math.max(0, on.offsetLeft - (tl.clientWidth - on.offsetWidth) / 2);
+}
+window.addEventListener('resize', function(){ fitTabs(); });

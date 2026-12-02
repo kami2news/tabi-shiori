@@ -140,6 +140,7 @@ document.addEventListener('change', function(e){
 document.addEventListener('input', function(e){
   if (e.target.id === 'search-q') { ui.q = e.target.value; var sq = document.getElementById('side-q'); if (sq) sq.value = ui.q; var rs = document.getElementById('search-results'); if (rs) rs.innerHTML = searchResultsHtml(ui.q); return; }
   if (e.target.id === 'ask-cond') { ask.cond = e.target.value; return; }
+  if (e.target.classList.contains('quick__input')) { e.target.removeAttribute('aria-invalid'); var pv = document.getElementById(e.target.getAttribute('aria-describedby')); if (pv) pv.innerHTML = quickPreview(parseQuick(e.target.value)); return; }
   if (e.target.name === 'askKind') { ask.kind = e.target.value; return; }
 if (e.target.dataset && e.target.dataset.bind && e.target.type !== 'radio' && e.target.type !== 'date') bindChange(e.target, false); });
 function setFieldError(el, msg){
@@ -186,6 +187,16 @@ document.addEventListener('submit', function(e){
   if (f.dataset.form === 'side-search') { e.preventDefault(); ui.q = f.elements.q.value; focusAfter = '#search-q'; go('#search'); return; }
   if (f.dataset.form === 'search') { e.preventDefault(); var r0 = document.getElementById('search-results'); if (r0) r0.innerHTML = searchResultsHtml(ui.q || ''); return; }
   if (f.dataset.form === 'ask') { e.preventDefault(); var ck = f.querySelector('input[name=askKind]:checked'); if (ck) ask.kind = ck.value; ask.cond = f.elements.cond.value.trim(); runAsk(trip()); return; }
+  if (f.dataset.form === 'quick') {
+    e.preventDefault();
+    var tq = trip(), dq = parseInt(f.dataset.day, 10), inp = f.elements.q, text = inp.value.trim();
+    if (!text) { inp.focus(); return; }
+    var added = quickAdd(tq, dq, text);
+    if (!added) { inp.setAttribute('aria-invalid', 'true'); $('#quick-pv-' + dq).innerHTML = '<span class="quick__err">' + icon('status-error') + '予定の名前を入れてください。時刻や費用だけでは追加できません。</span>'; inp.focus(); return; }
+    commit(); focusAfter = '#quick-' + dq; render();
+    toast('「' + added.title + '」を' + dq + '日目に追加しました。', {kind:'success', action:'詳しく直す', onAction:function(){ itemDialog(tq, added); }});
+    return;
+  }
   if (f.dataset.form !== 'pack-add') return;
   e.preventDefault();
   var t = trip(), name = f.elements.name.value.trim();

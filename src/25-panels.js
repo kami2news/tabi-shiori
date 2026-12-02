@@ -132,7 +132,8 @@ function panelSchedule(t){
     var body = yutoriBar(t, d) + dayEditor(t, d);
     if (ui.reorderDay === d) body = '<p class="sec-note reorder-note">' + icon('status-info') + '矢印で順番を入れ替えます。時刻のある予定どうしは、長さはそのままで開始の時刻を入れ替えます。</p>' + body;
     h += n || body ? body : '';
-    if (!n) h += emptyRow('この日の予定はまだありません。「予定を追加」から入れるか、「行きたい所」から日程に入れます。');
+    if (!n) h += emptyRow('この日の予定はまだありません。下の欄に 1 行で書くか、「予定を追加」「行きたい所」から入れます。');
+    if (ui.reorderDay !== d && !store.readOnly) h += quickForm(d);
     h += '</section>';
   }
   var out = t.items.filter(function(it){ return it.day > t.days || it.day < 1; });
