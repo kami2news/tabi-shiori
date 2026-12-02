@@ -61,7 +61,7 @@ function dayLabel(t, d){ var dt = dayDate(t, d); return d + '日目' + (dt ? ' '
 /* 編集画面の縦の行程: 押すと予定を開く行。時間の重なりと空き時間をあいだに出す */
 function moveBtns(it, list){
   var i = list.indexOf(it);
-  return '<span class="move-btns"><button type="button" class="km1-btn km1-btn--subtle km1-btn--icon" data-act="mv" data-dir="-1" data-id="' + esc(it.id) + '" id="mv-up-' + esc(it.id) + '" aria-label="「' + esc(it.title) + '」を上へ"' + (i <= 0 ? ' disabled' : '') + '>' + icon('arrow-up') + '</button>' +
+  return '<span class="move-btns"><span class="drag-handle" data-drag="' + esc(it.id) + '" aria-hidden="true" title="ドラッグで動かす">' + icon('drag') + '</span><button type="button" class="km1-btn km1-btn--subtle km1-btn--icon" data-act="mv" data-dir="-1" data-id="' + esc(it.id) + '" id="mv-up-' + esc(it.id) + '" aria-label="「' + esc(it.title) + '」を上へ"' + (i <= 0 ? ' disabled' : '') + '>' + icon('arrow-up') + '</button>' +
     '<button type="button" class="km1-btn km1-btn--subtle km1-btn--icon" data-act="mv" data-dir="1" data-id="' + esc(it.id) + '" id="mv-down-' + esc(it.id) + '" aria-label="「' + esc(it.title) + '」を下へ"' + (i >= list.length - 1 ? ' disabled' : '') + '>' + icon('arrow-down') + '</button></span>';
 }
 function etlRow(t, it, list){
@@ -131,7 +131,7 @@ function panelSchedule(t){
           '<button type="button" class="km1-btn km1-btn--sm km1-btn--subtle" data-act="day-title" data-day="' + d + '" id="day-title-' + d + '">' + icon('edit') + '<span>' + (title ? '題名を直す' : '題名を付ける') + '<span class="sr">（' + d + '日目）</span></span></button>' +
           addBtn('add-item', '予定を追加<span class="sr">（' + d + '日目）</span>', 'add-day-' + d, ' data-day="' + d + '"')});
     var body = yutoriBar(t, d) + dayEditor(t, d);
-    if (ui.reorderDay === d) body = '<p class="sec-note reorder-note">' + icon('status-info') + '矢印で順番を入れ替えます。時刻のある予定どうしは、長さはそのままで開始の時刻を入れ替えます。</p>' + body;
+    if (ui.reorderDay === d) body = '<p class="sec-note reorder-note">' + icon('status-info') + 'つまみをドラッグするか、矢印で順番を入れ替えます。別の日の欄まで運ぶと、その日に移ります。時刻のある予定どうしは、長さはそのままで開始の時刻を入れ替えます。</p>' + body;
     h += n || body ? body : '';
     if (!n) h += emptyRow('この日の予定はまだありません。下の欄に 1 行で書くか、「予定を追加」「行きたい所」から入れます。');
     if (ui.reorderDay !== d && !store.readOnly) h += quickForm(d);
@@ -172,32 +172,66 @@ function packGroups(t){
   t.packing.forEach(function(p){ if (g.indexOf(p.group) < 0) g.push(p.group); });
   return g;
 }
+/* 持ち物：「各自で持つ物」は人ごとに準備の印を付け、「みんなで 1 つ」の物は担当が持つ。
+   参加する人が 2 人以上いるときだけ、人ごとの印になる（1 人のときは今までどおり 1 つの印）。 */
+function packPeople(t){ return t.members.filter(function(m){ return m.name; }); }
+function packPer(t){ return packPeople(t).length >= 2; }
+function packOwnerOf(t, p){ return packPeople(t).filter(function(m){ return m.name === p.owner; })[0] || null; }
+function packIsDone(t, p, m){
+  if (!packPer(t) || p.share) return !!p.done;
+  if (m) return !!p.doneBy[m.id];
+  var ps = packPeople(t); return ps.length && ps.every(function(x){ return p.doneBy[x.id]; });
+}
+function packStats(t, m){
+  var n = 0, d = 0;
+  t.packing.forEach(function(p){
+    if (!packPer(t) || p.share) { if (m && packPer(t) && (!p.owner || p.owner !== m.name)) return; n++; if (p.done) d++; return; }
+    var ps = m ? [m] : packPeople(t);
+    ps.forEach(function(x){ n++; if (p.doneBy[x.id]) d++; });
+  });
+  return {n:n, d:d};
+}
 function panelPacking(t){
-  var done = t.packing.filter(function(p){ return p.done; }).length, all = t.packing.length;
+  var per = packPer(t), ps = packPeople(t), who = per ? ps.filter(function(m){ return m.id === ui.packWho; })[0] || null : null;
+  var st = packStats(t, who), done = st.d, all = st.n;
   var pct = all ? Math.round(done / all * 100) : 0;
   var others = data.trips.filter(function(x){ return x !== t && x.packing.length; });
-  var h = '<section class="sec">' + secHead('持ち物', {count:done + ' / ' + all, end:(others.length ? '<button type="button" class="km1-btn km1-btn--sm" data-act="pack-copy" id="pack-copy">' + icon('copy') + 'ほかの旅から写す</button>' : '') + '<button type="button" class="km1-btn km1-btn--sm" data-act="pack-preset">' + icon('task-list') + 'よく使う持ち物をまとめて追加</button>'});
-  if (all) h += '<div class="km1-progress' + (done === all ? ' km1-progress--success' : '') + '" style="margin-top:12px"><div class="km1-progress__head"><span class="km1-progress__label">準備できた持ち物</span><span class="km1-progress__value num">' + (done === all ? 'すべて準備済み' : done + ' / ' + all + NB + '個') + '</span></div>' +
+  var h = '<section class="sec">' + secHead('持ち物', {count:t.packing.length + NB + '個', end:(others.length ? '<button type="button" class="km1-btn km1-btn--sm" data-act="pack-copy" id="pack-copy">' + icon('copy') + 'ほかの旅から写す</button>' : '') + '<button type="button" class="km1-btn km1-btn--sm" data-act="pack-preset">' + icon('task-list') + 'よく使う持ち物をまとめて追加</button>'});
+  if (per) {
+    h += '<div class="pack-who"><span class="pack-who__label" id="pack-who-label">だれの準備を見るか</span><div class="km1-seg" role="radiogroup" aria-labelledby="pack-who-label">' +
+      [{id:'', name:'全員'}].concat(ps).map(function(m){ var on = (who ? who.id : '') === m.id; var s2 = m.id ? packStats(t, m) : null;
+        return '<button type="button" role="radio" aria-checked="' + on + '" class="km1-seg__opt' + (on ? ' km1-seg__opt--on' : '') + '" data-act="pack-who" data-id="' + esc(m.id) + '" tabindex="' + (on ? 0 : -1) + '">' + esc(m.name) + (s2 ? '<span class="pack-who__n num">' + s2.d + '/' + s2.n + '</span>' : '') + '</button>'; }).join('') + '</div></div>';
+  }
+  if (all) h += '<div class="km1-progress' + (done === all ? ' km1-progress--success' : '') + '" style="margin-top:12px"><div class="km1-progress__head"><span class="km1-progress__label">' + (who ? esc(who.name) + 'の準備' : per ? '全員の準備（人ごとの印の合計）' : '準備できた持ち物') + '</span><span class="km1-progress__value num">' + (done === all ? 'すべて準備済み' : done + ' / ' + all) + '</span></div>' +
     '<div class="km1-progress__track" role="progressbar" aria-label="準備できた持ち物" aria-valuemin="0" aria-valuemax="' + all + '" aria-valuenow="' + done + '"><div class="km1-progress__bar" style="width:' + pct + '%"></div></div></div>';
   h += '<form class="pack-add" data-form="pack-add" novalidate>' +
     '<div class="km1-field"><label class="km1-label" for="pack-name">持ち物の名前</label><input class="km1-input" id="pack-name" name="name" autocomplete="off" aria-describedby="pack-name-hint"></div>' +
     '<div class="km1-field"><label class="km1-label" for="pack-group">分類</label><select class="km1-select" id="pack-group" name="group">' +
       PACK_GROUPS.map(function(g){ return '<option>' + esc(g) + '</option>'; }).join('') + '</select></div>' +
     '<button type="submit" class="km1-btn">' + icon('add') + '持ち物を追加</button></form>' +
-    '<p class="km1-hint" id="pack-name-hint">例：カメラ。Enter キーでも追加できます。「必ず持つもの」の印や、みんなで使う物の担当は、行の「編集」から付けます。</p>';
-  if (!all) h += emptyRow('持ち物はまだありません。上の欄から足すか、「よく使う持ち物をまとめて追加」を押します。');
+    '<p class="km1-hint" id="pack-name-hint">例：カメラ。Enter キーでも追加できます。' + (per ? '足した物は「各自で持つ」になります。テントや救急セットのように「みんなで 1 つ」の物は、行の「編集」で切り替えて担当を決めます。' : '「必ず持つもの」の印や、みんなで使う物の担当は、行の「編集」から付けます。') + '</p>';
+  if (!t.packing.length) h += emptyRow('持ち物はまだありません。上の欄から足すか、「よく使う持ち物をまとめて追加」を押します。');
   packGroups(t).forEach(function(g){
-    var list = t.packing.filter(function(p){ return p.group === g; });
+    var list = t.packing.filter(function(p){ return p.group === g && (!who || !p.share || p.owner === who.name); });
     if (!list.length) return;
     list.sort(function(a, b){ return (b.must ? 1 : 0) - (a.must ? 1 : 0); });
-    h += '<h3 class="sub-title">' + esc(g) + ' <span class="sec-count">' + list.filter(function(p){ return p.done; }).length + ' / ' + list.length + '</span></h3><ul class="km1-list km1-list--dividers">' +
+    var gd = list.filter(function(p){ return packIsDone(t, p, who); }).length;
+    h += '<h3 class="sub-title">' + esc(g) + ' <span class="sec-count">' + gd + ' / ' + list.length + '</span></h3><ul class="km1-list km1-list--dividers">' +
       list.map(function(p){
-        return '<li class="km1-li' + (p.done ? ' pack-done' : '') + '"><div class="row-check"><label class="km1-check"><input type="checkbox" class="km1-check__box" data-act="pack-toggle" data-id="' + esc(p.id) + '" id="pack-' + esc(p.id) + '"' + (p.done ? ' checked' : '') + '><span class="pack-name">' + esc(p.name) + '</span>' +
-          (p.must ? badge('必ず持つ', 'brand') : '') + (p.owner ? '<span class="pack-owner">担当 ' + esc(p.owner) + '</span>' : '') + '</label></div>' +
+        var isDone = packIsDone(t, p, who), each = per && !p.share;
+        var main = (each && !who) ? '<div class="row-check pack-row"><span class="pack-name">' + esc(p.name) + '</span>' + (p.must ? badge('必ず持つ', 'brand') : '') + '<span class="pack-each" role="group" aria-label="' + esc(p.name) + 'を準備した人">' +
+            ps.map(function(m){ return '<label class="pack-person"><input type="checkbox" data-act="pack-person" data-id="' + esc(p.id) + '" data-m="' + esc(m.id) + '" id="pack-' + esc(p.id) + '-' + esc(m.id) + '"' + (p.doneBy[m.id] ? ' checked' : '') + '><span>' + esc(m.name) + '</span></label>'; }).join('') + '</span></div>'
+          : '<div class="row-check"><label class="km1-check"><input type="checkbox" class="km1-check__box" ' + (each ? 'data-act="pack-person" data-m="' + esc(who.id) + '"' : 'data-act="pack-toggle"') + ' data-id="' + esc(p.id) + '" id="pack-' + esc(p.id) + '"' + (isDone ? ' checked' : '') + '><span class="pack-name">' + esc(p.name) + '</span>' +
+            (p.must ? badge('必ず持つ', 'brand') : '') + (p.share && per ? '<span class="pack-owner">みんなで 1 つ' + (p.owner ? '・担当 ' + esc(p.owner) : '・担当なし') + '</span>' : p.owner ? '<span class="pack-owner">担当 ' + esc(p.owner) + '</span>' : '') + '</label></div>';
+        return '<li class="km1-li' + (isDone ? ' pack-done' : '') + '">' + main +
           '<span class="km1-li__trail"><button type="button" class="km1-btn km1-btn--subtle km1-btn--icon" data-act="pack-edit" data-id="' + esc(p.id) + '" id="pack-edit-' + esc(p.id) + '" aria-label="' + esc(p.name) + 'を編集">' + icon('edit') + '</button>' +
           '<button type="button" class="km1-btn km1-btn--subtle km1-btn--icon" data-act="pack-del" data-id="' + esc(p.id) + '" aria-label="' + esc(p.name) + 'を削除">' + icon('delete') + '</button></span></li>';
       }).join('') + '</ul>';
   });
+  if (per) {
+    var noOwner = t.packing.filter(function(p){ return p.share && !p.owner; });
+    if (noOwner.length) h += '<p class="sec-note">' + icon('status-warning') + '担当が決まっていない「みんなで 1 つ」の物が ' + noOwner.length + NB + '個あります（' + esc(noOwner.slice(0, 4).map(function(p){ return p.name; }).join('、')) + (noOwner.length > 4 ? 'など' : '') + '）。</p>';
+  }
   h += '</section>';
   var sum = t.souvenirs.reduce(function(a, x){ return a + (Number(x.budget) || 0); }, 0);
   h += '<section class="sec">' + secHead('お土産リスト', {count:t.souvenirs.filter(function(x){ return x.done; }).length + ' / ' + t.souvenirs.length, end:addBtn('add-souv', 'お土産を追加', 'add-souv')});

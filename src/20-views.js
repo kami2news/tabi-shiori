@@ -36,7 +36,9 @@ function renderBar(){
   else status = icon('check') + '<span>' + (store.readOnly ? '閲覧のみ。変更はこのブラウザにだけ残ります' : '変更はこのブラウザに自動で残ります') + '</span>';
   bar.classList.toggle('bar--has-btn', !!btn);
   bar.innerHTML = '<a class="bar__brand" href="#">' + icon('book') + '旅のしおり</a>' +
-    '<span class="bar__status" role="status">' + status + '</span>' + btn +
+    '<span class="bar__status" role="status">' + status + '</span>' +
+    (store.readOnly ? '' : '<button type="button" class="bar__btn bar__btn--icon" data-act="undo" aria-label="元に戻す（Ctrl+Z）" title="元に戻す（Ctrl+Z）"' + (hist.undo.length ? '' : ' disabled aria-disabled="true"') + '>' + icon('undo') + '</button>' +
+      '<button type="button" class="bar__btn bar__btn--icon" data-act="redo" aria-label="やり直す（Ctrl+Shift+Z）" title="やり直す（Ctrl+Shift+Z）"' + (hist.redo.length ? '' : ' disabled aria-disabled="true"') + '>' + icon('redo') + '</button>') + btn +
     '<a class="bar__btn bar__btn--icon" href="#search" aria-label="すべての旅から探す"' + (ui.view === 'search' ? ' aria-current="page"' : '') + '>' + icon('search') + '</a>';
 }
 

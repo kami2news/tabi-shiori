@@ -89,6 +89,14 @@ function bkSections(t, paper){
       var list = t.packing.filter(function(p){ return p.group === g; });
       if (!list.length) return;
       list.sort(function(a, c){ return (c.must ? 1 : 0) - (a.must ? 1 : 0); });
+      var per = packPer(t) && packPeople(t).length <= 6, ps = packPeople(t);
+      if (per) {
+        pk.push(blk(bkH3(esc(g)) + '<table class="bk-pack"><thead><tr><th scope="col">持ち物</th>' + ps.map(function(m){ return '<th scope="col">' + esc(m.name.slice(0, 4)) + '</th>'; }).join('') + '</tr></thead><tbody>' + list.map(function(p){
+          return '<tr><th scope="row">' + (p.must ? '<b class="bk-must">★</b>' : '') + esc(p.name) + (p.share ? '<span class="bk-owner">（1 つ' + (p.owner ? '・' + esc(p.owner) : '') + '）</span>' : '') + '</th>' +
+            ps.map(function(m){ var on = p.share ? (p.owner === m.name) : true; return '<td>' + (on ? '<span class="bk-box" aria-hidden="true">' + ((p.share ? p.done : p.doneBy[m.id]) ? '✓' : '') + '</span>' : '<span class="bk-na" aria-hidden="true">—</span>') + '</td>'; }).join('') + '</tr>';
+        }).join('') + '</tbody></table>'));
+        return;
+      }
       pk.push(blk(bkH3(esc(g)) + '<ul class="bk-checks">' + list.map(function(p){
         return '<li><span class="bk-box" aria-hidden="true">' + (p.done ? '✓' : '') + '</span><span>' + (p.must ? '<b class="bk-must">★</b>' : '') + esc(p.name) + (p.owner ? '<span class="bk-owner">（' + esc(p.owner) + '）</span>' : '') + '</span></li>';
       }).join('') + '</ul>'));

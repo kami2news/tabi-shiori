@@ -146,6 +146,7 @@ function normalizeTrip(t){
     t[k] = t[k] || []; t[k].forEach(function(x){ if (!okId(x.id)) x.id = uid(); });
   });
   t.members.forEach(function(x){ if (!okId(x.id)) x.id = uid(); });
+  t.packing.forEach(function(p){ if (p.share == null) p.share = !!p.owner; if (!p.doneBy || typeof p.doneBy !== 'object') p.doneBy = {}; });
   t.days = Math.max(1, Math.min(60, t.days | 0 || 1));
   if (t.theme == null) t.theme = t.slogan || '';
   delete t.slogan;
@@ -158,7 +159,32 @@ function normalizeTrip(t){
   t.booklet = bk;
   return t;
 }
+/* 元に戻す・やり直す：変更のたびに、変更前の全体を履歴に積む。
+   続けて打つ文字（1 秒以内の変更）は 1 回分にまとめる。最大 60 回。 */
+var hist = {undo:[], redo:[], last:null, at:0};
+function histReset(){ hist = {undo:[], redo:[], last:JSON.stringify(data), at:0}; }
+function histPush(){
+  var now = JSON.stringify(data);
+  if (hist.last === null) hist.last = now;
+  if (now === hist.last) return;
+  var t = Date.now();
+  if (!(hist.undo.length && t - hist.at < 1000 && hist.merge)) { hist.undo.push(hist.last); if (hist.undo.length > 60) hist.undo.shift(); }
+  hist.redo = []; hist.last = now; hist.at = t; hist.merge = true;
+}
+function histBreak(){ hist.merge = false; }
+function histGo(dir){
+  var from = dir < 0 ? hist.undo : hist.redo, to = dir < 0 ? hist.redo : hist.undo;
+  if (!from.length || store.readOnly) return false;
+  to.push(JSON.stringify(data));
+  data = JSON.parse(from.pop()); data.trips.forEach(normalizeTrip);
+  hist.last = JSON.stringify(data); hist.merge = false;
+  dirty = true; lsOk = lsSet({baseRev:embedded.rev, savedAt:Date.now(), dirty:true, data:data});
+  if (ui.tripId && !trip()) go('#');
+  render();
+  return true;
+}
 function commit(){
+  histPush();
   dirty = true;
   lsOk = lsSet({baseRev:embedded.rev, savedAt:Date.now(), dirty:true, data:data});
   renderBar();
@@ -186,7 +212,7 @@ function save(){
   try { p = Promise.resolve(store.api.publish(buildDoc(next))); } catch(e){ p = Promise.reject(e); }
   p.then(function(r){
     if (r && (r.ok === false || r.error)) throw r;
-    store.saving = false; embedded = next; data = clone(next); dirty = false; ssDel(SS_KEY);
+    store.saving = false; embedded = next; data = clone(next); dirty = false; ssDel(SS_KEY); hist.last = JSON.stringify(data);
     render(); toast('保存しました。共有したリンクにも新しい内容が出ます。', {kind:'success'});
   }).catch(function(e){
     store.saving = false; ssDel(SS_KEY);

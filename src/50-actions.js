@@ -68,6 +68,8 @@ document.addEventListener('click', function(e){
       var ho = cand.hotels.list[parseInt(el.dataset.i, 10)]; if (!ho) break;
       t.stays.push({id:uid(), name:ho.name, day:1, nights:Math.max(1, t.days - 1), checkin:'', checkout:'', address:ho.address, phone:ho.tel, rooms:'', memo:[ho.access, ho.url].filter(Boolean).join('\n'), breakfast:/朝食/.test(ho.meals), dinner:/夕食/.test(ho.meals), book:'need'});
       commit(); render(); toast('「' + ho.name + '」を宿に入れました。予約したら「予約済み」に直します。', {kind:'success'}); break;
+    case 'undo': if (histGo(-1)) toast('元に戻しました。'); break;
+    case 'redo': if (histGo(1)) toast('やり直しました。'); break;
     case 'book':
       var isSt = el.dataset.stay === '1', br = (isSt ? t.stays : t.items).filter(function(x){ return x.id === el.dataset.id; })[0];
       if (br) bookDialog(t, br, isSt); break;
@@ -90,6 +92,7 @@ document.addEventListener('click', function(e){
     case 'add-pay': payDialog(t); break;
     case 'edit-pay': payDialog(t, find(t.payments, el.dataset.id)); break;
     case 'pack-copy': packCopyDialog(t); break;
+    case 'pack-who': ui.packWho = el.dataset.id; focusAfter = '[data-act=pack-who][aria-checked=true]'; render(); break;
     case 'day-title': dayTitleDialog(t, parseInt(el.dataset.day, 10)); break;
     case 'add-member': memberDialog(t); break;
     case 'edit-member': memberDialog(t, find(t.members, el.dataset.id)); break;
@@ -114,7 +117,7 @@ document.addEventListener('click', function(e){
       break;
     case 'pack-preset':
       var have = {}, n = 0; t.packing.forEach(function(x){ have[x.name] = 1; });
-      PACK_GROUPS.forEach(function(g){ PACK_PRESET[g].forEach(function(name){ if (!have[name]) { t.packing.push({id:uid(), group:g, name:name, done:false}); n++; } }); });
+      PACK_GROUPS.forEach(function(g){ PACK_PRESET[g].forEach(function(name){ if (!have[name]) { t.packing.push({id:uid(), group:g, name:name, done:false, share:/救急|常備薬|モバイルバッテリー|延長コード|ガイドブック|ゴミ袋|レジャーシート/.test(name), doneBy:{}}); n++; } }); });
       commit(); render();
       toast(n ? '持ち物を ' + n + NB + '個足しました。いらないものは削除してください。' : 'よく使う持ち物はすべて入っています。', {kind: n ? 'success' : 'info'});
       break;
@@ -132,7 +135,7 @@ document.addEventListener('click', function(e){
     case 'bk-save': saveBooklet(t); break;
     case 'print': applyPaper(); try { window.print(); } catch(err){ toast('印刷画面を開けませんでした。このページを新しいタブで開いてから押してください。', {kind:'warning'}); } break;
     case 'draft-load':
-      data = staleDraft.data; data.trips.forEach(normalizeTrip); staleDraft = null; commit(); route();
+      data = staleDraft.data; data.trips.forEach(normalizeTrip); staleDraft = null; commit(); histReset(); route();
       toast('残っていた変更を開きました。よければ「保存」を押してください。', {kind:'success'});
       break;
     case 'draft-drop': staleDraft = null; lsDel(); renderBanner(); toast('残っていた変更を削除しました。'); break;
@@ -160,6 +163,7 @@ function confirmDeleteTrip(t){
 document.addEventListener('change', function(e){
   var el = e.target, t = trip();
   if (el.dataset.act === 'souv-toggle') { var sv = find(t.souvenirs, el.dataset.id); sv.done = el.checked; commit(); focusAfter = '#souv-' + sv.id; render(); return; }
+  if (el.dataset.act === 'pack-person') { var pp = find(t.packing, el.dataset.id); pp.doneBy[el.dataset.m] = el.checked; commit(); focusAfter = '#' + el.id; render(); return; }
   if (el.dataset.act === 'pack-toggle') { var p = find(t.packing, el.dataset.id); p.done = el.checked; commit(); focusAfter = '#pack-' + p.id; render(); return; }
   if (el.dataset.act === 'bk-opt') { t.booklet[el.dataset.key] = el.checked; commit(); layoutBooklet(); return; }
   if (el.dataset.bind) bindChange(el, true);
@@ -252,7 +256,7 @@ document.addEventListener('submit', function(e){
   e.preventDefault();
   var t = trip(), name = f.elements.name.value.trim();
   if (!name) { setFieldError(f.elements.name, '持ち物の名前を入力してください。'); f.elements.name.focus(); return; }
-  t.packing.push({id:uid(), group:f.elements.group.value, name:name, done:false});
+  t.packing.push({id:uid(), group:f.elements.group.value, name:name, done:false, share:false, doneBy:{}});
   var g = f.elements.group.value;
   commit(); focusAfter = '#pack-name'; render();
   $('#pack-group').value = g;
@@ -269,6 +273,17 @@ document.addEventListener('keydown', function(e){
   e.preventDefault(); group[j].click();
 });
 
+/* 元に戻す・やり直す：Ctrl+Z / ⌘Z と Ctrl+Shift+Z / Ctrl+Y。入力欄の中では文字の取り消しに任せる */
+document.addEventListener('keydown', function(e){
+  if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+  var k = e.key.toLowerCase(); if (k !== 'z' && k !== 'y') return;
+  var el = document.activeElement;
+  if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+  if ($('.dlg[open], dialog[open]')) return;
+  var redo = k === 'y' || e.shiftKey;
+  if (histGo(redo ? 1 : -1)) { e.preventDefault(); toast(redo ? 'やり直しました。' : '元に戻しました。'); }
+});
+document.addEventListener('focusout', function(){ histBreak(); });
 window.addEventListener('hashchange', route);
 document.addEventListener('toggle', function(e){ if (e.target.classList && e.target.classList.contains('bk-parts')) ui.partsOpen = e.target.open; }, true);
 
@@ -278,6 +293,7 @@ sprite.innerHTML = SPRITE;
 var svg = sprite.firstChild; svg.setAttribute('class', 'icon-sprite'); svg.setAttribute('aria-hidden', 'true'); svg.removeAttribute('style');
 document.body.insertBefore(svg, document.body.firstChild);
 
+histReset();
 route();
 if (ssGet(SS_KEY)) { ssDel(SS_KEY); toast('保存しました。共有したリンクにも新しい内容が出ます。', {kind:'success'}); }
 
@@ -299,9 +315,15 @@ if (ssGet(SS_KEY)) { ssDel(SS_KEY); toast('保存しました。共有したリ�
 /* 並べ替え: 上下の予定と入れ替える */
 function addMin(s, d){ var m = minutesOf(s); if (m == null) return s; m = Math.max(0, Math.min(1439, m + d)); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
 function moveItem(t, x, dir){
-  if (!x) return;
+  if (!x || !moveItemCore(t, x, dir)) return;
+  commit(); focusAfter = '#mv-' + (dir < 0 ? 'up' : 'down') + '-' + x.id;
+  render();
+  if (!$(focusAfter)) { var other = $('#mv-' + (dir < 0 ? 'down' : 'up') + '-' + x.id); if (other) other.focus(); }
+}
+function moveItemCore(t, x, dir){
+  if (!x) return false;
   var list = sortItems(t.items.filter(function(it){ return it.day === x.day; }));
-  var i = list.indexOf(x), j = i + dir; if (j < 0 || j >= list.length) return;
+  var i = list.indexOf(x), j = i + dir; if (j < 0 || j >= list.length) return false;
   var y = list[j], keys = list.map(sortKey);
   if (x.start && y.start) {
     // 時刻のある予定どうし: 前にある方の開始時刻から、入れ替えた順に並べ直す（それぞれの長さは変えない）
@@ -317,9 +339,7 @@ function moveItem(t, x, dir){
     var lo = d2 < 0 ? (b != null ? b : a - 2) : a, hi = d2 < 0 ? a : (b != null ? b : a + 2);
     mover.slot = (lo + hi) / 2;
   }
-  commit(); focusAfter = '#mv-' + (dir < 0 ? 'up' : 'down') + '-' + x.id;
-  render();
-  if (!$(focusAfter)) { var other = $('#mv-' + (dir < 0 ? 'down' : 'up') + '-' + x.id); if (other) other.focus(); }
+  return true;
 }
 /* 表紙の写真: 長い辺 1600 px の JPEG に縮めて入れる */
 document.addEventListener('change', function(e){

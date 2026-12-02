@@ -13,6 +13,7 @@ function formDialog(o){
   var body = '', row = [];
   var flush = function(){ if (row.length) { body += '<div class="frow">' + row.join('') + '</div>'; row = []; } };
   o.fields.forEach(function(f){
+    if (f.show === false) return;
     if (f.type === 'check') { flush(); body += '<label class="km1-check"><input type="checkbox" class="km1-check__box" name="' + f.name + '"' + (v[f.name] ? ' checked' : '') + '><span>' + f.label + '</span></label>'; return; }
     var html = field('g-' + f.name, f.label, ctl(f), f.hint || '', null, f.required);
     if (f.half) row.push(html); else { flush(); body += html; }
@@ -90,8 +91,10 @@ function souvDialog(t, x){
 function packDialog(t, p){
   formDialog({value:p, editTitle:'持ち物を編集', deleteLabel:'この持ち物を削除',
     fields:[{name:'name', label:'持ち物の名前', required:true}, {name:'group', label:'分類', type:'select', options:packGroups(t).map(function(g){ return [g, g]; })},
-      {name:'owner', label:'担当', hint:'みんなで使う物を誰が持つか。例：けい'}, {name:'must', label:'必ず持つもの（しおりで ★ が付きます）', type:'check'}, {name:'done', label:'準備した', type:'check'}],
-    onSave:function(){}, focusOf:function(r){ return '#pack-' + r.id; },
+      {name:'share', label:'持ち方', type:'select', options:[['false', '各自で持つ（人ごとに準備の印を付ける）'], ['true', 'みんなで 1 つ（担当が持つ）']], show:packPer(t)},
+      {name:'owner', label:'担当', type:packPer(t) ? 'select' : 'text', options:[['', '決めていない']].concat(packPeople(t).map(function(m){ return [m.name, m.name]; })), hint:packPer(t) ? '「みんなで 1 つ」の物を誰が持つか' : 'みんなで使う物を誰が持つか。例：けい'},
+      {name:'must', label:'必ず持つもの（しおりで ★ が付きます）', type:'check'}, {name:'done', label:packPer(t) ? '準備した（「みんなで 1 つ」の物）' : '準備した', type:'check'}],
+    onSave:function(r){ if (typeof r.share === 'string') r.share = r.share === 'true'; if (!r.share && packPer(t)) r.owner = ''; }, focusOf:function(r){ return '#pack-edit-' + r.id; },
     onDelete:function(){ removeWithUndo(t, 'packing', p, p.name, '#pack-name'); }});
 }
 function ruleDialog(t, r){
