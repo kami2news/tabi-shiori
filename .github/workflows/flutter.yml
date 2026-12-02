@@ -1,0 +1,27 @@
+name: flutter
+# Flutter 版（flutter/）の検査：push と pull request のたびに analyze・test・Web の組み立てを行う
+on:
+  push:
+    paths: ['flutter/**', '.github/workflows/flutter.yml']
+  pull_request:
+    paths: ['flutter/**', '.github/workflows/flutter.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  flutter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: flutter
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      - run: flutter build web --release --base-href /tabi-shiori/app/
