@@ -29,7 +29,7 @@ function shareCopy(t, o){
   if (!o.bookno) { c.items.concat(c.stays).forEach(function(x){ x.bookNo = ''; }); }
   if (!o.phones) { c.contacts.forEach(function(x){ x.phone = ''; }); c.stays.forEach(function(x){ x.phone = ''; }); }
   c.packing.forEach(function(x){ x.done = false; });
-  return {app:'tabi-shiori', share:1, at:new Date().toISOString(), trip:c};
+  return {app:'tabi-shiori', share:1, v:SCHEMA, at:new Date().toISOString(), trip:c};
 }
 function shareBase(){ return !inFrame && /^https:/.test(location.protocol) && /github\.io$/.test(location.hostname) ? location.origin + location.pathname : SHARE_BASE; }
 function shareDialog(t){
@@ -88,6 +88,8 @@ function openShared(code){
   ui.view = 'shared'; ui.tripId = null; ui.shared = null; render();
   unpackShare(code).then(function(obj){
     if (!obj || !obj.trip || !obj.trip.title && !obj.trip.items) throw new Error('bad');
-    ui.shared = {trip:normalizeTrip(obj.trip)};
+    var doc = migrateDoc({version:obj.v || 1, trips:[obj.trip]});
+    if (doc.tooNew) throw new Error('new');
+    ui.shared = {trip:normalizeTrip(doc.trips[0])};
   }).catch(function(){ ui.shared = {error:true}; }).then(function(){ if (ui.view === 'shared') render(); });
 }

@@ -25,7 +25,7 @@ code = 'var SPRITE = ' + json.dumps(sprite_svg, ensure_ascii=False) + ';\n' + js
 for name, text in (('style', style), ('code', code)):
     assert '</style' not in text.lower() and '</script' not in text.lower(), name
 
-data = json.dumps({"app": "tabi-shiori", "version": 1, "rev": 0, "savedAt": None, "trips": []}, ensure_ascii=False)
+data = json.dumps({"app": "tabi-shiori", "version": 2, "rev": 0, "savedAt": None, "trips": []}, ensure_ascii=False)
 # app.js の buildDoc と同じ形で組む（保存のたびにこの形で書き直される）
 html = ('<!DOCTYPE html>\n<html lang="ja">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>旅のしおり</title>\n'

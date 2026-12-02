@@ -271,7 +271,7 @@ function splitMembers(s){ return String(s || '').split(/[、,，\n]/).map(functi
 
 /* 書き出しと読み込み */
 function exportDialog(){
-  var json = JSON.stringify({app:'tabi-shiori', version:1, trips:data.trips}, null, 1);
+  var json = JSON.stringify({app:'tabi-shiori', version:SCHEMA, trips:data.trips}, null, 1);
   openDialog({
     title: 'データを書き出す', submitLabel: null, cancelLabel: '閉じる',
     initialFocus: '[data-copy]',
@@ -295,7 +295,10 @@ function importDialog(){
     onSubmit: function(f, fail){
       var obj;
       try { obj = JSON.parse(f.elements.json.value); } catch(e){ fail('json', '読み込めませんでした。書き出した文字を最初から最後までそのまま貼り付けてください。'); return false; }
-      var list = obj && Array.isArray(obj.trips) ? obj.trips : (obj && obj.title ? [obj] : null);
+      if (obj && obj.title && !obj.trips) obj = {version:1, trips:[obj]};
+      migrateDoc(obj);
+      if (obj && obj.tooNew) { fail('json', 'このデータは、この画面より新しい版の「旅のしおり」で書き出されています。ページを読み込み直して（最新にして）から、もう一度読み込みます。'); return false; }
+      var list = obj && Array.isArray(obj.trips) ? obj.trips : null;
       if (!list || !list.length) { fail('json', '旅のデータが見つかりませんでした。「データを書き出す」でコピーした文字か確かめてください。'); return false; }
       var ids = {}; data.trips.forEach(function(t){ ids[t.id] = 1; });
       list.forEach(function(t){

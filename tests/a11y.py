@@ -1,0 +1,37 @@
+"""アクセシビリティの点検（axe-core、WCAG 2.2 A/AA）。主な画面を順に開いて違反を数える。
+使い方: python3 tests/a11y.py <axe.min.js のパス>"""
+import asyncio, pathlib, sys, json, os
+from playwright.async_api import async_playwright
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+AXE = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else 'node_modules/axe-core/axe.min.js').read_text()
+CHROME = os.environ.get('CHROME_PATH')
+VIEWS = ['', 'schedule', 'wish', 'recommend', 'packing', 'budget', 'stay', 'notes', 'info']
+async def scan(pg, name, out):
+    await pg.add_script_tag(content=AXE)
+    r = await pg.evaluate("axe.run(document, {runOnly:{type:'tag', values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}})")
+    for v in r['violations']:
+        out.append((name, v['id'], v['impact'], len(v['nodes']), v['help'], v['nodes'][0]['target'][0] if v['nodes'] else ''))
+async def main():
+    out = []
+    async with async_playwright() as p:
+        b = await p.chromium.launch(executable_path=CHROME) if CHROME else await p.chromium.launch()
+        for theme in ['light', 'dark']:
+            ctx = await b.new_context(viewport={'width':1280,'height':900}, color_scheme=theme)
+            pg = await ctx.new_page()
+            await ctx.route(lambda u: not u.startswith('file:'), lambda r: r.abort())
+            await pg.goto((ROOT/'index.html').as_uri()); await pg.wait_for_timeout(300)
+            await scan(pg, theme + ':welcome', out)
+            await pg.click('#hero-sample'); await pg.wait_for_timeout(300)
+            tid = await pg.evaluate("location.hash.split('-')[1]")
+            for v in VIEWS[1:]:
+                await pg.goto((ROOT/'index.html').as_uri() + '#trip-%s-%s' % (tid, v)); await pg.wait_for_timeout(300)
+                await scan(pg, theme + ':' + v, out)
+            await pg.goto((ROOT/'index.html').as_uri() + '#shiori-' + tid); await pg.wait_for_timeout(1200)
+            await scan(pg, theme + ':booklet', out)
+            await pg.goto((ROOT/'index.html').as_uri() + '#about'); await pg.wait_for_timeout(300)
+            await scan(pg, theme + ':about', out)
+            await ctx.close()
+    for o in out: print('\t'.join(map(str, o)))
+    print('violations:', len(out))
+    sys.exit(1 if out else 0)
+asyncio.run(main())

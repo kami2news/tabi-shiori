@@ -1,0 +1,38 @@
+name: test
+# push と pull request のたびに、組み立て直した index.html が入っているものと同じか、
+# 動作のテストとアクセシビリティの点検（WCAG 2.2 A/AA）が通るかを確かめる。
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: kami2news/km1-design-system
+          path: km1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: 道具を入れる
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+          npm install --no-save axe-core@4
+      - name: 組み立て直して、入っている index.html と同じか確かめる
+        run: |
+          python build.py km1
+          git diff --exit-code -- index.html
+      - name: 動作のテスト
+        run: python tests/e2e.py
+      - name: アクセシビリティの点検
+        run: python tests/a11y.py node_modules/axe-core/axe.min.js

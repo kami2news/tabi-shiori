@@ -111,10 +111,27 @@ function memberCount(t){ return Math.max(1, t.members.length); }
 var STYLE_TEXT = (document.getElementById('app-style') || {}).textContent || '';
 var CODE_TEXT = (document.getElementById('app-code') || {}).textContent || '';
 var DATA_EL = document.getElementById('trip-data');
-function blankData(){ return {app:'tabi-shiori', version:1, rev:0, savedAt:null, trips:[]}; }
+/* データの版：形を変えるたびに SCHEMA を上げ、MIGRATIONS[古い版] に読み替えを足す。
+   読み込むときは、保存・下書き・書き出し・共有リンクのどれでも migrateDoc を通す。
+   この画面より新しい版のデータは、壊さないよう読み込まない。 */
+var SCHEMA = 2;
+var MIGRATIONS = {
+  // 1 → 2：持ち物に「みんなで 1 つ」（share）と人ごとの準備（doneBy）
+  1: function(d){ d.trips.forEach(function(t){ (t.packing || []).forEach(function(p){ if (p.share == null) p.share = !!p.owner; if (!p.doneBy) p.doneBy = {}; }); }); }
+};
+function migrateDoc(d){
+  if (!d || !Array.isArray(d.trips)) return d;
+  var v = parseInt(d.version, 10) || 1;
+  if (v > SCHEMA) { d.tooNew = true; return d; }
+  for (; v < SCHEMA; v++) MIGRATIONS[v](d);
+  d.version = SCHEMA;
+  return d;
+}
+function blankData(){ return {app:'tabi-shiori', version:SCHEMA, rev:0, savedAt:null, trips:[]}; }
 var embedded;
 try { embedded = JSON.parse(DATA_EL ? DATA_EL.textContent : ''); } catch(e){ embedded = null; }
 if (!embedded || !Array.isArray(embedded.trips)) embedded = blankData();
+migrateDoc(embedded);
 var data = clone(embedded);
 var LS_KEY = 'tabi-shiori:draft';
 var SS_KEY = 'tabi-shiori:saved';
@@ -129,6 +146,8 @@ var dirty = false, staleDraft = null, lsOk = true;
 (function(){
   var d = lsGet();
   if (d && d.data && Array.isArray(d.data.trips)) {
+    migrateDoc(d.data);
+    if (d.data.tooNew) return;
     if (d.baseRev === embedded.rev) { data = d.data; dirty = !!d.dirty; }
     else if (d.dirty) staleDraft = d;
     else lsDel();
