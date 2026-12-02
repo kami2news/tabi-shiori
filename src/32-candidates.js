@@ -11,7 +11,7 @@ var cand = {
   geo:{}, // 行き先の文字 → {status, lat, lng, label, error}
   spots:{key:'', status:'idle', list:[], error:''},
   hotels:{key:'', status:'idle', list:[], total:0, error:''},
-  sf:{types:['sight','museum','history','shrine','park','view','spa','nature'], rainy:false, radius:3000, sort:'famous'},
+  sf:{types:['sight','museum','history','shrine','park','view','spa','nature'], rainy:false, official:false, radius:3000, sort:'famous'},
   hf:{max:'', min:'', cond:[], sort:'standard', radius:'3', rooms:'1'}
 };
 
@@ -103,7 +103,7 @@ function loadSpots(t, force){
     cand.spots.step = '観光地を集めています'; refreshCand();
     var url = 'https://ja.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&generator=geosearch' +
       '&ggscoord=' + g.lat.toFixed(5) + '|' + g.lng.toFixed(5) + '&ggsradius=' + Math.min(10000, cand.sf.radius) + '&ggslimit=300' +
-      '&prop=description|pageimages|coordinates|info&piprop=thumbnail&pithumbsize=160&pilimit=300&colimit=300';
+      '&prop=description|pageimages|coordinates|info|pageprops&ppprop=wikibase_item&piprop=thumbnail&pithumbsize=160&pilimit=300&colimit=300';
     var ctl = new AbortController(), to = setTimeout(function(){ ctl.abort(); }, 20000);
     fetch(url, {signal:ctl.signal})
       .then(function(r){ if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
@@ -116,19 +116,57 @@ function loadSpots(t, force){
           var c = (p.coordinates || [])[0]; if (!c) return;
           var km = distKm(g.lat, g.lng, c.lat, c.lon);
           list.push({name:p.title.replace(/ \(.*\)$/, ''), desc:p.description || '', type:type, indoor:spotIndoor(type), km:km, len:p.length || 0,
-            img:p.thumbnail ? safeUrl(p.thumbnail.source) : '', url:'https://ja.wikipedia.org/wiki/' + encodeURIComponent(p.title.replace(/ /g, '_')),
+            img:p.thumbnail ? safeUrl(p.thumbnail.source) : '', url:'https://ja.wikipedia.org/wiki/' + encodeURIComponent(p.title.replace(/ /g, '_')), qid:(p.pageprops && p.pageprops.wikibase_item) || '', web:'', heritage:[],
             score:Math.log(1 + (p.length || 0)) - km * 0.15});
         });
         list.sort(function(x, y){ return y.score - x.score; });
         spotCache[key] = list;
-        cand.spots.status = 'ok'; cand.spots.list = list; refreshCand();
+        cand.spots.status = 'ok'; cand.spots.list = list; cand.spots.trace = 'busy'; refreshCand();
+        traceSources(list, key);
       })
       .catch(function(){ clearTimeout(to); if (cand.spots.key !== key) return; cand.spots.status = 'error'; cand.spots.error = netMsg(); refreshCand(); });
   }, function(msg){ if (cand.spots.key !== key) return; cand.spots.status = 'error'; cand.spots.error = msg; refreshCand(); });
 }
+/* 出典をたどる：Wikipedia の記事から Wikidata へ進み、公式サイト（P856）と文化財の指定（P1435）を取る。
+   公式サイトの中身はブラウザから読めない（ほかのサイトの読み取りは止められている）ので、リンクとして見せ、
+   営業日・料金はそこで確かめてもらう。 */
+function wdValue(c){ return c && c.mainsnak && c.mainsnak.datavalue ? c.mainsnak.datavalue.value : null; }
+function pickWeb(cl){
+  var ws = (cl.P856 || []).filter(function(c){ return c.rank !== 'deprecated'; });
+  var ja = ws.filter(function(c){ var q = c.qualifiers && c.qualifiers.P407; return q && q.some(function(x){ return x.datavalue && x.datavalue.value.id === 'Q5287'; }); });
+  var v = wdValue((ja.length ? ja : ws.filter(function(c){ return c.rank === 'preferred'; }).concat(ws))[0]);
+  return v ? String(v).replace(/^http:\/\//, 'https://') : '';
+}
+function traceSources(list, key){
+  var ids = list.map(function(s){ return s.qid; }).filter(Boolean), byQ = {}, heri = {};
+  list.forEach(function(s){ if (s.qid) byQ[s.qid] = s; });
+  var chunks = []; for (var i = 0; i < ids.length && i < 250; i += 50) chunks.push(ids.slice(i, i + 50));
+  var api = 'https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&origin=*&';
+  Promise.all(chunks.map(function(ch){ return fetch(api + 'props=claims&ids=' + ch.join('|')).then(function(r){ return r.json(); }); }))
+    .then(function(rs){
+      rs.forEach(function(r){ Object.keys(r.entities || {}).forEach(function(q){
+        var s = byQ[q], cl = (r.entities[q] || {}).claims || {}; if (!s) return;
+        s.web = safeUrl(pickWeb(cl));
+        s.heritageIds = (cl.P1435 || []).map(function(c){ var v = wdValue(c); return v && v.id; }).filter(Boolean);
+        s.heritageIds.forEach(function(h){ heri[h] = 1; });
+      }); });
+      var hs = Object.keys(heri);
+      return hs.length ? fetch(api + 'props=labels&languages=ja&ids=' + hs.slice(0, 50).join('|')).then(function(r){ return r.json(); }) : {entities:{}};
+    })
+    .then(function(r){
+      list.forEach(function(s){
+        s.heritage = (s.heritageIds || []).map(function(h){ var e = r.entities && r.entities[h]; return e && e.labels && e.labels.ja ? e.labels.ja.value : ''; }).filter(Boolean);
+        if (s.heritage.length) s.score += 1.5;
+        if (s.web) s.score += 0.5;
+      });
+      list.sort(function(x, y){ return y.score - x.score; });
+      if (cand.spots.key === key) { cand.spots.trace = 'ok'; refreshCand(); }
+    })
+    .catch(function(){ if (cand.spots.key === key) { cand.spots.trace = 'error'; refreshCand(); } });
+}
 function spotsFiltered(t){
   var f = cand.sf, have = {}; t.wishes.forEach(function(w){ have[w.name] = 1; });
-  var l = cand.spots.list.filter(function(s){ return f.types.indexOf(s.type) >= 0 && (!f.rainy || s.indoor); })
+  var l = cand.spots.list.filter(function(s){ return f.types.indexOf(s.type) >= 0 && (!f.rainy || s.indoor) && (!f.official || s.web); })
     .map(function(s){ return Object.assign({have:!!have[s.name]}, s); });
   if (f.sort === 'near') l.sort(function(a, b){ return a.km - b.km; });
   return l;
@@ -140,6 +178,7 @@ function spotSection(t){
   h += '<form class="cand-filter" data-form="spot-filter" aria-label="観光地の絞り込み"><fieldset class="cand-filter__group"><legend>種類</legend><div class="chip-row">' +
     SPOT_TYPES.map(function(x){ return '<label class="chip"><input type="checkbox" name="type" value="' + x.id + '"' + (f.types.indexOf(x.id) >= 0 ? ' checked' : '') + '><span>' + x.label + '</span></label>'; }).join('') + '</div></fieldset>' +
     '<div class="cand-filter__row"><label class="chip"><input type="checkbox" name="rainy"' + (f.rainy ? ' checked' : '') + '><span>雨の日も行ける（屋内）</span></label>' +
+    '<label class="chip"><input type="checkbox" name="official"' + (f.official ? ' checked' : '') + '><span>公式サイトで確かめられる所だけ</span></label>' +
     '<label class="cand-filter__sel"><span>範囲</span><select class="km1-select km1-select--sm" name="radius">' + [[1500,'1.5 km'],[3000,'3 km'],[6000,'6 km'],[10000,'10 km']].map(function(o){ return '<option value="' + o[0] + '"' + (+f.radius === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
     '<label class="cand-filter__sel"><span>並び順</span><select class="km1-select km1-select--sm" name="sort">' + [['famous','よく知られた順'],['near','近い順']].map(function(o){ return '<option value="' + o[0] + '"' + ((f.sort || 'famous') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label></div></form>';
   if (st.status === 'busy') h += candBusy(st.step, '位置を調べる → 観光地を集める → 並べる。ふつうは 2〜5 秒かかります。');
@@ -150,13 +189,15 @@ function spotSection(t){
     h += list.length ? '<ul class="km1-list km1-list--dividers cand-list">' + shown.map(function(s, i){
       var type = SPOT_TYPES.filter(function(x){ return x.id === s.type; })[0].label;
       var info = [type, kmLabel(s.km), s.indoor ? '屋内' : '', s.desc].filter(Boolean).join(' · ');
+      var src = '<span class="cand-src">出典：<a class="km1-link" href="' + esc(s.url) + '" target="_blank" rel="noopener">Wikipedia</a>' +
+        (s.web ? ' → <a class="km1-link" href="' + esc(s.web) + '" target="_blank" rel="noopener">公式サイト（' + esc(s.web.replace(/^https:\/\/(www\.)?/, '').split('/')[0]) + '）</a>' : st.trace === 'busy' ? ' → 公式サイトをたどっています' : ' → 公式サイトは見つかりませんでした') + '</span>';
       return '<li class="km1-li cand-row">' + (s.img ? '<img class="cand-row__img" src="' + esc(s.img) + '" alt="" loading="lazy">' : '<span class="cand-row__img cand-row__img--none" aria-hidden="true">' + icon('location') + '</span>') +
-        '<span class="cand-row__text"><span class="cand-row__name">' + esc(s.name) + '</span><span class="cand-row__info">' + esc(info) + '</span></span>' +
-        '<span class="cand-row__acts"><a class="map-link" href="' + esc(s.url) + '" target="_blank" rel="noopener" aria-label="「' + esc(s.name) + '」の説明を Wikipedia で読む" title="説明を読む">' + icon('book') + '</a>' + mapLink(mapSearchUrl(s.name + ' ' + cityOf(t.destination)), '「' + s.name + '」を地図で開く') +
+        '<span class="cand-row__text"><span class="cand-row__name">' + esc(s.name) + (s.heritage || []).slice(0, 2).map(function(x){ return '<span class="km1-badge km1-badge--outline row-badge">' + esc(x) + '</span>'; }).join('') + '</span><span class="cand-row__info">' + esc(info) + '</span>' + src + '</span>' +
+        '<span class="cand-row__acts">' + mapLink(mapSearchUrl(s.name + ' ' + cityOf(t.destination)), '「' + s.name + '」を地図で開く') +
         (s.have ? '<span class="km1-badge km1-badge--success row-badge">行きたい所に入れた</span>' : '<button type="button" class="km1-btn km1-btn--sm" data-act="cand-wish" data-name="' + esc(s.name) + '" id="cand-wish-' + i + '">' + icon('add') + '<span>行きたい所に入れる<span class="sr">（' + esc(s.name) + '）</span></span></button>') + '</span></li>';
     }).join('') + '</ul>' + (list.length > shown.length ? '<button type="button" class="km1-btn cand-more" data-act="spot-more">あと ' + Math.min(68, list.length - shown.length) + NB + '件を見る</button>' : '')
       : emptyRow('この条件に合う所はありませんでした。種類を増やすか、範囲を広げます。');
-    h += '<p class="sec-note">Wikipedia に記事がある場所を、記事の詳しさと近さから「よく知られた順」に並べています。営業日・料金は載っていないので、行く前に公式の情報で確かめます。説明と写真は <a class="km1-link" href="https://ja.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a>（CC BY-SA）、位置は <a class="km1-link" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> から。</p>';
+    h += '<p class="sec-note">Wikipedia に記事がある場所を、記事の詳しさ・文化財の指定・近さから「よく知られた順」に並べています。Wikipedia は入口として使い、記事に結びついた Wikidata から公式サイトと文化財の指定までたどっています。営業日・料金は公式サイトで確かめます。日程に入れた予定は、確かめるまで「未確認」と出ます。説明と写真は <a class="km1-link" href="https://ja.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a>（CC BY-SA）、位置は <a class="km1-link" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> から。</p>';
   }
   return h + '</section>';
 }
@@ -371,6 +412,7 @@ function osmHotelBody(t){
     return '<li class="km1-li cand-row"><span class="cand-row__img cand-row__img--none" aria-hidden="true">' + icon('building') + '</span>' +
       '<span class="cand-row__text"><span class="cand-row__name">' + esc(x.name) + '</span><span class="cand-row__info">' + esc([kind + (x.stars ? '（★' + x.stars + '）' : ''), '価格帯の目安：' + TIER_LABEL[x.tier], kmLabel(x.km)].join(' · ')) + '</span></span>' +
       '<span class="cand-row__acts">' + mapLink(mapSearchUrl(x.name + ' ' + cityOf(t.destination)), '「' + x.name + '」を地図で開く') +
+      (x.web ? '<a class="km1-btn km1-btn--sm km1-btn--subtle" href="' + esc(x.web) + '" target="_blank" rel="noopener">' + icon('globe') + '<span>公式<span class="sr">サイト（' + esc(x.name) + '）</span></span></a>' : '') +
       '<a class="km1-btn km1-btn--sm" href="' + esc(bk) + '" target="_blank" rel="noopener">' + icon('open-external') + '<span>料金と空室<span class="sr">（' + esc(x.name) + '、Booking.com で開く）</span></span></a>' +
       (reg ? '<span class="km1-badge km1-badge--success row-badge">宿に入れた</span>' : '<button type="button" class="km1-btn km1-btn--sm" data-act="osm-stay" data-i="' + st.list.indexOf(st.list.filter(function(y){ return y.name === x.name; })[0]) + '" id="osm-stay-' + i + '">' + icon('add') + '<span>宿に入れる<span class="sr">（' + esc(x.name) + '）</span></span></button>') + '</span></li>';
   }).join('') + '</ul>' + (list.length > shown.length ? '<button type="button" class="km1-btn cand-more" data-act="hotel-more">あと ' + Math.min(65, list.length - shown.length) + NB + '軒を見る</button>' : '')

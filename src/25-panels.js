@@ -23,6 +23,7 @@ function withMap(rowHtml, url, label){ return url ? rowHtml.replace(/<\/li>$/, m
 function verifyBadge(it){
   if (it.verified) return '<span class="verify verify--ok">' + icon('check') + '確認済み</span>';
   if (it.source === 'claude') return '<span class="verify verify--no">' + icon('status-warning') + '未確認（Claude の提案）</span>';
+  if (it.source === 'wikipedia') return '<span class="verify verify--no">' + icon('status-warning') + '未確認（Wikipedia から）</span>';
   return '';
 }
 function badge(text, kind){ return '<span class="km1-badge ' + (kind ? 'km1-badge--' + kind : 'km1-badge--outline') + ' row-badge">' + text + '</span>'; }
@@ -153,7 +154,7 @@ function panelWish(t){
   var open = t.wishes.filter(function(w){ return !w.day; }), done = t.wishes.filter(function(w){ return w.day; });
   var row = function(w){
     return withMap(editRow({act:'edit-wish', id:w.id, domId:'wish-' + w.id, lead:icon('location'), title:esc(w.name),
-      badges:(w.rainy ? badge('雨の日も行ける') : '') + (w.day ? badge(w.day + '日目に入れた', 'success') : '') + (w.source === 'claude' ? badge('Claude の提案') : ''),
+      badges:(w.rainy ? badge('雨の日も行ける') : '') + (w.day ? badge(w.day + '日目に入れた', 'success') : '') + (w.source === 'claude' ? badge('Claude の提案') : w.source === 'wikipedia' ? badge(w.refs && w.refs.official ? '公式サイトあり' : 'Wikipedia から') : ''),
       desc:esc([w.place, w.note].filter(Boolean).join(' · '))}), mapSearchUrl(w.name + ' ' + (t.destination || '')), '「' + w.name + '」を地図で開く');
   };
   var h = '<section class="sec">' + secHead('行きたい所', {count:open.length + NB + '件', end:addBtn('add-wish', '行きたい所を追加', 'add-wish')}) +

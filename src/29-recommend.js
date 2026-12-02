@@ -28,8 +28,8 @@ function scheduleChecks(t){
     L.tight.forEach(function(x){ out.push({kind:'warn', text:dayLabel(t, d2) + '「' + x.a.title + '」から「' + x.b.title + '」まで ' + x.gap + ' 分しかありません。場所が変わるので、移動の時間が足りないかもしれません。', act:'edit-item', id:x.b.id, label:'時刻を直す'}); });
     if (L.level === 'tight') out.push({kind:'warn', text:dayLabel(t, d2) + 'は空きが ' + Math.round(L.ratio * 100) + '% しかなく、詰まり気味です。遅れや混雑に備えて、予定を 1 つ減らすか「行きたい所」に移すと安心です。', act:'open-day', day:d2, label:'この日を見る'});
   }
-  var unv = t.items.filter(function(x){ return x.source === 'claude' && !x.verified; });
-  if (unv.length) out.push({kind:'warn', text:'Claude の提案から入れた予定が ' + unv.length + ' 件、まだ確かめていません（' + unv.slice(0, 3).map(function(x){ return '「' + x.title + '」'; }).join('') + (unv.length > 3 ? 'など' : '') + '）。営業日や時刻を公式の情報で確かめます。', act:'edit-item', id:unv[0].id, label:'確かめる'});
+  var unv = t.items.filter(function(x){ return (x.source === 'claude' || x.source === 'wikipedia') && !x.verified; });
+  if (unv.length) out.push({kind:'warn', text:'Claude の提案や Wikipedia から入れた予定が ' + unv.length + ' 件、まだ確かめていません（' + unv.slice(0, 3).map(function(x){ return '「' + x.title + '」'; }).join('') + (unv.length > 3 ? 'など' : '') + '）。営業日や時刻を公式の情報で確かめます。', act:'edit-item', id:unv[0].id, label:'確かめる'});
   if (t.days > 1 && !t.items.some(function(x){ return x.day === t.days && x.cat === 'move'; })) out.push({kind:'info', text:'最終日に帰りの移動が入っていません。', act:'add-item-at', day:t.days, start:'', cat:'move', title:'帰りの移動', label:'帰りの移動を足す'});
   if (t.days > 1) for (var n = 1; n < t.days; n++) if (!stayForNight(t, n) && !t.items.some(function(x){ return x.day === n && x.cat === 'stay'; })) { out.push({kind:'info', text:dayLabel(t, n) + 'の夜に泊まる宿が決まっていません。', act:'goto-stay', label:'宿を足す'}); break; }
   var needs = t.stays.filter(function(s){ return s.book === 'need'; }).concat(sortByDay(t.items).filter(function(x){ return x.book === 'need'; }));
