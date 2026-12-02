@@ -49,7 +49,15 @@ document.addEventListener('click', function(e){
     case 'rec-pack-all': var all2 = packSuggestions(t); all2.forEach(function(x){ t.packing.push({id:uid(), group:x.group, name:x.name, done:false}); }); commit(); render(); toast('持ち物を ' + all2.length + NB + '個足しました。いらないものは「持ち物・お土産」で削除します。', {kind:'success'}); break;
     case 'ask-stop': if (ask.ctl) ask.ctl.abort(); break;
     case 'ask-add-pack': var ap = ask.results && ask.results.items[parseInt(el.dataset.i, 10)]; if (ap) { t.packing.push({id:uid(), group:PACK_GROUPS.indexOf(ap.group) >= 0 ? ap.group : 'その他', name:String(ap.name).slice(0, 60), done:false}); commit(); focusAfter = '#ask-go'; render(); toast('「' + ap.name + '」を持ち物に足しました。', {kind:'success'}); } break;
-    case 'ask-add-wish': var aw = ask.results && ask.results.items[parseInt(el.dataset.i, 10)]; if (aw) { t.wishes.push({id:uid(), name:String(aw.name).slice(0, 80), place:String(aw.area || '').slice(0, 80), note:String(aw.why || '').slice(0, 120), rainy:aw.rainy === true}); commit(); focusAfter = '#ask-go'; render(); toast('「' + aw.name + '」を行きたい所に足しました。日程に入れるときは「行きたい所」から開きます。', {kind:'success'}); } break;
+    case 'ask-add-wish': var aw = ask.results && ask.results.items[parseInt(el.dataset.i, 10)]; if (aw) { t.wishes.push({id:uid(), name:String(aw.name).slice(0, 80), place:String(aw.area || '').slice(0, 80), note:String(aw.why || '').slice(0, 120), rainy:aw.rainy === true, source:'claude'}); commit(); focusAfter = '#ask-go'; render(); toast('「' + aw.name + '」を行きたい所に足しました。日程に入れるときは「行きたい所」から開きます。', {kind:'success'}); } break;
+    case 'share-open': shareDialog(t); break;
+    case 'shared-import':
+      if (!ui.shared || !ui.shared.trip) break;
+      var sc = clone(ui.shared.trip); if (find(data.trips, sc.id)) sc.id = uid();
+      data.trips.push(normalizeTrip(sc)); commit(); ui.shared = null;
+      focusAfter = '#tab-schedule'; go('#trip-' + sc.id + '-schedule');
+      toast('「' + (sc.title || '名前のない旅') + '」を一覧に入れました。', {kind:'success'});
+      break;
     case 'sched-view': ui.schedView = el.dataset.view; focusAfter = '[data-view="' + el.dataset.view + '"]'; render(); break;
     case 'open-day': ui.schedView = 'day'; focusAfter = '#add-day-' + el.dataset.day; render(); var sec = document.getElementById('day-' + el.dataset.day); if (sec) sec.scrollIntoView({block:'start'}); break;
     case 'add-pay': payDialog(t); break;
@@ -276,6 +284,7 @@ function recCheck(t, c){
   if (c.act === 'goto-info') { focusAfter = '#meet-time'; go('#trip-' + t.id + '-info'); return; }
   if (c.act === 'goto-stay') { go('#trip-' + t.id + '-stay'); stayDialog(t); return; }
   if (c.act === 'edit-item') { itemDialog(t, find(t.items, c.id)); return; }
+  if (c.act === 'open-day') { ui.schedView = 'day'; focusAfter = '#add-day-' + c.day; go('#trip-' + t.id + '-schedule'); var sec = document.getElementById('sec-day-' + c.day); if (sec) sec.scrollIntoView({block:'start'}); return; }
   if (c.act === 'add-item-at') { itemDialog(t, null, c.day, {start:c.start || '', cat:c.cat || 'sight', title:c.title || ''}); return; }
   if (c.act === 'fill-gap') {
     var open = t.wishes.filter(function(w){ return !w.day; });
@@ -285,8 +294,13 @@ function recCheck(t, c){
       onSubmit:function(f){
         var w = find(t.wishes, val(f, 'wish')); if (!w) return false;
         dlgState.focusSel = null;
-        setTimeout(function(){ itemDialog(t, null, c.day, {title:w.name, place:w.place, memo:w.note, url:w.url, cat:'sight', start:c.start}, function(rec){ w.day = rec.day; }); }, 0);
+        setTimeout(function(){ itemDialog(t, null, c.day, {title:w.name, place:w.place, memo:w.note, url:w.url, cat:'sight', start:c.start, source:w.source || ''}, function(rec){ w.day = rec.day; }); }, 0);
         return true;
       }});
   }
+}
+
+/* 電波がなくても開けるように（GitHub Pages で直接開いたときだけ） */
+if (!inFrame && 'serviceWorker' in navigator && /github\.io$/.test(location.hostname)) {
+  try { navigator.serviceWorker.register('sw.js').then(function(){ store.offline = true; if (ui.view === 'list' || !ui.view) render(); }, function(){}); } catch(e){}
 }

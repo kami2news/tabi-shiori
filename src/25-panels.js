@@ -19,6 +19,12 @@ function editRow(o){
     (o.meta ? '<span class="km1-li__meta num">' + o.meta + '</span>' : '') + '</button></li>';
 }
 function withMap(rowHtml, url, label){ return url ? rowHtml.replace(/<\/li>$/, mapLink(url, label) + '</li>') : rowHtml; }
+/* 確かめた印: Claude の提案から入れた予定は、確かめるまで「未確認」と出す */
+function verifyBadge(it){
+  if (it.verified) return '<span class="verify verify--ok">' + icon('check') + '確認済み</span>';
+  if (it.source === 'claude') return '<span class="verify verify--no">' + icon('status-warning') + '未確認（Claude の提案）</span>';
+  return '';
+}
 function badge(text, kind){ return '<span class="km1-badge ' + (kind ? 'km1-badge--' + kind : 'km1-badge--outline') + ' row-badge">' + text + '</span>'; }
 function emptyRow(text){ return '<p class="empty-row">' + text + '</p>'; }
 
@@ -65,7 +71,7 @@ function etlRow(t, it, list){
   return '<li class="etl-row' + (move ? ' etl-row--seg' : '') + '"><button type="button" class="etl-main" data-act="edit-item" data-id="' + esc(it.id) + '" id="item-' + esc(it.id) + '">' +
     '<span class="etl-time num">' + (it.start ? tm(it.start) : '<span class="muted">—</span><span class="sr">時刻なし</span>') + (move && it.start ? '<small>発</small>' : '') + '</span>' +
     '<span class="etl-spine" aria-hidden="true">' + (move ? '<span class="ln ln--v" data-line="' + k + '"></span>' : catMark(it.cat, 'etl-mark')) + '</span>' +
-    '<span class="etl-body"><span class="etl-text"><span class="etl-title">' + esc(it.title) + (move ? '<span class="sr">（' + LINE_LABEL[k] + '）</span>' : '') + '</span>' + (desc ? '<span class="etl-desc">' + esc(desc) + '</span>' : '') + '</span>' +
+    '<span class="etl-body"><span class="etl-text"><span class="etl-title">' + esc(it.title) + (move ? '<span class="sr">（' + LINE_LABEL[k] + '）</span>' : '') + verifyBadge(it) + '</span>' + (desc ? '<span class="etl-desc">' + esc(desc) + '</span>' : '') + '</span>' +
     (it.cost ? '<span class="etl-cost num">' + esc(costLabel(t, it.cost, it.costUnit)) + '</span>' : '') + '</span></button>' +
     (list ? moveBtns(it, list) : (mapLink(itemMapUrl(t, it), (move ? '「' + it.title + '」の経路' : '「' + it.title + '」の場所') + 'を地図で開く') || '<span class="map-gap" aria-hidden="true"></span>')) + '</li>';
 }
@@ -83,7 +89,11 @@ function dayEditor(t, d){
   var prev = null, dt0 = dayDate(t, d), now = new Date(), nowM = null;
   if (dt0 && dt0.getFullYear() === now.getFullYear() && dt0.getMonth() === now.getMonth() && dt0.getDate() === now.getDate()) nowM = now.getHours() * 60 + now.getMinutes();
   var nowRow = function(){ return '<li class="etl-now"><span class="etl-time num">' + now.getHours() + ':' + String(now.getMinutes()).padStart(2, '0') + '</span><span class="etl-spine" aria-hidden="true"><span class="etl-now__dot"></span></span><span class="etl-now__text">いま</span></li>'; };
+  var L = dayLoad(t, d), tightBefore = {};
+  if (L) L.tight.forEach(function(x){ tightBefore[x.b.id] = x; });
   items.forEach(function(it){
+    var tg = tightBefore[it.id];
+    if (tg) rows.push(etlNote('「' + esc(tg.a.title) + '」から ' + tg.gap + NB + '分で次の場所へ。移動の時間が足りないかもしれません', true));
     if (nowM != null && it.start && minutesOf(it.start) > nowM) { rows.push(nowRow()); nowM = null; }
     if (prev && prev.start && it.start) {
       var pe = minutesOf(prev.end || prev.start), ns = minutesOf(it.start);
@@ -119,7 +129,7 @@ function panelSchedule(t){
         end:(n > 1 ? '<button type="button" class="km1-btn km1-btn--sm' + (ui.reorderDay === d ? ' km1-btn--primary' : ' km1-btn--subtle') + '" data-act="reorder" data-day="' + d + '" id="reorder-' + d + '" aria-pressed="' + (ui.reorderDay === d) + '">' + icon(ui.reorderDay === d ? 'check' : 'sort') + '<span>' + (ui.reorderDay === d ? '並べ替えを終える' : '並べ替え') + '<span class="sr">（' + d + '日目）</span></span></button>' : '') +
           '<button type="button" class="km1-btn km1-btn--sm km1-btn--subtle" data-act="day-title" data-day="' + d + '" id="day-title-' + d + '">' + icon('edit') + '<span>' + (title ? '題名を直す' : '題名を付ける') + '<span class="sr">（' + d + '日目）</span></span></button>' +
           addBtn('add-item', '予定を追加<span class="sr">（' + d + '日目）</span>', 'add-day-' + d, ' data-day="' + d + '"')});
-    var body = dayEditor(t, d);
+    var body = yutoriBar(t, d) + dayEditor(t, d);
     if (ui.reorderDay === d) body = '<p class="sec-note reorder-note">' + icon('status-info') + '矢印で順番を入れ替えます。時刻のある予定どうしは、長さはそのままで開始の時刻を入れ替えます。</p>' + body;
     h += n || body ? body : '';
     if (!n) h += emptyRow('この日の予定はまだありません。「予定を追加」から入れるか、「行きたい所」から日程に入れます。');
@@ -142,7 +152,7 @@ function panelWish(t){
   var open = t.wishes.filter(function(w){ return !w.day; }), done = t.wishes.filter(function(w){ return w.day; });
   var row = function(w){
     return withMap(editRow({act:'edit-wish', id:w.id, domId:'wish-' + w.id, lead:icon('location'), title:esc(w.name),
-      badges:(w.rainy ? badge('雨の日も行ける') : '') + (w.day ? badge(w.day + '日目に入れた', 'success') : ''),
+      badges:(w.rainy ? badge('雨の日も行ける') : '') + (w.day ? badge(w.day + '日目に入れた', 'success') : '') + (w.source === 'claude' ? badge('Claude の提案') : ''),
       desc:esc([w.place, w.note].filter(Boolean).join(' · '))}), mapSearchUrl(w.name + ' ' + (t.destination || '')), '「' + w.name + '」を地図で開く');
   };
   var h = '<section class="sec">' + secHead('行きたい所', {count:open.length + NB + '件', end:addBtn('add-wish', '行きたい所を追加', 'add-wish')}) +
@@ -207,18 +217,25 @@ function budget(t){
 function panelBudget(t){
   var b = budget(t), max = 0;
   CATS.forEach(function(c){ max = Math.max(max, b.byCat[c.id] || 0); });
-  var h = '<section class="sec"><div class="total"><div><p class="total__label">費用の合計（' + b.n + NB + '人分）</p><p class="total__big">' + Math.round(b.total).toLocaleString('ja-JP') + '<span class="unit">円</span></p></div>' +
-    '<div><p class="total__label">1人あたり</p><p class="total__mid">' + Math.round(b.per).toLocaleString('ja-JP') + '<span class="unit">円</span></p></div></div>';
-  if (!t.members.length) h += '<p class="sec-note">参加する人が入っていないため、1 人として計算しています。人数は「基本情報」で入れます。</p>';
-  var lim = Number(t.budgetLimit) || 0;
-  h += '<div class="limit"><div class="km1-field"><label class="km1-label" for="limit">予算の上限（1人あたり・円）</label><input class="km1-input num" id="limit" inputmode="numeric" data-bind="budgetLimit" value="' + (lim || '') + '" aria-describedby="limit-hint"></div>';
+  var lim = Number(t.budgetLimit) || 0, h = '<section class="sec">';
   if (lim) {
-    var over = b.per > lim, w = Math.min(100, b.per / lim * 100);
-    h += '<div class="km1-meter"><div class="km1-meter__row"><span class="km1-meter__label">上限に対する費用（1人あたり）</span><span class="km1-meter__value">' + esc(yen(b.per)) + ' / ' + esc(yen(lim)) + '</span></div>' +
-      '<div class="km1-meter__track" role="meter" aria-label="上限に対する費用" aria-valuemin="0" aria-valuemax="' + lim + '" aria-valuenow="' + Math.round(b.per) + '"><div class="km1-meter__bar ' + (over ? 'km1-meter__bar--danger' : 'km1-meter__bar--brand') + '" style="left:0;width:' + w + '%"></div></div>' +
-      '<span class="km1-hint' + (over ? ' km1-hint--error' : '') + '">' + (over ? '上限を ' + esc(yen(b.per - lim)) + ' こえています' : 'あと ' + esc(yen(lim - b.per)) + ' 使えます') + '</span></div>';
+    /* KM1 の計器（Readout）: 1 人あたりの費用を、上限に対する目盛りの上で見せる */
+    var over = b.per > lim, pct = Math.min(100, b.per / lim * 100), vt = yen(b.per) + ' / ' + yen(lim);
+    h += '<section class="km1-readout' + (over ? ' km1-readout--over' : '') + '" aria-label="1人あたりの費用">' +
+      '<div class="km1-readout__head"><span>1人あたりの費用</span><span class="km1-num">上限 ' + esc(yen(lim)) + '</span></div>' +
+      '<p class="km1-readout__value">' + Math.round(b.per).toLocaleString('ja-JP') + '<span class="km1-readout__unit">円</span></p>' +
+      '<div class="km1-readout__scale"><div class="km1-meter km1-readout__meter' + (over ? ' km1-meter--over' : '') + '">' +
+        '<div class="km1-meter__track" role="meter" aria-label="1人あたりの費用" aria-valuemin="0" aria-valuemax="' + lim + '" aria-valuenow="' + Math.round(b.per) + '" aria-valuetext="' + esc(vt) + '"><span class="km1-meter__bar km1-meter__bar--' + (over ? 'danger' : 'brand') + '" style="left:0;width:' + pct.toFixed(1) + '%"></span>' + (over ? '<span class="km1-meter__limit" aria-hidden="true"></span>' : '') + '</div>' +
+        '<span class="km1-meter__ticks" aria-hidden="true"></span><span class="km1-meter__scale" aria-hidden="true"><span>0</span><span>50%</span><span>100%</span></span></div></div>' +
+      '<dl class="km1-readout__foot"><div class="km1-readout__cell"><dt>全員分（' + b.n + NB + '人）</dt><dd class="km1-num">' + esc(yen(b.total)) + '</dd></div>' +
+        '<div class="km1-readout__cell' + (over ? ' km1-readout__cell--danger' : '') + '"><dt>' + (over ? '超過' : '残り') + '</dt><dd class="km1-num">' + esc(yen(Math.abs(lim - b.per))) + '</dd></div></dl></section>';
+  } else {
+    h += '<div class="total"><div><p class="total__label">費用の合計（' + b.n + NB + '人分）</p><p class="total__big">' + Math.round(b.total).toLocaleString('ja-JP') + '<span class="unit">円</span></p></div>' +
+      '<div><p class="total__label">1人あたり</p><p class="total__mid">' + Math.round(b.per).toLocaleString('ja-JP') + '<span class="unit">円</span></p></div></div>';
   }
-  h += '</div><p class="km1-hint" id="limit-hint">空にすると上限なしになります。</p></section>';
+  if (!t.members.length) h += '<p class="sec-note">参加する人が入っていないため、1 人として計算しています。人数は「基本情報」で入れます。</p>';
+  h += '<div class="limit"><div class="km1-field"><label class="km1-label" for="limit">予算の上限（1人あたり・円）</label><input class="km1-input num" id="limit" inputmode="numeric" data-bind="budgetLimit" value="' + (lim || '') + '" aria-describedby="limit-hint"></div></div>' +
+    '<p class="km1-hint" id="limit-hint">上限を入れると、1 人あたりの費用を目盛りで見られます。空にすると上限なしになります。</p></section>';
   h += '<section class="sec">' + secHead('種類ごとの費用');
   if (!b.total) h += emptyRow('費用はまだありません。予定に費用を入れるか、下の「費用を追加」から入れます。');
   else h += '<ul class="bud-rows">' + CATS.filter(function(c){ return b.byCat[c.id]; }).map(function(c){

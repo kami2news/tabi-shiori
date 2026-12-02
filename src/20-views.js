@@ -91,7 +91,8 @@ function renderSide(){
   }
   h += '<div class="tools"><button type="button" class="km1-btn km1-btn--sm" data-act="export">' + icon('download') + 'データを書き出す</button>' +
     '<button type="button" class="km1-btn km1-btn--sm" data-act="import">' + icon('upload') + 'データを読み込む</button></div>' +
-    '<p class="hint-block">書き出したデータは、別の端末で「データを読み込む」に貼り付けると同じ旅を開けます。</p>';
+    '<p class="hint-block">書き出したデータは、別の端末で「データを読み込む」に貼り付けると同じ旅を開けます。</p>' +
+    (store.offline ? '<p class="hint-block">' + icon('check') + 'この端末では、一度開いたあとは電波がなくても開けます。ホーム画面に追加すると、アプリのように使えます。</p>' : '');
   return h;
 }
 
@@ -99,6 +100,7 @@ function renderMain(){
   var t = trip();
   if (ui.view === 'booklet' && t) return renderBooklet(t);
   if (ui.view === 'search') return renderSearch();
+  if (ui.view === 'shared') return renderShared();
   if (!t && !data.trips.length) {
     var rows = [['calendar','日ごとの予定','時刻・種類・場所・費用を入れると、日ごとに時刻の順で並びます。'],['task-list','持ち物','チェックを付けながら準備を進められます。'],['wallet','予算','予定の費用から、合計と 1 人あたりを出します。'],['map','行きたい所','時間があれば寄りたい所や雨の日の候補を残し、あとから日程に入れられます。'],['print','しおり','表紙・もくじ・日程・宿・持ち物・きまり・旅の記録までを冊子にして、A5・A4、または A4 に 2 面の中綴じ冊子で印刷できます。']];
     return '<div class="main__inner"><div class="sec-head"><h2 class="sec-title">このサイトでできること</h2></div><ul class="km1-list km1-list--dividers">' + rows.map(function(r){
@@ -116,7 +118,7 @@ function renderMain(){
       '</p>' + (cd ? '<p class="trip-head__count">' + esc(cd.text) + '</p>' : '') +
     '<div class="trip-head__row"><div><h1 class="trip-head__title">' + esc(t.title || '名前のない旅') + '</h1>' +
       '<p class="trip-head__sub">' + esc([t.destination, t.members.length ? t.members.length + NB + '人（' + memberNames(t).join('、') + '）' : ''].filter(Boolean).join(' · ') || '行き先と参加する人は「基本情報」で入れられます') + '</p></div>' +
-      '<a class="km1-btn km1-btn--primary" href="#shiori-' + esc(t.id) + '">' + icon('book') + 'しおりを表示</a></div></div>' +
+      '<div class="trip-head__actions"><button type="button" class="km1-btn" data-act="share-open" id="share-open">' + icon('share') + '共有リンク</button><a class="km1-btn km1-btn--primary" href="#shiori-' + esc(t.id) + '">' + icon('book') + 'しおりを表示</a></div></div></div>' +
     '<div class="km1-tablist" role="tablist" aria-label="旅の中身">' + TABS.map(function(x){
       var on = x.id === ui.tab;
       return '<button type="button" role="tab" class="km1-tab" id="tab-' + x.id + '" aria-selected="' + on + '" aria-controls="panel" tabindex="' + (on ? 0 : -1) + '" data-tab="' + x.id + '">' + x.label + '</button>';

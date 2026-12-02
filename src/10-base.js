@@ -210,6 +210,7 @@ var focusAfter = null;
 function trip(){ for (var i = 0; i < data.trips.length; i++) if (data.trips[i].id === ui.tripId) return data.trips[i]; return null; }
 function route(){
   var h = decodeURIComponent((location.hash || '').replace(/^#/, ''));
+  if (h.indexOf('share=') === 0) { openShared(h.slice(6)); return; }
   var p = h.split('-');
   if ((p[0] === 'trip' || p[0] === 'shiori') && p[1]) {
     ui.tripId = p[1];

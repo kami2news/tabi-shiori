@@ -86,7 +86,9 @@ function itemDialog(t, it, day, prefill, onAdded){
       field('f-unit', '費用の数え方', '<select class="km1-select" id="f-unit" name="costUnit"><option value="person"' + (it.costUnit !== 'total' ? ' selected' : '') + '>1人あたり</option><option value="total"' + (it.costUnit === 'total' ? ' selected' : '') + '>全員でこの額</option></select>') +
     '</div>' +
     field('f-url', 'リンク', '<input type="url" class="km1-input" id="f-url" name="url" value="' + esc(it.url || '') + '" aria-describedby="f-url-hint">', '予約ページや地図のリンク。https:// から始まるもの') +
-    '<div class="km1-field"><label class="km1-label" for="f-memo">メモ</label><textarea class="km1-input km1-textarea" id="f-memo" name="memo" rows="3">' + esc(it.memo || '') + '</textarea></div>';
+    '<div class="km1-field"><label class="km1-label" for="f-memo">メモ</label><textarea class="km1-input km1-textarea" id="f-memo" name="memo" rows="3">' + esc(it.memo || '') + '</textarea></div>' +
+    '<div class="km1-field"><label class="km1-check"><input type="checkbox" class="km1-check__box" name="verified" aria-describedby="f-verified-hint"' + (it.verified ? ' checked' : '') + '><span>営業日・時刻・料金・予約を確かめた</span></label>' +
+    '<span class="km1-hint" id="f-verified-hint">' + (it.source === 'claude' ? 'Claude の提案から入れた予定です。閉まっていたり営業時間が変わっていたりすることがあるので、公式の情報で確かめてから印を付けます。' : '確かめた予定には「確認済み」の印が付きます。') + '</span></div>';
   openDialog({
     title: isNew ? '予定を追加' : '予定を編集',
     body: body,
@@ -142,7 +144,8 @@ function itemDialog(t, it, day, prefill, onAdded){
       Object.assign(rec, {title:title, cat:c, day:parseInt(val(f, 'day'), 10) || 1, start:start, end:end,
         mode: c === 'move' ? val(f, 'mode') : '', from: c === 'move' ? val(f, 'from') : '', to: c === 'move' ? val(f, 'to') : '',
         service: c === 'move' ? val(f, 'service') : '', seat: c === 'move' ? val(f, 'seat') : '',
-        place:val(f, 'place'), cost:cost, costUnit:val(f, 'costUnit'), url:url, memo:f.elements.memo.value.trim()});
+        place:val(f, 'place'), cost:cost, costUnit:val(f, 'costUnit'), url:url, memo:f.elements.memo.value.trim(),
+        verified:f.elements.verified.checked, verifiedAt:f.elements.verified.checked ? (it.verifiedAt || iso(today())) : '', source:it.source || ''});
       if (isNew) t.items.push(rec);
       if (isNew && onAdded) onAdded(rec);
       commit(); render();

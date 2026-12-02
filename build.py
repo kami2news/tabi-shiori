@@ -29,6 +29,7 @@ data = json.dumps({"app": "tabi-shiori", "version": 1, "rev": 0, "savedAt": None
 # app.js の buildDoc と同じ形で組む（保存のたびにこの形で書き直される）
 html = ('<!DOCTYPE html>\n<html lang="ja">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>旅のしおり</title>\n'
+        '<link rel="manifest" href="manifest.webmanifest">\n<meta name="theme-color" content="#10218B">\n<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">\n<link rel="icon" href="icons/icon-192.png">\n'
         '<style id="app-style">' + style + '</style>\n</head>\n<body>\n<div id="app"></div>\n'
         '<script id="trip-data" type="application/json">' + data + '</script>\n'
         '<script id="app-code">' + code + '</script>\n</body>\n</html>\n')
