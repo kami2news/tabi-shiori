@@ -316,6 +316,7 @@ function loadHotels(t, force){
 function kickCand(){
   var t = trip(); if (!t || ui.view !== 'trip' || store.readOnly) return;
   if (ui.tab === 'wish') loadSpots(t);
+  if (ui.tab === 'schedule' || ui.tab === 'recommend') loadWeather(t);
   if (ui.tab === 'stay') { if (rakutenReady()) loadHotels(t); else loadOsmHotels(t, false, true); }
 }
 function hotelSection(t){

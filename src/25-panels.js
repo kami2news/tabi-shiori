@@ -126,7 +126,7 @@ function panelSchedule(t){
     var n = t.items.filter(function(x){ return x.day === d; }).length;
     var dt = dayDate(t, d), title = t.dayTitles[d] || '', td = todayDay(t);
     h += '<section class="sec" aria-labelledby="day-' + d + '" id="sec-day-' + d + '">' +
-      secHead('<span class="num">' + d + '</span>日目' + (td === d ? badge('今日', 'brand') : td && td + 1 === d ? badge('明日') : ''), {id:'day-' + d, sub:(dt ? md(dt) : '') + (title ? '<span class="day-title">' + esc(title) + '</span>' : ''), count:n + NB + '件',
+      secHead('<span class="num">' + d + '</span>日目' + (td === d ? badge('今日', 'brand') : td && td + 1 === d ? badge('明日') : ''), {id:'day-' + d, sub:(dt ? md(dt) : '') + (title ? '<span class="day-title">' + esc(title) + '</span>' : '') + '<span class="wx-slot" data-wx-day="' + d + '">' + wxChip(t, d) + '</span>', count:n + NB + '件',
         end:(n > 1 ? '<button type="button" class="km1-btn km1-btn--sm' + (ui.reorderDay === d ? ' km1-btn--primary' : ' km1-btn--subtle') + '" data-act="reorder" data-day="' + d + '" id="reorder-' + d + '" aria-pressed="' + (ui.reorderDay === d) + '">' + icon(ui.reorderDay === d ? 'check' : 'sort') + '<span>' + (ui.reorderDay === d ? '並べ替えを終える' : '並べ替え') + '<span class="sr">（' + d + '日目）</span></span></button>' : '') +
           '<button type="button" class="km1-btn km1-btn--sm km1-btn--subtle" data-act="day-title" data-day="' + d + '" id="day-title-' + d + '">' + icon('edit') + '<span>' + (title ? '題名を直す' : '題名を付ける') + '<span class="sr">（' + d + '日目）</span></span></button>' +
           addBtn('add-item', '予定を追加<span class="sr">（' + d + '日目）</span>', 'add-day-' + d, ' data-day="' + d + '"')});

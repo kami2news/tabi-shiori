@@ -59,6 +59,7 @@ document.addEventListener('click', function(e){
     case 'hotels-retry': loadHotels(t, true); break;
     case 'osm-hotels-retry': loadOsmHotels(t, true); break;
     case 'osm-hotels-go': loadOsmHotels(t); break;
+    case 'wx-retry': loadWeather(t, true); break;
     case 'hotel-more': ui.hotelMore = true; refreshCand(); break;
     case 'osm-stay':
       var oh = osmHotels.list[parseInt(el.dataset.i, 10)]; if (!oh) break;

@@ -39,6 +39,10 @@ function scheduleChecks(t){
 
 /* 2. 持ち物のおすすめ（季節・日数・乗り物・行き先や予定の言葉から） */
 var PACK_RULES = [
+  {test:function(c){ return c.wx.cold; }, why:'天気の目安で最低気温が 3℃ 以下なので', items:[['衣類','厚手の上着'],['衣類','手袋'],['その他','カイロ']]},
+  {test:function(c){ return c.wx.rain; }, why:'天気の目安で雨が多そうなので', items:[['その他','折りたたみ傘'],['衣類','防水の靴'],['その他','タオル（小）']]},
+  {test:function(c){ return c.wx.snow; }, why:'天気の目安で雪が降りそうなので', items:[['衣類','滑りにくい靴'],['衣類','防水の靴']]},
+  {test:function(c){ return c.wx.hot; }, why:'天気の目安で最高気温が 30℃ 以上なので', items:[['洗面・衛生','日焼け止め'],['衣類','帽子'],['その他','水筒']]},
   {test:function(c){ return c.winter; }, why:'冬の旅なので', items:[['衣類','手袋'],['衣類','マフラー'],['その他','カイロ'],['衣類','滑りにくい靴']]},
   {test:function(c){ return c.summer; }, why:'夏の旅なので', items:[['洗面・衛生','日焼け止め'],['衣類','帽子'],['その他','水筒']]},
   {test:function(c){ return c.rainy; }, why:function(c){ return c.june ? '梅雨の時期なので' : '雨の話が出ているので'; }, items:[['その他','折りたたみ傘'],['衣類','防水の靴'],['その他','タオル（小）']]},
@@ -59,7 +63,7 @@ function packSuggestions(t){
   var c = {
     winter: m === 12 || m <= 2 || /北海道|雪|スキー/.test(normText(t.destination)), summer: m >= 7 && m <= 8, rainy: m === 6 || /雨/.test(txt), june: m === 6,
     nights: t.days - 1, plane: t.items.some(function(x){ return x.mode === 'plane'; }), rail: t.items.some(function(x){ return x.mode === 'shinkansen'; }),
-    photo: t.members.some(function(x){ return /写真|カメラ/.test(x.role || ''); }), has:function(re){ return re.test(txt); }
+    photo: t.members.some(function(x){ return /写真|カメラ/.test(x.role || ''); }), has:function(re){ return re.test(txt); }, wx:wxFacts(t)
   };
   var have = t.packing.map(function(p){ return normText(p.name); }), out = [], seen = {};
   PACK_RULES.forEach(function(r){
@@ -138,7 +142,7 @@ function runAsk(t){
 }
 
 function panelRecommend(t){
-  var h = '';
+  var h = weatherSection(t);
   /* 日程の見直し */
   var checks = scheduleChecks(t);
   h += '<section class="sec">' + secHead('日程の見直し', {count:checks.length + NB + '件'});

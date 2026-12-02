@@ -25,8 +25,29 @@ def H(name, typ, lat, lon):
     return {"osm_type": "node", "osm_id": abs(hash(name)) % 10**8, "name": name, "type": typ, "lat": str(lat), "lon": str(lon), "display_name": name + ", 金沢市, 石川県", "extratags": {}}
 HOTELS = {'hotel': [H('東横INN金沢駅東口', 'hotel', 36.570, 136.656), H('旅館 あさだ', 'hotel', 36.565, 136.658)], 'guest house': [H('ゲストハウス白', 'guest_house', 36.566, 136.660)], 'hostel': []}
 
+def archive():
+    import datetime
+    t, mx, mn, pr, sn = [], [], [], [], []
+    d = datetime.date(2016, 1, 1)
+    while d <= datetime.date(2025, 12, 31):
+        t.append(d.isoformat()); mx.append(9.0); mn.append(2.0); pr.append(3.0 if d.day % 2 else 0.0); sn.append(0.0); d += datetime.timedelta(days=1)
+    return {"daily": {"time": t, "temperature_2m_max": mx, "temperature_2m_min": mn, "precipitation_sum": pr, "snowfall_sum": sn}}
+ARCH = json.dumps(archive())
+def jma_fc():
+    import datetime
+    base = datetime.date.today()
+    days = [(base + datetime.timedelta(days=i)).isoformat() + "T00:00:00+09:00" for i in range(7)]
+    return [{"reportDatetime": base.isoformat() + "T11:00:00+09:00", "timeSeries": [{"timeDefines": days[:3], "areas": [{"area": {"name": "加賀"}, "weatherCodes": ["100", "200", "300"]}]}, {"timeDefines": days[:3], "areas": []}, {"timeDefines": [], "areas": []}]},
+            {"reportDatetime": base.isoformat() + "T11:00:00+09:00", "timeSeries": [{"timeDefines": days, "areas": [{"area": {"name": "石川県"}, "weatherCodes": ["100", "101", "200", "300", "400", "100", "100"], "pops": ["", "20", "30", "70", "60", "10", "0"], "reliabilities": ["", "", "A", "B", "C", "A", "A"]}]},
+             {"timeDefines": days, "areas": [{"area": {"name": "金沢"}, "tempsMin": ["", "1", "2", "3", "4", "5", "6"], "tempsMax": ["", "11", "12", "13", "14", "15", "16"]}]}]}]
 async def route(r):
     u = r.request.url
+    if 'archive-api.open-meteo' in u:
+        return await r.fulfill(status=200, content_type='application/json', body=ARCH, headers=CORS)
+    if 'jma.go.jp/bosai/common/const/area.json' in u:
+        return await r.fulfill(status=200, content_type='application/json', body=json.dumps({"offices": {"170000": {"name": "石川県"}, "130000": {"name": "東京都"}}}), headers=CORS)
+    if 'jma.go.jp/bosai/forecast' in u:
+        return await r.fulfill(status=200, content_type='application/json', body=json.dumps(jma_fc()), headers=CORS)
     if 'nominatim' in u:
         if 'viewbox' in u:
             q = [k for k in HOTELS if 'q=' + k.replace(' ', '%20') in u]
@@ -57,6 +78,11 @@ async def main():
         await pg.goto(URL); await pg.wait_for_timeout(300)
         check('最初の画面が出る', await pg.locator('#hero-new').count() == 1)
         await pg.click('#hero-sample'); await pg.wait_for_timeout(300)
+
+        # 天気：先の日は過去の実績
+        await pg.wait_for_timeout(1500)
+        chip = await pg.text_content('[data-wx-day="1"]')
+        check('天気：先の日は「例年」の目安', '例年' in chip and '9℃' in chip and '雨の日' in chip, chip)
 
         # 1 行で追加
         await pg.fill('#quick-2', '13:15-13:45 金沢港クルーズ @金沢港 全員で2000円')
@@ -102,6 +128,15 @@ async def main():
         check('観光地の候補（駅は除く）', len(rows) == 3 and not any('金沢駅' in r for r in rows), rows)
         check('出典を公式サイトまでたどる', any('公式サイト（pref.ishikawa.jp）' in r for r in rows), rows)
         check('写真の作者を出す', any('写真：Taro' in r for r in rows), rows)
+
+        # 天気：7 日以内は気象庁の予報
+        tid = await pg.evaluate("location.hash.split('-')[1]")
+        await pg.evaluate("(()=>{var d=JSON.parse(localStorage.getItem('tabi-shiori:draft'));var t=d.data.trips[0];var x=new Date();t.start=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()+1).padStart(2,'0');localStorage.setItem('tabi-shiori:draft',JSON.stringify(d));})()")
+        await pg.goto(URL + '#trip-' + tid + '-recommend'); await pg.reload(); await pg.wait_for_timeout(2500)
+        sec = await pg.inner_text('#wx-sec')
+        check('天気：7 日以内は気象庁の予報と出典', '晴れ時々くもり' in sec and '気象庁ホームページ' in sec and '編集の責任' in sec, sec[:300])
+        sug = await pg.inner_text('#panel')
+        check('天気から持ち物の提案', '天気の目安で最低気温が 3℃ 以下' in sug)
 
         # 版の読み替え（版 1 の書き出しを読み込む）
         old = {"app": "tabi-shiori", "version": 1, "trips": [{"id": "abcd1234", "title": "古い旅", "days": 1, "members": [{"id": "m1", "name": "A"}, {"id": "m2", "name": "B"}],

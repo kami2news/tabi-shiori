@@ -6,6 +6,8 @@ var EXT_SENDS = [
   {to:'Google Fonts（Google LLC）', what:'このページを開いた端末の IP アドレス、ブラウザの種類、開いたページの URL', why:'日本語の書体を表示するため', when:'ページを開いたとき'},
   {to:'OpenStreetMap Foundation（Nominatim）', what:'行き先の文字、IP アドレス、開いたページの URL（リファラ）', why:'行き先の位置を調べるため。宿の候補を集めるときは、まわりの範囲と宿の種類も送る', when:'行き先を決めたとき、候補を集めるとき'},
   {to:'Wikimedia Foundation（Wikipedia・Wikidata・Wikimedia Commons）', what:'行き先の緯度・経度、IP アドレス、開いたページの URL', why:'まわりの観光地と、その公式サイト・文化財の指定・写真の作者を調べるため', when:'行き先を決めたとき、「行きたい所」タブを開いたとき'},
+  {to:'気象庁', what:'IP アドレス、開いたページの URL（送るのは地域の番号だけで、行き先の文字や日程は送らない）', why:'旅の日が 7 日以内のとき、週間天気予報を表示するため', when:'「日程」「おすすめ」タブを開いたとき'},
+  {to:'Open-Meteo', what:'行き先の緯度・経度、IP アドレス、開いたページの URL', why:'その時期の過去 10 年の気温と雨の実績を出すため', when:'「日程」「おすすめ」タブを開いたとき（30 日間は端末に覚えた結果を使う）'},
   {to:'楽天グループ（楽天ウェブサービス）', what:'行き先の緯度・経度、旅の日程と人数、絞り込みの条件、IP アドレス、開いたページの URL', why:'空いている宿と料金を調べるため', when:'楽天のキーが入っていて、「予約・宿」タブを開いたとき（いまは使っていない）'},
   {to:'Anthropic（Claude）', what:'旅の中身（行き先・日程・予定・条件）', why:'「Claude に聞く」で提案を受けるため', when:'claude.ai の中で開き、「Claude に聞く」を押したとき'}
 ];
@@ -14,6 +16,8 @@ var DATA_SOURCES = [
   ['公式サイト・文化財の指定', 'Wikidata（CC0）', 'https://www.wikidata.org/'],
   ['観光地の写真', 'Wikimedia Commons。写真ごとに作者とライセンスを表示し、表示できない写真は出さない', 'https://commons.wikimedia.org/'],
   ['位置・宿の一覧', 'OpenStreetMap（© OpenStreetMap contributors、ODbL）', 'https://www.openstreetmap.org/copyright'],
+  ['天気予報', '気象庁ホームページの週間天気予報。旅のしおりが日付ごとに並べ替えて表示（編集の責任は旅のしおり）', 'https://www.jma.go.jp/bosai/forecast/'],
+  ['過去の気候（予報ではない）', 'Open-Meteo（CC BY 4.0。非営利の利用は無料）', 'https://open-meteo.com/'],
   ['宿の空室と料金（キーがあるときだけ）', '楽天ウェブサービス', 'https://webservice.rakuten.co.jp/']
 ];
 function renderAbout(){
