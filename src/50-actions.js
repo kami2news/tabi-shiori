@@ -58,6 +58,7 @@ document.addEventListener('click', function(e){
     case 'spots-retry': loadSpots(t, true); break;
     case 'hotels-retry': loadHotels(t, true); break;
     case 'osm-hotels-retry': loadOsmHotels(t, true); break;
+    case 'osm-hotels-go': loadOsmHotels(t); break;
     case 'hotel-more': ui.hotelMore = true; refreshCand(); break;
     case 'osm-stay':
       var oh = osmHotels.list[parseInt(el.dataset.i, 10)]; if (!oh) break;
@@ -170,7 +171,7 @@ document.addEventListener('change', function(e){
     var r1 = ohf.radius;
     ohf = {kinds:$$('input[name=kind]:checked', f).map(function(x){ return x.value; }), tier:f.elements.tier.value, radius:f.elements.radius.value, sort:f.elements.sort.value};
     ui.hotelMore = false;
-    if (r1 !== ohf.radius) loadOsmHotels(t, true); else refreshCand();
+    if (r1 !== ohf.radius && osmHotels.status !== 'idle') loadOsmHotels(t); else refreshCand();
     return;
   }
   if (f.dataset.form === 'spot-filter') {

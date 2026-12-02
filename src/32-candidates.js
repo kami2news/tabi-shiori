@@ -103,9 +103,9 @@ function loadSpots(t, force){
     cand.spots.step = '観光地を集めています'; refreshCand();
     var url = 'https://ja.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&generator=geosearch' +
       '&ggscoord=' + g.lat.toFixed(5) + '|' + g.lng.toFixed(5) + '&ggsradius=' + Math.min(10000, cand.sf.radius) + '&ggslimit=300' +
-      '&prop=description|pageimages|coordinates|info|pageprops&ppprop=wikibase_item&piprop=thumbnail&pithumbsize=160&pilimit=300&colimit=300';
+      '&prop=description|pageimages|coordinates|info|pageprops&ppprop=wikibase_item&piprop=thumbnail|name&pithumbsize=160&pilimit=300&colimit=300';
     var ctl = new AbortController(), to = setTimeout(function(){ ctl.abort(); }, 20000);
-    fetch(url, {signal:ctl.signal})
+    fetch(url, {signal:ctl.signal, headers:{'Api-User-Agent':WIKI_UA}})
       .then(function(r){ if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
       .then(function(j){
         clearTimeout(to);
@@ -116,13 +116,13 @@ function loadSpots(t, force){
           var c = (p.coordinates || [])[0]; if (!c) return;
           var km = distKm(g.lat, g.lng, c.lat, c.lon);
           list.push({name:p.title.replace(/ \(.*\)$/, ''), desc:p.description || '', type:type, indoor:spotIndoor(type), km:km, len:p.length || 0,
-            img:p.thumbnail ? safeUrl(p.thumbnail.source) : '', url:'https://ja.wikipedia.org/wiki/' + encodeURIComponent(p.title.replace(/ /g, '_')), qid:(p.pageprops && p.pageprops.wikibase_item) || '', web:'', heritage:[],
+            img:'', thumb:p.thumbnail ? safeUrl(p.thumbnail.source) : '', file:p.pageimage || '', credit:null, url:'https://ja.wikipedia.org/wiki/' + encodeURIComponent(p.title.replace(/ /g, '_')), qid:(p.pageprops && p.pageprops.wikibase_item) || '', web:'', heritage:[],
             score:Math.log(1 + (p.length || 0)) - km * 0.15});
         });
         list.sort(function(x, y){ return y.score - x.score; });
         spotCache[key] = list;
         cand.spots.status = 'ok'; cand.spots.list = list; cand.spots.trace = 'busy'; refreshCand();
-        traceSources(list, key);
+        traceSources(list, key); creditPhotos(list, key);
       })
       .catch(function(){ clearTimeout(to); if (cand.spots.key !== key) return; cand.spots.status = 'error'; cand.spots.error = netMsg(); refreshCand(); });
   }, function(msg){ if (cand.spots.key !== key) return; cand.spots.status = 'error'; cand.spots.error = msg; refreshCand(); });
@@ -137,12 +137,35 @@ function pickWeb(cl){
   var v = wdValue((ja.length ? ja : ws.filter(function(c){ return c.rank === 'preferred'; }).concat(ws))[0]);
   return v ? String(v).replace(/^http:\/\//, 'https://') : '';
 }
+/* 写真は Wikimedia Commons などの自由なライセンスでも、作者とライセンスの表示が条件になっていることが多い。
+   写真ごとに作者・ライセンスを取り、表示できたものだけを出す（取れない写真や自由でない写真は出さない）。 */
+var WIKI_UA = 'tabi-shiori/1.0 (https://github.com/kami2news/tabi-shiori)';
+function stripHtml(s){ var d = document.createElement('div'); d.innerHTML = String(s || ''); return (d.textContent || '').replace(/\s+/g, ' ').trim(); }
+function creditPhotos(list, key){
+  var withFile = list.filter(function(s){ return s.file && s.thumb; }).slice(0, 100), byFile = {};
+  withFile.forEach(function(s){ (byFile[s.file.replace(/_/g, ' ')] = byFile[s.file.replace(/_/g, ' ')] || []).push(s); });
+  var files = Object.keys(byFile), chunks = [];
+  for (var i = 0; i < files.length; i += 50) chunks.push(files.slice(i, i + 50));
+  Promise.all(chunks.map(function(ch){
+    return fetch('https://ja.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&prop=imageinfo&iiprop=extmetadata|url&iiextmetadatafilter=Artist|LicenseShortName|LicenseUrl|NonFree|AttributionRequired|Attribution&titles=' + ch.map(function(f){ return encodeURIComponent('File:' + f); }).join('|'), {headers:{'Api-User-Agent':WIKI_UA}})
+      .then(function(r){ return r.json(); });
+  })).then(function(rs){
+    rs.forEach(function(r){ ((r.query && r.query.pages) || []).forEach(function(pg){
+      var ii = (pg.imageinfo || [])[0]; if (!ii) return;
+      var m = ii.extmetadata || {}, val = function(k){ return m[k] ? stripHtml(m[k].value) : ''; };
+      if (val('NonFree') === 'true' || !val('LicenseShortName')) return;
+      var cr = {artist:val('Attribution') || val('Artist') || '作者不明', license:val('LicenseShortName'), licenseUrl:safeUrl(val('LicenseUrl').replace(/^\/\//, 'https://')), page:safeUrl(ii.descriptionurl || '')};
+      (byFile[pg.title.replace(/^(File|ファイル):/, '')] || []).forEach(function(s){ s.credit = cr; s.img = s.thumb; });
+    }); });
+    if (cand.spots.key === key) refreshCand();
+  }).catch(function(){});
+}
 function traceSources(list, key){
   var ids = list.map(function(s){ return s.qid; }).filter(Boolean), byQ = {}, heri = {};
   list.forEach(function(s){ if (s.qid) byQ[s.qid] = s; });
   var chunks = []; for (var i = 0; i < ids.length && i < 250; i += 50) chunks.push(ids.slice(i, i + 50));
   var api = 'https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&origin=*&';
-  Promise.all(chunks.map(function(ch){ return fetch(api + 'props=claims&ids=' + ch.join('|')).then(function(r){ return r.json(); }); }))
+  Promise.all(chunks.map(function(ch){ return fetch(api + 'props=claims&ids=' + ch.join('|'), {headers:{'Api-User-Agent':WIKI_UA}}).then(function(r){ return r.json(); }); }))
     .then(function(rs){
       rs.forEach(function(r){ Object.keys(r.entities || {}).forEach(function(q){
         var s = byQ[q], cl = (r.entities[q] || {}).claims || {}; if (!s) return;
@@ -190,14 +213,15 @@ function spotSection(t){
       var type = SPOT_TYPES.filter(function(x){ return x.id === s.type; })[0].label;
       var info = [type, kmLabel(s.km), s.indoor ? '屋内' : '', s.desc].filter(Boolean).join(' · ');
       var src = '<span class="cand-src">出典：<a class="km1-link" href="' + esc(s.url) + '" target="_blank" rel="noopener">Wikipedia</a>' +
-        (s.web ? ' → <a class="km1-link" href="' + esc(s.web) + '" target="_blank" rel="noopener">公式サイト（' + esc(s.web.replace(/^https:\/\/(www\.)?/, '').split('/')[0]) + '）</a>' : st.trace === 'busy' ? ' → 公式サイトをたどっています' : ' → 公式サイトは見つかりませんでした') + '</span>';
-      return '<li class="km1-li cand-row">' + (s.img ? '<img class="cand-row__img" src="' + esc(s.img) + '" alt="" loading="lazy">' : '<span class="cand-row__img cand-row__img--none" aria-hidden="true">' + icon('location') + '</span>') +
+        (s.web ? ' → <a class="km1-link" href="' + esc(s.web) + '" target="_blank" rel="noopener">公式サイト（' + esc(s.web.replace(/^https:\/\/(www\.)?/, '').split('/')[0]) + '）</a>' : st.trace === 'busy' ? ' → 公式サイトをたどっています' : ' → 公式サイトは見つかりませんでした') + '</span>' +
+        (s.credit ? '<span class="cand-src">写真：<a class="km1-link" href="' + esc(s.credit.page) + '" target="_blank" rel="noopener">' + esc(s.credit.artist.slice(0, 40)) + '</a>（' + (s.credit.licenseUrl ? '<a class="km1-link" href="' + esc(s.credit.licenseUrl) + '" target="_blank" rel="noopener">' + esc(s.credit.license) + '</a>' : esc(s.credit.license)) + '）</span>' : '');
+      return '<li class="km1-li cand-row">' + (s.img && s.credit ? '<img class="cand-row__img" src="' + esc(s.img) + '" alt="" loading="lazy">' : '<span class="cand-row__img cand-row__img--none" aria-hidden="true">' + icon('location') + '</span>') +
         '<span class="cand-row__text"><span class="cand-row__name">' + esc(s.name) + (s.heritage || []).slice(0, 2).map(function(x){ return '<span class="km1-badge km1-badge--outline row-badge">' + esc(x) + '</span>'; }).join('') + '</span><span class="cand-row__info">' + esc(info) + '</span>' + src + '</span>' +
         '<span class="cand-row__acts">' + mapLink(mapSearchUrl(s.name + ' ' + cityOf(t.destination)), '「' + s.name + '」を地図で開く') +
         (s.have ? '<span class="km1-badge km1-badge--success row-badge">行きたい所に入れた</span>' : '<button type="button" class="km1-btn km1-btn--sm" data-act="cand-wish" data-name="' + esc(s.name) + '" id="cand-wish-' + i + '">' + icon('add') + '<span>行きたい所に入れる<span class="sr">（' + esc(s.name) + '）</span></span></button>') + '</span></li>';
     }).join('') + '</ul>' + (list.length > shown.length ? '<button type="button" class="km1-btn cand-more" data-act="spot-more">あと ' + Math.min(68, list.length - shown.length) + NB + '件を見る</button>' : '')
       : emptyRow('この条件に合う所はありませんでした。種類を増やすか、範囲を広げます。');
-    h += '<p class="sec-note">Wikipedia に記事がある場所を、記事の詳しさ・文化財の指定・近さから「よく知られた順」に並べています。Wikipedia は入口として使い、記事に結びついた Wikidata から公式サイトと文化財の指定までたどっています。営業日・料金は公式サイトで確かめます。日程に入れた予定は、確かめるまで「未確認」と出ます。説明と写真は <a class="km1-link" href="https://ja.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a>（CC BY-SA）、位置は <a class="km1-link" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> から。</p>';
+    h += '<p class="sec-note">Wikipedia に記事がある場所を、記事の詳しさ・文化財の指定・近さから「よく知られた順」に並べています。Wikipedia は入口として使い、記事に結びついた Wikidata から公式サイトと文化財の指定までたどっています。営業日・料金は公式サイトで確かめます。日程に入れた予定は、確かめるまで「未確認」と出ます。説明は <a class="km1-link" href="https://ja.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a>・Wikidata、写真は Wikimedia Commons など（写真ごとに作者とライセンスを表示。表示できない写真は出しません）、位置は <a class="km1-link" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> から。</p>';
   }
   return h + '</section>';
 }
@@ -292,7 +316,7 @@ function loadHotels(t, force){
 function kickCand(){
   var t = trip(); if (!t || ui.view !== 'trip' || store.readOnly) return;
   if (ui.tab === 'wish') loadSpots(t);
-  if (ui.tab === 'stay') { if (rakutenReady()) loadHotels(t); else loadOsmHotels(t); }
+  if (ui.tab === 'stay') { if (rakutenReady()) loadHotels(t); else loadOsmHotels(t, false, true); }
 }
 function hotelSection(t){
   var h = '<section class="sec cand" id="cand-hotels" aria-labelledby="cand-hotels-title">' + secHead('宿の候補', {id:'cand-hotels-title', sub:t.days > 1 && pd(t.start) ? md(pd(t.start)) + 'から ' + (t.days - 1) + NB + '泊・' + memberCount(t) + NB + '人' : ''});
@@ -352,10 +376,24 @@ function osmHotelKind(x){
   if (BUSINESS_RE.test(nm)) return 'business';
   return 'hotel';
 }
-function loadOsmHotels(t, force){
+/* Nominatim は「範囲の中の場所をまとめて取る使い方」を嫌うので、自動では送らず、押したときだけ集める。
+   同じ条件は 7 日間この端末に覚えておき、同じ問い合わせをくり返さない。 */
+var OSMH_LS = 'tabi-shiori-osm-hotels';
+function osmHotelCache(key, v){
+  try {
+    var c = JSON.parse(localStorage.getItem(OSMH_LS) || '{}'), now = Date.now();
+    Object.keys(c).forEach(function(k){ if (now - c[k].at > 7 * 864e5) delete c[k]; });
+    if (v) { c[key] = {at:now, list:v}; localStorage.setItem(OSMH_LS, JSON.stringify(c)); return v; }
+    return c[key] ? c[key].list : null;
+  } catch(e){ return null; }
+}
+function loadOsmHotels(t, force, auto){
   var dest = (t.destination || '').trim(); if (!dest) return;
   var key = dest + '|' + ohf.radius;
   if (!force && osmHotels.key === key && osmHotels.status !== 'idle') return;
+  var cached = !force && osmHotelCache(key);
+  if (cached) { osmHotels = {key:key, status:'ok', list:cached, error:'', cached:true}; refreshCand(); return; }
+  if (auto) { if (osmHotels.key !== key) { osmHotels = {key:key, status:'idle', list:[], error:''}; refreshCand(); } return; }
   osmHotels = {key:key, status:'busy', step:'位置を調べています', list:[], error:''};
   refreshCand();
   geoFor(dest, function(g){
@@ -366,7 +404,7 @@ function loadOsmHotels(t, force){
     var next = function(){
       if (osmHotels.key !== key) return;
       if (i >= qs.length) {
-        osmHotels.status = 'ok'; osmHotels.list = list; refreshCand(); return;
+        osmHotels.status = 'ok'; osmHotels.list = list; osmHotelCache(key, list); refreshCand(); return;
       }
       var q = qs[i++];
       osmHotels.step = q[1] + 'を探しています（' + i + '/' + qs.length + '）'; refreshCand();
@@ -400,7 +438,7 @@ function osmHotelBody(t){
   if (t.budgetLimit && t.days > 1) h += '<p class="sec-note">予算の上限は 1 人 ' + yen(t.budgetLimit) + '。宿に半分使うなら、1 人 1 泊 ' + yen(Math.round(t.budgetLimit / 2 / (t.days - 1) / 500) * 500) + 'くらいまでが目安です。</p>';
   if (st.status === 'busy') return h + candBusy(st.step, '位置を調べる → ホテルと旅館・ゲストハウス・ホステルの順に探す。地図データの決まりで 1 秒ずつ空けるので、5 秒ほどかかります。');
   if (st.status === 'error') return h + candError(st.error, 'osm-hotels-retry');
-  if (st.status !== 'ok') return h;
+  if (st.status !== 'ok') return h + '<p class="cand-go"><button type="button" class="km1-btn km1-btn--primary" data-act="osm-hotels-go" id="osm-hotels-go">' + icon('search') + 'まわりの宿を集める</button><span class="sec-note">地図データ（OpenStreetMap）から、ホテル・旅館・ゲストハウス・ホステルを集めます。5 秒ほどかかります。</span></p>';
   var list = st.list.filter(function(x){ return ohf.kinds.indexOf(x.kind) >= 0 && x.tier <= +ohf.tier && x.km <= +ohf.radius; });
   list.sort(ohf.sort === 'cheap' ? function(a, b){ return a.tier - b.tier || a.km - b.km; } : function(a, b){ return a.km - b.km; });
   var shown = list.slice(0, ui.hotelMore ? 80 : 15), d0 = pd(t.start), d1 = d0 ? addDays(d0, Math.max(1, t.days - 1)) : null;

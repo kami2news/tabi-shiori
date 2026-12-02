@@ -161,7 +161,7 @@ function panelBooking(t){
     return editRow({act:'book', id:x.r.id, domId:'book-' + x.r.id, lead:icon(x.stay || x.r.cat === 'stay' ? 'building' : 'ticket'), title:esc(x.name) + bookBadge(x.r),
       desc:esc(x.sub + ' · ' + BOOK_KIND_LABEL[bookKind(x.r, x.stay)] + ' · ' + st)}).replace('data-act="book"', 'data-act="book" data-stay="' + (x.stay ? 1 : 0) + '"');
   }).join('') + '</ul>' : emptyRow('新幹線・飛行機・バスの移動や宿を入れると、ここに並びます。押すと予約サイトを開いたり、予約番号を書いたりできます。');
-  h += '<p class="sec-note">予約サイトとは連携の契約をしていません。行き先・日にち・人数を入れた検索のページを開くだけなので、空き・料金・条件は開いた先で確かめてください。</p></section>';
+  h += '<p class="sec-note"><b>このサイトは旅行業者ではなく、予約の受付や代金の受け取りはしていません。</b>予約の契約は、あなたとリンク先の会社との間で結ばれます。各社とは契約や提携をしておらず、行き先・日にち・人数を入れた検索のページを開くだけなので、空き・料金・取消の条件は開いた先で確かめてください。<a class="km1-link" href="#about">このサイトについて</a></p></section>';
   h += hotelSection(t);
   if (t.days > 1 || !t.stays.length) h += '<section class="sec">' + secHead('予約サイトで探す', {sub:t.days > 1 ? md(pd(t.start) || today()) + 'から ' + (t.days - 1) + NB + '泊・' + memberCount(t) + NB + '人' : ''}) + bookLinksHtml(tripStayCtx(t), 'trip') + '</section>';
   return h;

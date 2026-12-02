@@ -2094,6 +2094,20 @@ mark{background:var(--warning-tint,#fff4ce);color:inherit;border-radius:2px;padd
 .cand-src{font:400 12px/18px var(--font-sans);color:var(--ink-tertiary)}
 .cand-src .km1-link{font-size:12px}
 .cand-row__name .row-badge{margin-left:var(--space-sm);vertical-align:1px}
+.cand-go{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-md);margin:var(--space-md) 0 0}
+.cand-go .sec-note{margin:0}
+.about p{font:400 15px/26px var(--font-sans);color:var(--ink);max-width:44em}
+.about__title{margin:0;font:700 28px/36px var(--font-sans)}
+.about__table-wrap{overflow-x:auto}
+.about__table{width:100%;border-collapse:collapse;margin:var(--space-md) 0;font:400 13px/20px var(--font-sans)}
+.about__table th,.about__table td{padding:var(--space-sm) var(--space-md);border-bottom:1px solid var(--stroke-subtle);text-align:left;vertical-align:top}
+.about__table thead th{font-weight:600;color:var(--ink-secondary);border-bottom:2px solid var(--ink)}
+.about__table tbody th{font-weight:600}
+.about__table:not(.about__table--2){table-layout:fixed;min-width:560px}
+.about__table thead th:nth-child(1){width:24%}.about__table thead th:nth-child(2){width:32%}.about__table thead th:nth-child(3){width:26%}.about__table thead th:nth-child(4){width:18%}
+.about__table--2 tbody th{width:12em}
+@media (max-width:599px){.about__table tbody th{white-space:normal}}
+.welcome__fine{margin:var(--space-md) 0 0;font:400 13px/20px var(--font-sans);color:var(--ink-secondary)}
 </style>
 </head>
 <body>
@@ -2326,6 +2340,7 @@ function route(){
       ui.lastTrip = ui.tripId;
     }
   } else if (p[0] === 'search') { ui.view = 'search'; ui.tripId = null; }
+  else if (p[0] === 'about') { ui.view = 'about'; ui.tripId = null; }
   else { ui.view = 'list'; ui.tripId = null; }
   render();
 }
@@ -2424,7 +2439,8 @@ function renderSide(){
   h += '<div class="tools"><button type="button" class="km1-btn km1-btn--sm" data-act="export">' + icon('download') + 'データを書き出す</button>' +
     '<button type="button" class="km1-btn km1-btn--sm" data-act="import">' + icon('upload') + 'データを読み込む</button></div>' +
     '<p class="hint-block">書き出したデータは、別の端末で「データを読み込む」に貼り付けると同じ旅を開けます。</p>' +
-    (store.offline ? '<p class="hint-block">' + icon('check') + 'この端末では、一度開いたあとは電波がなくても開けます。ホーム画面に追加すると、アプリのように使えます。</p>' : '');
+    (store.offline ? '<p class="hint-block">' + icon('check') + 'この端末では、一度開いたあとは電波がなくても開けます。ホーム画面に追加すると、アプリのように使えます。</p>' : '') +
+    '<p class="hint-block"><a class="km1-link" href="#about">このサイトについて</a>（旅行業者ではないこと、予約の相手、外部に送られる情報）</p>';
   return h;
 }
 
@@ -2432,6 +2448,7 @@ function renderMain(){
   var t = trip();
   if (ui.view === 'booklet' && t) return renderBooklet(t);
   if (ui.view === 'search') return renderSearch();
+  if (ui.view === 'about') return renderAbout();
   if (ui.view === 'shared') return renderShared();
   if (!t && !data.trips.length) return renderWelcome();
   if (!t) {
@@ -2481,7 +2498,8 @@ function renderWelcome(){
     '<h1 class="welcome__title" id="welcome-title">旅の計画から、<br>手に持てるしおりまで。</h1>' +
     '<p class="welcome__lead">予定を書いていくだけで、行程表・持ち物・予算・宿の連絡先をまとめた冊子になります。登録はいりません。無料で、広告もありません。データはこの端末の中だけに置きます。</p>' +
     '<div class="welcome__actions"><button type="button" class="km1-btn km1-btn--primary km1-btn--lg" data-act="new-trip" id="hero-new">' + icon('add') + '旅をつくる</button>' +
-    '<button type="button" class="km1-btn km1-btn--lg" data-act="sample" id="hero-sample">見本の旅（金沢 2泊3日）を開く</button></div></div>' + mini + '</section>' +
+    '<button type="button" class="km1-btn km1-btn--lg" data-act="sample" id="hero-sample">見本の旅（金沢 2泊3日）を開く</button></div>' +
+    '<p class="welcome__fine">旅行業者ではありません。予約は各社のサイトで直接行います。<a class="km1-link" href="#about">このサイトについて</a></p></div>' + mini + '</section>' +
     '<section class="sec" aria-labelledby="steps-title"><div class="sec-head"><h2 class="sec-title" id="steps-title">3 つの段階で仕上がります</h2></div><ol class="steps">' +
     steps.map(function(r, i){ return '<li class="step"><span class="step__no num">' + (i + 1) + '</span><span class="step__title">' + r[1] + '</span><span class="step__desc">' + r[2] + '</span></li>'; }).join('') + '</ol></section>' +
     '<section class="sec" aria-labelledby="more-title"><div class="sec-head"><h2 class="sec-title" id="more-title">ほかにできること</h2></div><ul class="km1-list km1-list--dividers more-list">' + more.map(function(r){
@@ -3998,7 +4016,7 @@ function panelBooking(t){
     return editRow({act:'book', id:x.r.id, domId:'book-' + x.r.id, lead:icon(x.stay || x.r.cat === 'stay' ? 'building' : 'ticket'), title:esc(x.name) + bookBadge(x.r),
       desc:esc(x.sub + ' · ' + BOOK_KIND_LABEL[bookKind(x.r, x.stay)] + ' · ' + st)}).replace('data-act="book"', 'data-act="book" data-stay="' + (x.stay ? 1 : 0) + '"');
   }).join('') + '</ul>' : emptyRow('新幹線・飛行機・バスの移動や宿を入れると、ここに並びます。押すと予約サイトを開いたり、予約番号を書いたりできます。');
-  h += '<p class="sec-note">予約サイトとは連携の契約をしていません。行き先・日にち・人数を入れた検索のページを開くだけなので、空き・料金・条件は開いた先で確かめてください。</p></section>';
+  h += '<p class="sec-note"><b>このサイトは旅行業者ではなく、予約の受付や代金の受け取りはしていません。</b>予約の契約は、あなたとリンク先の会社との間で結ばれます。各社とは契約や提携をしておらず、行き先・日にち・人数を入れた検索のページを開くだけなので、空き・料金・取消の条件は開いた先で確かめてください。<a class="km1-link" href="#about">このサイトについて</a></p></section>';
   h += hotelSection(t);
   if (t.days > 1 || !t.stays.length) h += '<section class="sec">' + secHead('予約サイトで探す', {sub:t.days > 1 ? md(pd(t.start) || today()) + 'から ' + (t.days - 1) + NB + '泊・' + memberCount(t) + NB + '人' : ''}) + bookLinksHtml(tripStayCtx(t), 'trip') + '</section>';
   return h;
@@ -4116,9 +4134,9 @@ function loadSpots(t, force){
     cand.spots.step = '観光地を集めています'; refreshCand();
     var url = 'https://ja.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&generator=geosearch' +
       '&ggscoord=' + g.lat.toFixed(5) + '|' + g.lng.toFixed(5) + '&ggsradius=' + Math.min(10000, cand.sf.radius) + '&ggslimit=300' +
-      '&prop=description|pageimages|coordinates|info|pageprops&ppprop=wikibase_item&piprop=thumbnail&pithumbsize=160&pilimit=300&colimit=300';
+      '&prop=description|pageimages|coordinates|info|pageprops&ppprop=wikibase_item&piprop=thumbnail|name&pithumbsize=160&pilimit=300&colimit=300';
     var ctl = new AbortController(), to = setTimeout(function(){ ctl.abort(); }, 20000);
-    fetch(url, {signal:ctl.signal})
+    fetch(url, {signal:ctl.signal, headers:{'Api-User-Agent':WIKI_UA}})
       .then(function(r){ if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
       .then(function(j){
         clearTimeout(to);
@@ -4129,13 +4147,13 @@ function loadSpots(t, force){
           var c = (p.coordinates || [])[0]; if (!c) return;
           var km = distKm(g.lat, g.lng, c.lat, c.lon);
           list.push({name:p.title.replace(/ \(.*\)$/, ''), desc:p.description || '', type:type, indoor:spotIndoor(type), km:km, len:p.length || 0,
-            img:p.thumbnail ? safeUrl(p.thumbnail.source) : '', url:'https://ja.wikipedia.org/wiki/' + encodeURIComponent(p.title.replace(/ /g, '_')), qid:(p.pageprops && p.pageprops.wikibase_item) || '', web:'', heritage:[],
+            img:'', thumb:p.thumbnail ? safeUrl(p.thumbnail.source) : '', file:p.pageimage || '', credit:null, url:'https://ja.wikipedia.org/wiki/' + encodeURIComponent(p.title.replace(/ /g, '_')), qid:(p.pageprops && p.pageprops.wikibase_item) || '', web:'', heritage:[],
             score:Math.log(1 + (p.length || 0)) - km * 0.15});
         });
         list.sort(function(x, y){ return y.score - x.score; });
         spotCache[key] = list;
         cand.spots.status = 'ok'; cand.spots.list = list; cand.spots.trace = 'busy'; refreshCand();
-        traceSources(list, key);
+        traceSources(list, key); creditPhotos(list, key);
       })
       .catch(function(){ clearTimeout(to); if (cand.spots.key !== key) return; cand.spots.status = 'error'; cand.spots.error = netMsg(); refreshCand(); });
   }, function(msg){ if (cand.spots.key !== key) return; cand.spots.status = 'error'; cand.spots.error = msg; refreshCand(); });
@@ -4150,12 +4168,35 @@ function pickWeb(cl){
   var v = wdValue((ja.length ? ja : ws.filter(function(c){ return c.rank === 'preferred'; }).concat(ws))[0]);
   return v ? String(v).replace(/^http:\/\//, 'https://') : '';
 }
+/* 写真は Wikimedia Commons などの自由なライセンスでも、作者とライセンスの表示が条件になっていることが多い。
+   写真ごとに作者・ライセンスを取り、表示できたものだけを出す（取れない写真や自由でない写真は出さない）。 */
+var WIKI_UA = 'tabi-shiori/1.0 (https://github.com/kami2news/tabi-shiori)';
+function stripHtml(s){ var d = document.createElement('div'); d.innerHTML = String(s || ''); return (d.textContent || '').replace(/\s+/g, ' ').trim(); }
+function creditPhotos(list, key){
+  var withFile = list.filter(function(s){ return s.file && s.thumb; }).slice(0, 100), byFile = {};
+  withFile.forEach(function(s){ (byFile[s.file.replace(/_/g, ' ')] = byFile[s.file.replace(/_/g, ' ')] || []).push(s); });
+  var files = Object.keys(byFile), chunks = [];
+  for (var i = 0; i < files.length; i += 50) chunks.push(files.slice(i, i + 50));
+  Promise.all(chunks.map(function(ch){
+    return fetch('https://ja.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&prop=imageinfo&iiprop=extmetadata|url&iiextmetadatafilter=Artist|LicenseShortName|LicenseUrl|NonFree|AttributionRequired|Attribution&titles=' + ch.map(function(f){ return encodeURIComponent('File:' + f); }).join('|'), {headers:{'Api-User-Agent':WIKI_UA}})
+      .then(function(r){ return r.json(); });
+  })).then(function(rs){
+    rs.forEach(function(r){ ((r.query && r.query.pages) || []).forEach(function(pg){
+      var ii = (pg.imageinfo || [])[0]; if (!ii) return;
+      var m = ii.extmetadata || {}, val = function(k){ return m[k] ? stripHtml(m[k].value) : ''; };
+      if (val('NonFree') === 'true' || !val('LicenseShortName')) return;
+      var cr = {artist:val('Attribution') || val('Artist') || '作者不明', license:val('LicenseShortName'), licenseUrl:safeUrl(val('LicenseUrl').replace(/^\/\//, 'https://')), page:safeUrl(ii.descriptionurl || '')};
+      (byFile[pg.title.replace(/^(File|ファイル):/, '')] || []).forEach(function(s){ s.credit = cr; s.img = s.thumb; });
+    }); });
+    if (cand.spots.key === key) refreshCand();
+  }).catch(function(){});
+}
 function traceSources(list, key){
   var ids = list.map(function(s){ return s.qid; }).filter(Boolean), byQ = {}, heri = {};
   list.forEach(function(s){ if (s.qid) byQ[s.qid] = s; });
   var chunks = []; for (var i = 0; i < ids.length && i < 250; i += 50) chunks.push(ids.slice(i, i + 50));
   var api = 'https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&origin=*&';
-  Promise.all(chunks.map(function(ch){ return fetch(api + 'props=claims&ids=' + ch.join('|')).then(function(r){ return r.json(); }); }))
+  Promise.all(chunks.map(function(ch){ return fetch(api + 'props=claims&ids=' + ch.join('|'), {headers:{'Api-User-Agent':WIKI_UA}}).then(function(r){ return r.json(); }); }))
     .then(function(rs){
       rs.forEach(function(r){ Object.keys(r.entities || {}).forEach(function(q){
         var s = byQ[q], cl = (r.entities[q] || {}).claims || {}; if (!s) return;
@@ -4203,14 +4244,15 @@ function spotSection(t){
       var type = SPOT_TYPES.filter(function(x){ return x.id === s.type; })[0].label;
       var info = [type, kmLabel(s.km), s.indoor ? '屋内' : '', s.desc].filter(Boolean).join(' · ');
       var src = '<span class="cand-src">出典：<a class="km1-link" href="' + esc(s.url) + '" target="_blank" rel="noopener">Wikipedia</a>' +
-        (s.web ? ' → <a class="km1-link" href="' + esc(s.web) + '" target="_blank" rel="noopener">公式サイト（' + esc(s.web.replace(/^https:\/\/(www\.)?/, '').split('/')[0]) + '）</a>' : st.trace === 'busy' ? ' → 公式サイトをたどっています' : ' → 公式サイトは見つかりませんでした') + '</span>';
-      return '<li class="km1-li cand-row">' + (s.img ? '<img class="cand-row__img" src="' + esc(s.img) + '" alt="" loading="lazy">' : '<span class="cand-row__img cand-row__img--none" aria-hidden="true">' + icon('location') + '</span>') +
+        (s.web ? ' → <a class="km1-link" href="' + esc(s.web) + '" target="_blank" rel="noopener">公式サイト（' + esc(s.web.replace(/^https:\/\/(www\.)?/, '').split('/')[0]) + '）</a>' : st.trace === 'busy' ? ' → 公式サイトをたどっています' : ' → 公式サイトは見つかりませんでした') + '</span>' +
+        (s.credit ? '<span class="cand-src">写真：<a class="km1-link" href="' + esc(s.credit.page) + '" target="_blank" rel="noopener">' + esc(s.credit.artist.slice(0, 40)) + '</a>（' + (s.credit.licenseUrl ? '<a class="km1-link" href="' + esc(s.credit.licenseUrl) + '" target="_blank" rel="noopener">' + esc(s.credit.license) + '</a>' : esc(s.credit.license)) + '）</span>' : '');
+      return '<li class="km1-li cand-row">' + (s.img && s.credit ? '<img class="cand-row__img" src="' + esc(s.img) + '" alt="" loading="lazy">' : '<span class="cand-row__img cand-row__img--none" aria-hidden="true">' + icon('location') + '</span>') +
         '<span class="cand-row__text"><span class="cand-row__name">' + esc(s.name) + (s.heritage || []).slice(0, 2).map(function(x){ return '<span class="km1-badge km1-badge--outline row-badge">' + esc(x) + '</span>'; }).join('') + '</span><span class="cand-row__info">' + esc(info) + '</span>' + src + '</span>' +
         '<span class="cand-row__acts">' + mapLink(mapSearchUrl(s.name + ' ' + cityOf(t.destination)), '「' + s.name + '」を地図で開く') +
         (s.have ? '<span class="km1-badge km1-badge--success row-badge">行きたい所に入れた</span>' : '<button type="button" class="km1-btn km1-btn--sm" data-act="cand-wish" data-name="' + esc(s.name) + '" id="cand-wish-' + i + '">' + icon('add') + '<span>行きたい所に入れる<span class="sr">（' + esc(s.name) + '）</span></span></button>') + '</span></li>';
     }).join('') + '</ul>' + (list.length > shown.length ? '<button type="button" class="km1-btn cand-more" data-act="spot-more">あと ' + Math.min(68, list.length - shown.length) + NB + '件を見る</button>' : '')
       : emptyRow('この条件に合う所はありませんでした。種類を増やすか、範囲を広げます。');
-    h += '<p class="sec-note">Wikipedia に記事がある場所を、記事の詳しさ・文化財の指定・近さから「よく知られた順」に並べています。Wikipedia は入口として使い、記事に結びついた Wikidata から公式サイトと文化財の指定までたどっています。営業日・料金は公式サイトで確かめます。日程に入れた予定は、確かめるまで「未確認」と出ます。説明と写真は <a class="km1-link" href="https://ja.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a>（CC BY-SA）、位置は <a class="km1-link" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> から。</p>';
+    h += '<p class="sec-note">Wikipedia に記事がある場所を、記事の詳しさ・文化財の指定・近さから「よく知られた順」に並べています。Wikipedia は入口として使い、記事に結びついた Wikidata から公式サイトと文化財の指定までたどっています。営業日・料金は公式サイトで確かめます。日程に入れた予定は、確かめるまで「未確認」と出ます。説明は <a class="km1-link" href="https://ja.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a>・Wikidata、写真は Wikimedia Commons など（写真ごとに作者とライセンスを表示。表示できない写真は出しません）、位置は <a class="km1-link" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> から。</p>';
   }
   return h + '</section>';
 }
@@ -4305,7 +4347,7 @@ function loadHotels(t, force){
 function kickCand(){
   var t = trip(); if (!t || ui.view !== 'trip' || store.readOnly) return;
   if (ui.tab === 'wish') loadSpots(t);
-  if (ui.tab === 'stay') { if (rakutenReady()) loadHotels(t); else loadOsmHotels(t); }
+  if (ui.tab === 'stay') { if (rakutenReady()) loadHotels(t); else loadOsmHotels(t, false, true); }
 }
 function hotelSection(t){
   var h = '<section class="sec cand" id="cand-hotels" aria-labelledby="cand-hotels-title">' + secHead('宿の候補', {id:'cand-hotels-title', sub:t.days > 1 && pd(t.start) ? md(pd(t.start)) + 'から ' + (t.days - 1) + NB + '泊・' + memberCount(t) + NB + '人' : ''});
@@ -4365,10 +4407,24 @@ function osmHotelKind(x){
   if (BUSINESS_RE.test(nm)) return 'business';
   return 'hotel';
 }
-function loadOsmHotels(t, force){
+/* Nominatim は「範囲の中の場所をまとめて取る使い方」を嫌うので、自動では送らず、押したときだけ集める。
+   同じ条件は 7 日間この端末に覚えておき、同じ問い合わせをくり返さない。 */
+var OSMH_LS = 'tabi-shiori-osm-hotels';
+function osmHotelCache(key, v){
+  try {
+    var c = JSON.parse(localStorage.getItem(OSMH_LS) || '{}'), now = Date.now();
+    Object.keys(c).forEach(function(k){ if (now - c[k].at > 7 * 864e5) delete c[k]; });
+    if (v) { c[key] = {at:now, list:v}; localStorage.setItem(OSMH_LS, JSON.stringify(c)); return v; }
+    return c[key] ? c[key].list : null;
+  } catch(e){ return null; }
+}
+function loadOsmHotels(t, force, auto){
   var dest = (t.destination || '').trim(); if (!dest) return;
   var key = dest + '|' + ohf.radius;
   if (!force && osmHotels.key === key && osmHotels.status !== 'idle') return;
+  var cached = !force && osmHotelCache(key);
+  if (cached) { osmHotels = {key:key, status:'ok', list:cached, error:'', cached:true}; refreshCand(); return; }
+  if (auto) { if (osmHotels.key !== key) { osmHotels = {key:key, status:'idle', list:[], error:''}; refreshCand(); } return; }
   osmHotels = {key:key, status:'busy', step:'位置を調べています', list:[], error:''};
   refreshCand();
   geoFor(dest, function(g){
@@ -4379,7 +4435,7 @@ function loadOsmHotels(t, force){
     var next = function(){
       if (osmHotels.key !== key) return;
       if (i >= qs.length) {
-        osmHotels.status = 'ok'; osmHotels.list = list; refreshCand(); return;
+        osmHotels.status = 'ok'; osmHotels.list = list; osmHotelCache(key, list); refreshCand(); return;
       }
       var q = qs[i++];
       osmHotels.step = q[1] + 'を探しています（' + i + '/' + qs.length + '）'; refreshCand();
@@ -4413,7 +4469,7 @@ function osmHotelBody(t){
   if (t.budgetLimit && t.days > 1) h += '<p class="sec-note">予算の上限は 1 人 ' + yen(t.budgetLimit) + '。宿に半分使うなら、1 人 1 泊 ' + yen(Math.round(t.budgetLimit / 2 / (t.days - 1) / 500) * 500) + 'くらいまでが目安です。</p>';
   if (st.status === 'busy') return h + candBusy(st.step, '位置を調べる → ホテルと旅館・ゲストハウス・ホステルの順に探す。地図データの決まりで 1 秒ずつ空けるので、5 秒ほどかかります。');
   if (st.status === 'error') return h + candError(st.error, 'osm-hotels-retry');
-  if (st.status !== 'ok') return h;
+  if (st.status !== 'ok') return h + '<p class="cand-go"><button type="button" class="km1-btn km1-btn--primary" data-act="osm-hotels-go" id="osm-hotels-go">' + icon('search') + 'まわりの宿を集める</button><span class="sec-note">地図データ（OpenStreetMap）から、ホテル・旅館・ゲストハウス・ホステルを集めます。5 秒ほどかかります。</span></p>';
   var list = st.list.filter(function(x){ return ohf.kinds.indexOf(x.kind) >= 0 && x.tier <= +ohf.tier && x.km <= +ohf.radius; });
   list.sort(ohf.sort === 'cheap' ? function(a, b){ return a.tier - b.tier || a.km - b.km; } : function(a, b){ return a.km - b.km; });
   var shown = list.slice(0, ui.hotelMore ? 80 : 15), d0 = pd(t.start), d1 = d0 ? addDays(d0, Math.max(1, t.days - 1)) : null;
@@ -4431,6 +4487,48 @@ function osmHotelBody(t){
   }).join('') + '</ul>' + (list.length > shown.length ? '<button type="button" class="km1-btn cand-more" data-act="hotel-more">あと ' + Math.min(65, list.length - shown.length) + NB + '軒を見る</button>' : '')
     : emptyRow('この条件に合う宿は見つかりませんでした。種類を増やすか、価格帯や範囲を広げます。');
   return h + '<p class="sec-note">宿の名前と位置は <a class="km1-link" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> から集めています。料金と空室はこの画面では分からないので、価格帯は宿の種類と星の数からの目安です。「料金と空室」を押すと、旅の日程と人数を入れた Booking.com でその宿を開きます。載っていない宿もあるので、下の予約サイトでも探せます。</p>';
+}
+
+/* ---------- このサイトについて：取引の相手、データの出どころ、外部への送信 ----------
+   観光庁「オンライン旅行取引の表示等に関するガイドライン」は、メタサーチや場貸しサイトにも、
+   自らが契約の当事者にならないことを旅行者が容易に認識できるよう表示することを求めている。
+   電気通信事業法の外部送信規律に合わせて、ブラウザがどこへ何を送るかも一覧にする。 */
+var EXT_SENDS = [
+  {to:'Google Fonts（Google LLC）', what:'このページを開いた端末の IP アドレス、ブラウザの種類、開いたページの URL', why:'日本語の書体を表示するため', when:'ページを開いたとき'},
+  {to:'OpenStreetMap Foundation（Nominatim）', what:'行き先の文字、IP アドレス、開いたページの URL（リファラ）', why:'行き先の位置を調べるため。宿の候補を集めるときは、まわりの範囲と宿の種類も送る', when:'行き先を決めたとき、候補を集めるとき'},
+  {to:'Wikimedia Foundation（Wikipedia・Wikidata・Wikimedia Commons）', what:'行き先の緯度・経度、IP アドレス、開いたページの URL', why:'まわりの観光地と、その公式サイト・文化財の指定・写真の作者を調べるため', when:'行き先を決めたとき、「行きたい所」タブを開いたとき'},
+  {to:'楽天グループ（楽天ウェブサービス）', what:'行き先の緯度・経度、旅の日程と人数、絞り込みの条件、IP アドレス、開いたページの URL', why:'空いている宿と料金を調べるため', when:'楽天のキーが入っていて、「予約・宿」タブを開いたとき（いまは使っていない）'},
+  {to:'Anthropic（Claude）', what:'旅の中身（行き先・日程・予定・条件）', why:'「Claude に聞く」で提案を受けるため', when:'claude.ai の中で開き、「Claude に聞く」を押したとき'}
+];
+var DATA_SOURCES = [
+  ['観光地の候補', 'Wikipedia（記事の短い説明と記事へのリンク。Wikidata 由来の説明は CC0）', 'https://ja.wikipedia.org/'],
+  ['公式サイト・文化財の指定', 'Wikidata（CC0）', 'https://www.wikidata.org/'],
+  ['観光地の写真', 'Wikimedia Commons。写真ごとに作者とライセンスを表示し、表示できない写真は出さない', 'https://commons.wikimedia.org/'],
+  ['位置・宿の一覧', 'OpenStreetMap（© OpenStreetMap contributors、ODbL）', 'https://www.openstreetmap.org/copyright'],
+  ['宿の空室と料金（キーがあるときだけ）', '楽天ウェブサービス', 'https://webservice.rakuten.co.jp/']
+];
+function renderAbout(){
+  var row = function(a, b){ return '<tr><th scope="row">' + a + '</th><td>' + b + '</td></tr>'; };
+  return '<div class="main__inner about"><h1 class="about__title">このサイトについて</h1>' +
+    '<section class="sec" aria-labelledby="ab-deal"><div class="sec-head"><h2 class="sec-title" id="ab-deal">予約と契約の相手</h2></div>' +
+    '<p>「旅のしおり」は、旅行の計画を立て、しおりを作るための道具です。<b>旅行業者ではなく、宿・乗り物・お店・体験の予約や販売、代金の受け取りはしていません。</b></p>' +
+    '<p>予約サイトのボタンは、行き先・日にち・人数を入れた各社の検索ページを開くだけです。<b>予約の契約は、あなたとリンク先の会社（宿・交通事業者・予約サイト）との間で結ばれます。</b>料金・空き・取消の条件・個人情報の扱いは、リンク先の会社の決まりに従います。このサイトはリンク先の会社と契約や提携をしておらず、紹介の報酬も受け取っていません。</p>' +
+    '<p>候補として出す場所や宿は、公開データから機械的に集めたもので、このサイトがすすめたり、質を保証したりするものではありません。価格帯は宿の種類からの目安で、実際の料金ではありません。</p></section>' +
+    '<section class="sec" aria-labelledby="ab-data"><div class="sec-head"><h2 class="sec-title" id="ab-data">旅のデータの置き場所</h2></div>' +
+    '<p>入れた旅のデータは、あなたの端末のブラウザの中だけに置きます。このサイトのサーバーには送りません（そもそもサーバーを持っていません）。共有リンクは、旅のデータをリンクの「#」より後ろに縮めて入れたもので、リンクを開いても「#」より後ろはどこにも送られません。claude.ai の中で開いたときは、「保存」を押すと、claude.ai 上のこのページ自体に旅のデータが書き込まれます。</p></section>' +
+    '<section class="sec" aria-labelledby="ab-send"><div class="sec-head"><h2 class="sec-title" id="ab-send">外部に送られる情報</h2></div>' +
+    '<p>候補や書体を表示するため、ブラウザが次の会社・団体に情報を送ります。どれも、このサイトの運営者は受け取りません。</p>' +
+    '<div class="about__table-wrap"><table class="about__table"><thead><tr><th scope="col">送り先</th><th scope="col">送る情報</th><th scope="col">目的</th><th scope="col">いつ</th></tr></thead><tbody>' +
+    EXT_SENDS.map(function(x){ return '<tr><th scope="row">' + esc(x.to) + '</th><td>' + esc(x.what) + '</td><td>' + esc(x.why) + '</td><td>' + esc(x.when) + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+    '<p class="sec-note">予約サイトや地図のボタンを押したときは、そのサイトを開くので、開いた先の決まりで情報が扱われます。</p></section>' +
+    '<section class="sec" aria-labelledby="ab-src"><div class="sec-head"><h2 class="sec-title" id="ab-src">データの出どころとライセンス</h2></div>' +
+    '<table class="about__table about__table--2"><tbody>' + DATA_SOURCES.map(function(x){ return row(esc(x[0]), esc(x[1]) + ' <a class="km1-link" href="' + esc(x[2]) + '" target="_blank" rel="noopener">' + esc(x[2].replace(/^https:\/\//, '').replace(/\/$/, '')) + '</a>'); }).join('') + '</tbody></table>' +
+    '<p class="sec-note">Wikipedia は候補を探す入口として使い、営業日・料金などは公式サイトで確かめる前提にしています。候補から日程に入れた予定は、確かめて印を付けるまで「未確認」と出ます。</p></section>' +
+    '<section class="sec" aria-labelledby="ab-op"><div class="sec-head"><h2 class="sec-title" id="ab-op">運営と問い合わせ</h2></div>' +
+    '<table class="about__table about__table--2"><tbody>' + row('運営', '個人（無料・広告なし。営利の事業としては運営していません）') +
+    row('問い合わせ', '<a class="km1-link" href="https://github.com/kami2news/tabi-shiori/issues" target="_blank" rel="noopener">GitHub の Issues</a>（返事は数日かかることがあります）') +
+    row('ソースコード', '<a class="km1-link" href="https://github.com/kami2news/tabi-shiori" target="_blank" rel="noopener">github.com/kami2news/tabi-shiori</a>（MIT ライセンス）') + '</tbody></table></section>' +
+    '<p><a class="km1-btn" href="#">' + icon('chevron-left') + '旅の一覧に戻る</a></p></div>';
 }
 
 /* ---------- ダイアログ ---------- */
@@ -5104,6 +5202,7 @@ document.addEventListener('click', function(e){
     case 'spots-retry': loadSpots(t, true); break;
     case 'hotels-retry': loadHotels(t, true); break;
     case 'osm-hotels-retry': loadOsmHotels(t, true); break;
+    case 'osm-hotels-go': loadOsmHotels(t); break;
     case 'hotel-more': ui.hotelMore = true; refreshCand(); break;
     case 'osm-stay':
       var oh = osmHotels.list[parseInt(el.dataset.i, 10)]; if (!oh) break;
@@ -5216,7 +5315,7 @@ document.addEventListener('change', function(e){
     var r1 = ohf.radius;
     ohf = {kinds:$$('input[name=kind]:checked', f).map(function(x){ return x.value; }), tier:f.elements.tier.value, radius:f.elements.radius.value, sort:f.elements.sort.value};
     ui.hotelMore = false;
-    if (r1 !== ohf.radius) loadOsmHotels(t, true); else refreshCand();
+    if (r1 !== ohf.radius && osmHotels.status !== 'idle') loadOsmHotels(t); else refreshCand();
     return;
   }
   if (f.dataset.form === 'spot-filter') {

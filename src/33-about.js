@@ -1,0 +1,41 @@
+/* ---------- このサイトについて：取引の相手、データの出どころ、外部への送信 ----------
+   観光庁「オンライン旅行取引の表示等に関するガイドライン」は、メタサーチや場貸しサイトにも、
+   自らが契約の当事者にならないことを旅行者が容易に認識できるよう表示することを求めている。
+   電気通信事業法の外部送信規律に合わせて、ブラウザがどこへ何を送るかも一覧にする。 */
+var EXT_SENDS = [
+  {to:'Google Fonts（Google LLC）', what:'このページを開いた端末の IP アドレス、ブラウザの種類、開いたページの URL', why:'日本語の書体を表示するため', when:'ページを開いたとき'},
+  {to:'OpenStreetMap Foundation（Nominatim）', what:'行き先の文字、IP アドレス、開いたページの URL（リファラ）', why:'行き先の位置を調べるため。宿の候補を集めるときは、まわりの範囲と宿の種類も送る', when:'行き先を決めたとき、候補を集めるとき'},
+  {to:'Wikimedia Foundation（Wikipedia・Wikidata・Wikimedia Commons）', what:'行き先の緯度・経度、IP アドレス、開いたページの URL', why:'まわりの観光地と、その公式サイト・文化財の指定・写真の作者を調べるため', when:'行き先を決めたとき、「行きたい所」タブを開いたとき'},
+  {to:'楽天グループ（楽天ウェブサービス）', what:'行き先の緯度・経度、旅の日程と人数、絞り込みの条件、IP アドレス、開いたページの URL', why:'空いている宿と料金を調べるため', when:'楽天のキーが入っていて、「予約・宿」タブを開いたとき（いまは使っていない）'},
+  {to:'Anthropic（Claude）', what:'旅の中身（行き先・日程・予定・条件）', why:'「Claude に聞く」で提案を受けるため', when:'claude.ai の中で開き、「Claude に聞く」を押したとき'}
+];
+var DATA_SOURCES = [
+  ['観光地の候補', 'Wikipedia（記事の短い説明と記事へのリンク。Wikidata 由来の説明は CC0）', 'https://ja.wikipedia.org/'],
+  ['公式サイト・文化財の指定', 'Wikidata（CC0）', 'https://www.wikidata.org/'],
+  ['観光地の写真', 'Wikimedia Commons。写真ごとに作者とライセンスを表示し、表示できない写真は出さない', 'https://commons.wikimedia.org/'],
+  ['位置・宿の一覧', 'OpenStreetMap（© OpenStreetMap contributors、ODbL）', 'https://www.openstreetmap.org/copyright'],
+  ['宿の空室と料金（キーがあるときだけ）', '楽天ウェブサービス', 'https://webservice.rakuten.co.jp/']
+];
+function renderAbout(){
+  var row = function(a, b){ return '<tr><th scope="row">' + a + '</th><td>' + b + '</td></tr>'; };
+  return '<div class="main__inner about"><h1 class="about__title">このサイトについて</h1>' +
+    '<section class="sec" aria-labelledby="ab-deal"><div class="sec-head"><h2 class="sec-title" id="ab-deal">予約と契約の相手</h2></div>' +
+    '<p>「旅のしおり」は、旅行の計画を立て、しおりを作るための道具です。<b>旅行業者ではなく、宿・乗り物・お店・体験の予約や販売、代金の受け取りはしていません。</b></p>' +
+    '<p>予約サイトのボタンは、行き先・日にち・人数を入れた各社の検索ページを開くだけです。<b>予約の契約は、あなたとリンク先の会社（宿・交通事業者・予約サイト）との間で結ばれます。</b>料金・空き・取消の条件・個人情報の扱いは、リンク先の会社の決まりに従います。このサイトはリンク先の会社と契約や提携をしておらず、紹介の報酬も受け取っていません。</p>' +
+    '<p>候補として出す場所や宿は、公開データから機械的に集めたもので、このサイトがすすめたり、質を保証したりするものではありません。価格帯は宿の種類からの目安で、実際の料金ではありません。</p></section>' +
+    '<section class="sec" aria-labelledby="ab-data"><div class="sec-head"><h2 class="sec-title" id="ab-data">旅のデータの置き場所</h2></div>' +
+    '<p>入れた旅のデータは、あなたの端末のブラウザの中だけに置きます。このサイトのサーバーには送りません（そもそもサーバーを持っていません）。共有リンクは、旅のデータをリンクの「#」より後ろに縮めて入れたもので、リンクを開いても「#」より後ろはどこにも送られません。claude.ai の中で開いたときは、「保存」を押すと、claude.ai 上のこのページ自体に旅のデータが書き込まれます。</p></section>' +
+    '<section class="sec" aria-labelledby="ab-send"><div class="sec-head"><h2 class="sec-title" id="ab-send">外部に送られる情報</h2></div>' +
+    '<p>候補や書体を表示するため、ブラウザが次の会社・団体に情報を送ります。どれも、このサイトの運営者は受け取りません。</p>' +
+    '<div class="about__table-wrap"><table class="about__table"><thead><tr><th scope="col">送り先</th><th scope="col">送る情報</th><th scope="col">目的</th><th scope="col">いつ</th></tr></thead><tbody>' +
+    EXT_SENDS.map(function(x){ return '<tr><th scope="row">' + esc(x.to) + '</th><td>' + esc(x.what) + '</td><td>' + esc(x.why) + '</td><td>' + esc(x.when) + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+    '<p class="sec-note">予約サイトや地図のボタンを押したときは、そのサイトを開くので、開いた先の決まりで情報が扱われます。</p></section>' +
+    '<section class="sec" aria-labelledby="ab-src"><div class="sec-head"><h2 class="sec-title" id="ab-src">データの出どころとライセンス</h2></div>' +
+    '<table class="about__table about__table--2"><tbody>' + DATA_SOURCES.map(function(x){ return row(esc(x[0]), esc(x[1]) + ' <a class="km1-link" href="' + esc(x[2]) + '" target="_blank" rel="noopener">' + esc(x[2].replace(/^https:\/\//, '').replace(/\/$/, '')) + '</a>'); }).join('') + '</tbody></table>' +
+    '<p class="sec-note">Wikipedia は候補を探す入口として使い、営業日・料金などは公式サイトで確かめる前提にしています。候補から日程に入れた予定は、確かめて印を付けるまで「未確認」と出ます。</p></section>' +
+    '<section class="sec" aria-labelledby="ab-op"><div class="sec-head"><h2 class="sec-title" id="ab-op">運営と問い合わせ</h2></div>' +
+    '<table class="about__table about__table--2"><tbody>' + row('運営', '個人（無料・広告なし。営利の事業としては運営していません）') +
+    row('問い合わせ', '<a class="km1-link" href="https://github.com/kami2news/tabi-shiori/issues" target="_blank" rel="noopener">GitHub の Issues</a>（返事は数日かかることがあります）') +
+    row('ソースコード', '<a class="km1-link" href="https://github.com/kami2news/tabi-shiori" target="_blank" rel="noopener">github.com/kami2news/tabi-shiori</a>（MIT ライセンス）') + '</tbody></table></section>' +
+    '<p><a class="km1-btn" href="#">' + icon('chevron-left') + '旅の一覧に戻る</a></p></div>';
+}

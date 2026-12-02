@@ -728,3 +728,17 @@ mark{background:var(--warning-tint,#fff4ce);color:inherit;border-radius:2px;padd
 .cand-src{font:400 12px/18px var(--font-sans);color:var(--ink-tertiary)}
 .cand-src .km1-link{font-size:12px}
 .cand-row__name .row-badge{margin-left:var(--space-sm);vertical-align:1px}
+.cand-go{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-md);margin:var(--space-md) 0 0}
+.cand-go .sec-note{margin:0}
+.about p{font:400 15px/26px var(--font-sans);color:var(--ink);max-width:44em}
+.about__title{margin:0;font:700 28px/36px var(--font-sans)}
+.about__table-wrap{overflow-x:auto}
+.about__table{width:100%;border-collapse:collapse;margin:var(--space-md) 0;font:400 13px/20px var(--font-sans)}
+.about__table th,.about__table td{padding:var(--space-sm) var(--space-md);border-bottom:1px solid var(--stroke-subtle);text-align:left;vertical-align:top}
+.about__table thead th{font-weight:600;color:var(--ink-secondary);border-bottom:2px solid var(--ink)}
+.about__table tbody th{font-weight:600}
+.about__table:not(.about__table--2){table-layout:fixed;min-width:560px}
+.about__table thead th:nth-child(1){width:24%}.about__table thead th:nth-child(2){width:32%}.about__table thead th:nth-child(3){width:26%}.about__table thead th:nth-child(4){width:18%}
+.about__table--2 tbody th{width:12em}
+@media (max-width:599px){.about__table tbody th{white-space:normal}}
+.welcome__fine{margin:var(--space-md) 0 0;font:400 13px/20px var(--font-sans);color:var(--ink-secondary)}
