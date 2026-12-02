@@ -52,7 +52,7 @@ document.addEventListener('click', function(e){
     case 'open-ref': openRef(el.dataset.trip, el.dataset.kind, el.dataset.id); break;
     case 'cand-wish':
       var sp = cand.spots.list.filter(function(x){ return x.name === el.dataset.name; })[0]; if (!sp) break;
-      t.wishes.push({id:uid(), name:sp.name, place:kmLabel(sp.km) + '（' + t.destination + 'の中心から）', note:[sp.fee === 'free' ? '無料' : sp.fee === 'paid' ? '有料' : '', sp.hours ? '営業 ' + sp.hours : ''].filter(Boolean).join('・'), url:sp.url || '', rainy:sp.indoor, source:'osm'});
+      t.wishes.push({id:uid(), name:sp.name, place:kmLabel(sp.km) + '（' + t.destination + 'の中心から）', note:sp.desc, url:sp.url || '', rainy:sp.indoor, source:'wikipedia'});
       commit(); focusAfter = '#add-wish'; render(); toast('「' + sp.name + '」を行きたい所に入れました。', {kind:'success'}); break;
     case 'spot-more': ui.spotMore = true; refreshCand(); break;
     case 'spots-retry': loadSpots(t, true); break;
@@ -162,7 +162,7 @@ document.addEventListener('change', function(e){
   var t = trip(); if (!t) return;
   if (f.dataset.form === 'spot-filter') {
     var r0 = cand.sf.radius;
-    cand.sf = {types:$$('input[name=type]:checked', f).map(function(x){ return x.value; }), free:f.elements.free.checked, rainy:f.elements.rainy.checked, radius:+f.elements.radius.value};
+    cand.sf = {types:$$('input[name=type]:checked', f).map(function(x){ return x.value; }), rainy:f.elements.rainy.checked, radius:+f.elements.radius.value, sort:f.elements.sort.value};
     ui.spotMore = false;
     if (r0 !== cand.sf.radius) loadSpots(t, true); else refreshCand();
   } else {
