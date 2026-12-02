@@ -43,6 +43,13 @@ document.addEventListener('click', function(e){
     case 'mv': moveItem(t, find(t.items, el.dataset.id), parseInt(el.dataset.dir, 10)); break;
     case 'cover-photo': var fi = document.getElementById('cover-file'); if (fi) fi.click(); break;
     case 'cover-photo-del': var snapP = t.coverPhoto; delete t.coverPhoto; commit(); focusAfter = '[data-act="cover-photo"]'; render(); toast('表紙の写真を外しました。', {action:'元に戻す', onAction:function(){ t.coverPhoto = snapP; commit(); render(); }}); break;
+    case 'open-ref': openRef(el.dataset.trip, el.dataset.kind, el.dataset.id); break;
+    case 'rec-check': recCheck(t, scheduleChecks(t)[parseInt(el.dataset.i, 10)]); break;
+    case 'rec-pack': var ps = packSuggestions(t)[parseInt(el.dataset.i, 10)]; if (ps) { t.packing.push({id:uid(), group:ps.group, name:ps.name, done:false}); commit(); focusAfter = '#rec-pack-' + el.dataset.i; render(); if (!$(focusAfter)) focusFirst('[data-act=rec-pack]', '[data-act=rec-pack-all]'); toast('「' + ps.name + '」を持ち物に足しました。', {kind:'success'}); } break;
+    case 'rec-pack-all': var all2 = packSuggestions(t); all2.forEach(function(x){ t.packing.push({id:uid(), group:x.group, name:x.name, done:false}); }); commit(); render(); toast('持ち物を ' + all2.length + NB + '個足しました。いらないものは「持ち物・お土産」で削除します。', {kind:'success'}); break;
+    case 'ask-stop': if (ask.ctl) ask.ctl.abort(); break;
+    case 'ask-add-pack': var ap = ask.results && ask.results.items[parseInt(el.dataset.i, 10)]; if (ap) { t.packing.push({id:uid(), group:PACK_GROUPS.indexOf(ap.group) >= 0 ? ap.group : 'その他', name:String(ap.name).slice(0, 60), done:false}); commit(); focusAfter = '#ask-go'; render(); toast('「' + ap.name + '」を持ち物に足しました。', {kind:'success'}); } break;
+    case 'ask-add-wish': var aw = ask.results && ask.results.items[parseInt(el.dataset.i, 10)]; if (aw) { t.wishes.push({id:uid(), name:String(aw.name).slice(0, 80), place:String(aw.area || '').slice(0, 80), note:String(aw.why || '').slice(0, 120), rainy:aw.rainy === true}); commit(); focusAfter = '#ask-go'; render(); toast('「' + aw.name + '」を行きたい所に足しました。日程に入れるときは「行きたい所」から開きます。', {kind:'success'}); } break;
     case 'sched-view': ui.schedView = el.dataset.view; focusAfter = '[data-view="' + el.dataset.view + '"]'; render(); break;
     case 'open-day': ui.schedView = 'day'; focusAfter = '#add-day-' + el.dataset.day; render(); var sec = document.getElementById('day-' + el.dataset.day); if (sec) sec.scrollIntoView({block:'start'}); break;
     case 'add-pay': payDialog(t); break;
@@ -122,7 +129,11 @@ document.addEventListener('change', function(e){
   if (el.dataset.act === 'bk-opt') { t.booklet[el.dataset.key] = el.checked; commit(); layoutBooklet(); return; }
   if (el.dataset.bind) bindChange(el, true);
 });
-document.addEventListener('input', function(e){ if (e.target.dataset && e.target.dataset.bind && e.target.type !== 'radio' && e.target.type !== 'date') bindChange(e.target, false); });
+document.addEventListener('input', function(e){
+  if (e.target.id === 'search-q') { ui.q = e.target.value; var sq = document.getElementById('side-q'); if (sq) sq.value = ui.q; var rs = document.getElementById('search-results'); if (rs) rs.innerHTML = searchResultsHtml(ui.q); return; }
+  if (e.target.id === 'ask-cond') { ask.cond = e.target.value; return; }
+  if (e.target.name === 'askKind') { ask.kind = e.target.value; return; }
+if (e.target.dataset && e.target.dataset.bind && e.target.type !== 'radio' && e.target.type !== 'date') bindChange(e.target, false); });
 function setFieldError(el, msg){
   var hint = $('#' + el.id + '-hint');
   if (msg) { el.setAttribute('aria-invalid', 'true'); if (hint) { if (hint.dataset.orig == null) hint.dataset.orig = hint.textContent; hint.textContent = msg; hint.classList.add('km1-hint--error'); } }
@@ -164,6 +175,9 @@ function refreshHead(){
 
 document.addEventListener('submit', function(e){
   var f = e.target;
+  if (f.dataset.form === 'side-search') { e.preventDefault(); ui.q = f.elements.q.value; focusAfter = '#search-q'; go('#search'); return; }
+  if (f.dataset.form === 'search') { e.preventDefault(); var r0 = document.getElementById('search-results'); if (r0) r0.innerHTML = searchResultsHtml(ui.q || ''); return; }
+  if (f.dataset.form === 'ask') { e.preventDefault(); var ck = f.querySelector('input[name=askKind]:checked'); if (ck) ask.kind = ck.value; ask.cond = f.elements.cond.value.trim(); runAsk(trip()); return; }
   if (f.dataset.form !== 'pack-add') return;
   e.preventDefault();
   var t = trip(), name = f.elements.name.value.trim();
@@ -202,6 +216,9 @@ if (ssGet(SS_KEY)) { ssDel(SS_KEY); toast('保存しました。共有したリ�
     Promise.resolve().then(function(){ return window.claude.use('artifact'); }).then(function(api){
       store.api = api || null; store.checked = true; renderBar();
     }, function(){ store.checked = true; renderBar(); });
+    Promise.resolve().then(function(){ return window.claude.use('sample'); }).then(function(api){
+      store.sample = api || null; if (api && ui.view === 'trip' && ui.tab === 'recommend') render();
+    }, function(){});
     Promise.resolve().then(function(){ return window.claude.use('downloads'); }).then(function(api){
       store.downloads = api || null; if (api && ui.view === 'booklet') render();
     }, function(){});
@@ -251,3 +268,25 @@ document.addEventListener('change', function(e){
   img.onerror = function(){ URL.revokeObjectURL(url); toast('この画像は読み込めませんでした。JPEG か PNG を選んでください。', {kind:'danger'}); };
   img.src = url;
 });
+
+function focusFirst(){ for (var i = 0; i < arguments.length; i++) { var el = $(arguments[i]); if (el) { el.focus(); return; } } }
+/* 日程の見直しの「足す」「決める」 */
+function recCheck(t, c){
+  if (!c) return;
+  if (c.act === 'goto-info') { focusAfter = '#meet-time'; go('#trip-' + t.id + '-info'); return; }
+  if (c.act === 'goto-stay') { go('#trip-' + t.id + '-stay'); stayDialog(t); return; }
+  if (c.act === 'edit-item') { itemDialog(t, find(t.items, c.id)); return; }
+  if (c.act === 'add-item-at') { itemDialog(t, null, c.day, {start:c.start || '', cat:c.cat || 'sight', title:c.title || ''}); return; }
+  if (c.act === 'fill-gap') {
+    var open = t.wishes.filter(function(w){ return !w.day; });
+    if (!open.length) { itemDialog(t, null, c.day, {start:c.start}); toast('行きたい所がまだないので、空いた時間に予定を足します。', {kind:'info'}); return; }
+    openDialog({title:c.day + '日目 ' + tm(c.start) + ' からの空き時間', submitLabel:'日程に入れる',
+      body:field('g-wish', '入れる行きたい所', '<select class="km1-select" id="g-wish" name="wish">' + open.map(function(w){ return '<option value="' + esc(w.id) + '">' + esc(w.name + (w.rainy ? '（雨の日も行ける）' : '')) + '</option>'; }).join('') + '</select>', '次の画面で時刻を直せます。'),
+      onSubmit:function(f){
+        var w = find(t.wishes, val(f, 'wish')); if (!w) return false;
+        dlgState.focusSel = null;
+        setTimeout(function(){ itemDialog(t, null, c.day, {title:w.name, place:w.place, memo:w.note, url:w.url, cat:'sight', start:c.start}, function(rec){ w.day = rec.day; }); }, 0);
+        return true;
+      }});
+  }
+}

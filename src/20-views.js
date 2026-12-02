@@ -36,7 +36,8 @@ function renderBar(){
   else status = icon('check') + '<span>' + (store.readOnly ? '閲覧のみ。変更はこのブラウザにだけ残ります' : '変更はこのブラウザに自動で残ります') + '</span>';
   bar.classList.toggle('bar--has-btn', !!btn);
   bar.innerHTML = '<a class="bar__brand" href="#">' + icon('book') + '旅のしおり</a>' +
-    '<span class="bar__status" role="status">' + status + '</span>' + btn;
+    '<span class="bar__status" role="status">' + status + '</span>' + btn +
+    '<a class="bar__btn bar__btn--icon" href="#search" aria-label="すべての旅から探す"' + (ui.view === 'search' ? ' aria-current="page"' : '') + '>' + icon('search') + '</a>';
 }
 
 function renderBanner(){
@@ -65,6 +66,7 @@ function renderSide(){
   var list = sortedTrips();
   var h = '<div class="sec-head"><h1 class="sec-title">旅の一覧</h1><span class="sec-count">' + list.length + '</span>' +
     '<span class="sec-head__end"><button type="button" class="km1-btn' + (ui.view === 'list' ? ' km1-btn--primary' : '') + '" data-act="new-trip" id="new-trip">' + icon('add') + '旅を追加</button></span></div>';
+  if (list.length) h += '<form class="search-box search-box--side" role="search" data-form="side-search"><label class="sr" for="side-q">すべての旅から探す</label>' + icon('search') + '<input type="search" class="km1-input" id="side-q" name="q" value="' + esc(ui.q || '') + '" placeholder="予定・場所・持ち物を探す" autocomplete="off" enterkeyhint="search"></form>';
   var ongoing = list.filter(function(x){ return todayDay(x); })[0];
   if (ongoing) {
     var od = todayDay(ongoing);
@@ -96,6 +98,7 @@ function renderSide(){
 function renderMain(){
   var t = trip();
   if (ui.view === 'booklet' && t) return renderBooklet(t);
+  if (ui.view === 'search') return renderSearch();
   if (!t && !data.trips.length) {
     var rows = [['calendar','日ごとの予定','時刻・種類・場所・費用を入れると、日ごとに時刻の順で並びます。'],['task-list','持ち物','チェックを付けながら準備を進められます。'],['wallet','予算','予定の費用から、合計と 1 人あたりを出します。'],['map','行きたい所','時間があれば寄りたい所や雨の日の候補を残し、あとから日程に入れられます。'],['print','しおり','表紙・もくじ・日程・宿・持ち物・きまり・旅の記録までを冊子にして、A5・A4、または A4 に 2 面の中綴じ冊子で印刷できます。']];
     return '<div class="main__inner"><div class="sec-head"><h2 class="sec-title">このサイトでできること</h2></div><ul class="km1-list km1-list--dividers">' + rows.map(function(r){
@@ -121,6 +124,7 @@ function renderMain(){
     '<div role="tabpanel" id="panel" aria-labelledby="tab-' + ui.tab + '">';
   if (ui.tab === 'schedule') h += panelSchedule(t);
   else if (ui.tab === 'wish') h += panelWish(t);
+  else if (ui.tab === 'recommend') h += panelRecommend(t);
   else if (ui.tab === 'packing') h += panelPacking(t);
   else if (ui.tab === 'stay') h += panelStay(t);
   else if (ui.tab === 'budget') h += panelBudget(t);

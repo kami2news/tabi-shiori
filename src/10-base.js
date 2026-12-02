@@ -93,7 +93,7 @@ var PACK_PRESET = {
   'その他':['折りたたみ傘','エコバッグ','ビニール袋']
 };
 var TABS = [
-  {id:'schedule', label:'日程'}, {id:'wish', label:'行きたい所'}, {id:'packing', label:'持ち物・お土産'},
+  {id:'schedule', label:'日程'}, {id:'wish', label:'行きたい所'}, {id:'recommend', label:'おすすめ'}, {id:'packing', label:'持ち物・お土産'},
   {id:'budget', label:'予算'}, {id:'stay', label:'宿・連絡先'}, {id:'notes', label:'きまり・メモ'}, {id:'info', label:'基本情報'}
 ];
 var RULE_PRESET = ['集合時刻の 5 分前に集まる', '遅れるときは、わかった時点ですぐに連絡する', '貴重品は自分で持ち歩く', '乗り物や宿では、ほかの人の迷惑にならないようにする', '立て替えたお金は、その日のうちに記録する'];
@@ -136,7 +136,7 @@ var dirty = false, staleDraft = null, lsOk = true;
 })();
 data.trips.forEach(normalizeTrip);
 
-var store = {api:null, downloads:null, checked:false, readOnly:false, saving:false};
+var store = {api:null, downloads:null, sample:null, sampleDenied:false, checked:false, readOnly:false, saving:false};
 
 function okId(id){ return typeof id === 'string' && /^[a-z0-9]{4,32}$/i.test(id); }
 function normalizeTrip(t){
@@ -220,7 +220,8 @@ function route(){
       if (prevTrip !== ui.tripId && ui.tab === 'schedule' && todayDay(trip())) { ui.scrollToday = true; ui.schedView = 'day'; }
       ui.lastTrip = ui.tripId;
     }
-  } else { ui.view = 'list'; ui.tripId = null; }
+  } else if (p[0] === 'search') { ui.view = 'search'; ui.tripId = null; }
+  else { ui.view = 'list'; ui.tripId = null; }
   render();
 }
 function go(h){ if (location.hash === h) route(); else location.hash = h; }
