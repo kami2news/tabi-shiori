@@ -795,3 +795,27 @@ section.drop-day{outline:2px dashed var(--brand);outline-offset:4px;border-radiu
 .locate .sec-note{margin:0}
 .locate svg{width:16px;height:16px}
 .tl-hop{margin:2px 0 0;font:400 8.5pt/1.4 var(--font-sans);color:var(--ink-secondary)}
+/* 旅の記録・アルバム */
+.rec-text{margin:var(--space-sm) 0 0}
+.rec-wx{display:flex;align-items:center;gap:6px;margin:0 0 4px;font:600 14px/20px var(--font-sans);color:var(--ink)}
+.rec-wx svg{width:20px;height:20px}
+.rec-body{margin:0;white-space:pre-wrap;font:400 15px/1.7 var(--font-sans);color:var(--ink)}
+.rec-photos{list-style:none;margin:var(--space-md) 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:var(--space-sm)}
+.rec-ph{margin:0}
+.rec-ph__btn{display:block;width:100%;padding:0;border:1px solid var(--stroke);border-radius:var(--radius-md,6px);overflow:hidden;background:var(--surface-2,#f3f4f6);cursor:pointer;aspect-ratio:4/3}
+.rec-ph__btn:focus-visible{outline:2px solid var(--focus,#10218B);outline-offset:2px}
+.rec-ph__btn img{display:block;width:100%;height:100%;object-fit:cover}
+.rec-ph__cap{margin:4px 0 0;font:400 12px/16px var(--font-sans);color:var(--ink-secondary)}
+[data-photo-box].is-missing{background:repeating-linear-gradient(45deg,var(--stroke) 0 2px,transparent 2px 8px)}
+.rec-dlg-ph{margin:0 0 var(--space-md);border-radius:var(--radius-md,6px);overflow:hidden;max-height:40vh;display:flex;justify-content:center;background:var(--surface-2,#f3f4f6)}
+.rec-dlg-ph img{max-width:100%;max-height:40vh;object-fit:contain}
+.rec-review{margin:var(--space-sm) 0 0}
+.rec-review dt{font:600 13px/20px var(--font-sans);color:var(--ink-secondary);margin:var(--space-sm) 0 0}
+.rec-review dd{margin:2px 0 0;white-space:pre-wrap;font:400 15px/1.7 var(--font-sans)}
+.bk-diary__text{margin:2mm 0 0;font-size:9pt;line-height:1.6;max-height:40%;overflow:hidden}
+.bk-photos{flex:1;min-height:0;display:grid;gap:2mm;margin-top:2mm;grid-template-columns:1fr 1fr;grid-auto-rows:1fr}
+.bk-photos--1{grid-template-columns:1fr}
+.bk-photos--3 figure:first-child{grid-row:span 2}
+.bk-photos figure{margin:0;min-height:0;display:flex;flex-direction:column}
+.bk-photos img{flex:1;min-height:0;width:100%;object-fit:cover;border-radius:1mm;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.bk-photos figcaption{font-size:7.5pt;line-height:1.3;color:var(--ink-secondary);margin-top:.8mm}

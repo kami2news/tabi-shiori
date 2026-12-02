@@ -29,16 +29,19 @@ function shareCopy(t, o){
   if (!o.bookno) { c.items.concat(c.stays).forEach(function(x){ x.bookNo = ''; }); }
   if (!o.phones) { c.contacts.forEach(function(x){ x.phone = ''; }); c.stays.forEach(function(x){ x.phone = ''; }); }
   c.packing.forEach(function(x){ x.done = false; });
+  if (!o.record) c.record = {days:{}, review:'', next:''};
+  Object.keys((c.record || {}).days || {}).forEach(function(k){ c.record.days[k].photos = []; });
   return {app:'tabi-shiori', share:1, v:SCHEMA, at:new Date().toISOString(), trip:c};
 }
 function shareBase(){ return !inFrame && /^https:/.test(location.protocol) && /github\.io$/.test(location.hostname) ? location.origin + location.pathname : SHARE_BASE; }
 function shareDialog(t){
-  var opt = {money:true, phones:false, bookno:false, photo:false};
+  var opt = {money:true, phones:false, bookno:false, photo:false, record:false};
   var body = '<p style="margin:0">リンクを開いた人は、ログインもアプリもなしで、この旅をそのまま見て、自分の一覧に入れられます。旅のデータはリンクの中に入るので、どこのサーバーにも残りません。</p>' +
     '<fieldset class="cat-pick"><legend>リンクに入れるもの</legend><div class="share-opts">' +
       '<label class="km1-check"><input type="checkbox" class="km1-check__box" name="money" checked><span>費用・予算・立て替え</span></label>' +
       '<label class="km1-check"><input type="checkbox" class="km1-check__box" name="phones"><span>連絡先と宿の電話番号</span></label>' +
       '<label class="km1-check"><input type="checkbox" class="km1-check__box" name="bookno"><span>予約番号（番号だけで予約を変えられるサイトもあるので、ふつうは入れません）</span></label>' +
+      (recHas(t) ? '<label class="km1-check"><input type="checkbox" class="km1-check__box" name="record"><span>旅の記録の文（日記とふりかえり。写真は入りません）</span></label>' : '') +
       (t.coverPhoto ? '<label class="km1-check"><input type="checkbox" class="km1-check__box" name="photo"><span>表紙の写真（リンクがとても長くなります）</span></label>' : '') +
     '</div></fieldset>' +
     '<div class="km1-field"><label class="km1-label" for="share-url">共有リンク</label><textarea class="km1-input km1-textarea share-url" id="share-url" rows="3" readonly aria-describedby="share-url-hint">作っています…</textarea>' +
@@ -52,6 +55,7 @@ function shareDialog(t){
       var make = function(){
         opt.money = d.querySelector('[name=money]').checked; opt.phones = d.querySelector('[name=phones]').checked; opt.bookno = d.querySelector('[name=bookno]').checked;
         var ph = d.querySelector('[name=photo]'); opt.photo = !!(ph && ph.checked);
+        var rc = d.querySelector('[name=record]'); opt.record = !!(rc && rc.checked);
         packShare(shareCopy(t, opt)).then(function(s){
           url = shareBase() + '#share=' + s;
           $('#share-url', d).value = url;

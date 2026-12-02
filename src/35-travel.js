@@ -69,6 +69,55 @@ function osmHours(h){
     .replace(/(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})/g, '$1〜$2').replace(/([月火水木金土日])-([月火水木金土日])/g, '$1〜$2')
     .replace(/\boff\b|\bclosed\b/gi, '休み').replace(/24\/7/, '24 時間').replace(/\s*;\s*/g, '、').replace(/\s*,\s*/g, '・');
 }
+/* OpenStreetMap の営業時間を読む。よく使われる書き方（曜日・時刻・off・24/7）だけを読み、ほかの書き方は「分からない」(null) にする */
+var OH_D = ['Su','Mo','Tu','We','Th','Fr','Sa'];
+function ohParse(h){
+  h = String(h || '').trim(); if (!h) return null;
+  if (/^24\/7$/.test(h)) return [0,1,2,3,4,5,6].map(function(){ return [[0, 1440]]; });
+  var week = [null, null, null, null, null, null, null], any = false, bad = false;
+  h.split(/\s*;\s*/).forEach(function(r){
+    if (!r || bad) return;
+    var m = /^((?:(?:Mo|Tu|We|Th|Fr|Sa|Su|PH)(?:-(?:Mo|Tu|We|Th|Fr|Sa|Su))?\s*,?\s*)+)?\s*(.*)$/.exec(r); if (!m) { bad = true; return; }
+    var dayPart = (m[1] || '').trim(), timePart = m[2].trim(), days = [];
+    if (dayPart) {
+      dayPart.split(/\s*,\s*/).forEach(function(x){
+        if (!x || x === 'PH') return;
+        var a = x.split('-'), i0 = OH_D.indexOf(a[0]), i1 = a[1] ? OH_D.indexOf(a[1]) : i0;
+        for (var k = 0, i = i0; k < 7; k++, i = (i + 1) % 7) { days.push(i); if (i === i1) break; }
+      });
+      if (!days.length) return;
+    } else days = [0,1,2,3,4,5,6];
+    var ranges;
+    if (/^(off|closed)$/i.test(timePart)) ranges = [];
+    else if (/^24\/7$/.test(timePart)) ranges = [[0, 1440]];
+    else {
+      ranges = [];
+      timePart.split(/\s*,\s*/).forEach(function(x){
+        var t = /^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})\+?$/.exec(x); if (!t) { bad = true; return; }
+        var a = +t[1] * 60 + +t[2], b = +t[3] * 60 + +t[4]; if (b <= a) b += 1440;
+        ranges.push([a, b]);
+      });
+    }
+    days.forEach(function(d){ week[d] = ranges; }); any = true;
+  });
+  if (bad || !any) return null;
+  return week.map(function(x){ return x || []; });
+}
+function ohOpenAt(week, dow, min){ return week[dow].some(function(r){ return min >= r[0] && min < r[1]; }); }
+/* 旅の日の昼（12 時）と夜（18 時半）に開いている日数 */
+function ohTrip(t, hours){
+  var w = ohParse(hours); if (!w) return null;
+  var days = [], s = pd(t.start);
+  if (s) for (var i = 0; i < t.days; i++) days.push(addDays(s, i).getDay()); else days = [0,1,2,3,4,5,6];
+  var c = function(min){ return days.filter(function(d){ return ohOpenAt(w, d, min); }).length; };
+  return {n:days.length, lunch:c(720), dinner:c(1110), dated:!!s};
+}
+function ohLabel(o){
+  if (!o) return '';
+  var one = function(k, name){ return o[k] === o.n ? name + ' 営業' : o[k] === 0 ? name + ' 休み' : name + ' ' + o[k] + '/' + o.n + NB + '日'; };
+  return (o.dated ? '旅の日：' : '') + one('lunch', '昼') + '・' + one('dinner', '夜');
+}
+
 /* ---------- お店の候補（OpenStreetMap） ----------
    宿の一覧と同じく、押したときだけ Nominatim で集め、7 日間端末に覚える。料金は分からないので載せない。 */
 var FOOD_KINDS = [
@@ -80,7 +129,7 @@ var FOOD_KINDS = [
   {id:'other', label:'洋食・そのほか', re:/./}
 ];
 var foods = {key:'', status:'idle', list:[], error:''};
-var ff = {kinds:['washoku','sushi','noodle','izakaya','cafe','other'], radius:'1', base:''};
+var ff = {kinds:['washoku','sushi','noodle','izakaya','cafe','other'], radius:'1', base:'', lunch:false, dinner:false};
 function foodKind(x){
   var s = [(x.extratags || {}).cuisine || '', x.name || '', x.type === 'cafe' ? 'cafe' : '', x.type === 'bar' || x.type === 'pub' ? 'bar' : ''].join(' ');
   for (var i = 0; i < FOOD_KINDS.length - 1; i++) if (FOOD_KINDS[i].re.test(s)) return FOOD_KINDS[i].id;
@@ -141,25 +190,31 @@ function foodSection(t){
   h += '<form class="cand-filter" data-form="food-filter" aria-label="お店の絞り込み"><fieldset class="cand-filter__group"><legend>種類</legend><div class="chip-row">' +
     FOOD_KINDS.map(function(k){ return '<label class="chip"><input type="checkbox" name="kind" value="' + k.id + '"' + (ff.kinds.indexOf(k.id) >= 0 ? ' checked' : '') + '><span>' + k.label + '</span></label>'; }).join('') + '</div></fieldset>' +
     '<div class="cand-filter__row"><label class="cand-filter__sel"><span>どこの近く</span><select class="km1-select km1-select--sm" name="base">' + bases.map(function(b){ return '<option value="' + esc(b.id) + '"' + (ff.base === b.id ? ' selected' : '') + '>' + esc(b.label) + '</option>'; }).join('') + '</select></label>' +
-    '<label class="cand-filter__sel"><span>範囲</span><select class="km1-select km1-select--sm" name="radius">' + [['0.5','500 m'],['1','1 km'],['2','2 km']].map(function(o){ return '<option value="' + o[0] + '"' + (ff.radius === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label></div></form>';
+    '<label class="cand-filter__sel"><span>範囲</span><select class="km1-select km1-select--sm" name="radius">' + [['0.5','500 m'],['1','1 km'],['2','2 km']].map(function(o){ return '<option value="' + o[0] + '"' + (ff.radius === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
+    '<label class="chip"><input type="checkbox" name="lunch"' + (ff.lunch ? ' checked' : '') + '><span>' + (pd(t.start) ? '旅の日の' : '') + '昼に開いている</span></label>' +
+    '<label class="chip"><input type="checkbox" name="dinner"' + (ff.dinner ? ' checked' : '') + '><span>' + (pd(t.start) ? '旅の日の' : '') + '夜に開いている</span></label></div></form>';
   if (st.status === 'busy') return h + candBusy(st.step, '位置を調べる → お店 → カフェの順に探す。地図データの決まりで 1 秒ずつ空けるので、3 秒ほどかかります。') + '</section>';
   if (st.status === 'error') return h + candError(st.error, 'foods-retry') + '</section>';
   if (st.status !== 'ok') return h + '<p class="cand-go"><button type="button" class="km1-btn km1-btn--primary" data-act="foods-go" id="foods-go">' + icon('search') + 'お店を集める</button><span class="sec-note">地図データ（OpenStreetMap）から、選んだ場所の近くのお店とカフェを集めます。宿や予定の位置が分かっていれば、その近くでも探せます。</span></p></section>';
-  var list = st.list.filter(function(x){ return ff.kinds.indexOf(x.kind) >= 0; }), shown = list.slice(0, ui.foodMore ? 80 : 15);
+  var list = st.list.filter(function(x){
+    if (ff.kinds.indexOf(x.kind) < 0) return false;
+    if (!ff.lunch && !ff.dinner) return true;
+    var o = ohTrip(t, x.hours); return !!o && (!ff.lunch || o.lunch > 0) && (!ff.dinner || o.dinner > 0);
+  }), shown = list.slice(0, ui.foodMore ? 80 : 15);
   var d0 = pd(t.start), have = {}; t.wishes.forEach(function(w){ have[w.name] = 1; });
   h += '<p class="cand-count" role="status">' + list.length + NB + '軒' + (list.length !== st.list.length ? '（全 ' + st.list.length + NB + '軒から絞り込み）' : '') + '</p>';
   h += list.length ? '<ul class="km1-list km1-list--dividers cand-list">' + shown.map(function(x, i){
     var kind = FOOD_KINDS.filter(function(k){ return k.id === x.kind; })[0].label;
     var tb = 'https://tabelog.com/rst/rstsearch/?sa=' + encodeURIComponent(cityOf(t.destination)) + '&sk=' + encodeURIComponent(x.name) + (d0 ? '&svd=' + iso(d0).replace(/-/g, '') + '&svps=' + memberCount(t) : '');
     return '<li class="km1-li cand-row"><span class="cand-row__img cand-row__img--none" aria-hidden="true">' + icon('store') + '</span>' +
-      '<span class="cand-row__text"><span class="cand-row__name">' + esc(x.name) + '</span><span class="cand-row__info">' + esc([kind, kmLabel(x.km), x.hours ? '営業 ' + osmHours(x.hours).slice(0, 40) + '（地図データの登録。公式で確かめる）' : ''].filter(Boolean).join(' · ')) + '</span></span>' +
+      '<span class="cand-row__text"><span class="cand-row__name">' + esc(x.name) + '</span><span class="cand-row__info">' + esc([kind, kmLabel(x.km), ohLabel(ohTrip(t, x.hours)), x.hours ? '営業 ' + osmHours(x.hours).slice(0, 40) + '（地図データの登録。公式で確かめる）' : ''].filter(Boolean).join(' · ')) + '</span></span>' +
       '<span class="cand-row__acts">' + mapLink(mapSearchUrl(x.name + ' ' + cityOf(t.destination)), '「' + x.name + '」を地図で開く') +
       (x.web ? '<a class="km1-btn km1-btn--sm km1-btn--subtle" href="' + esc(x.web) + '" target="_blank" rel="noopener">' + icon('globe') + '<span>公式<span class="sr">サイト（' + esc(x.name) + '）</span></span></a>' : '') +
       '<a class="km1-btn km1-btn--sm" href="' + esc(tb) + '" target="_blank" rel="noopener">' + icon('open-external') + '<span>食べログ<span class="sr">で「' + esc(x.name) + '」を探す</span></span></a>' +
       (have[x.name] ? '<span class="km1-badge km1-badge--success row-badge">行きたい所に入れた</span>' : '<button type="button" class="km1-btn km1-btn--sm" data-act="food-wish" data-i="' + st.list.indexOf(x) + '" id="food-wish-' + i + '">' + icon('add') + '<span>行きたい所<span class="sr">に「' + esc(x.name) + '」を入れる</span></span></button>') + '</span></li>';
   }).join('') + '</ul>' + (list.length > shown.length ? '<button type="button" class="km1-btn cand-more" data-act="food-more">あと ' + Math.min(65, list.length - shown.length) + NB + '軒を見る</button>' : '')
-    : emptyRow('この条件に合うお店は見つかりませんでした。種類を増やすか、範囲を広げます。');
-  return h + '<p class="sec-note">お店の名前と位置は <a class="km1-link" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> から集めています。登録のないお店も多く、料金や評判はこの画面では分かりません。「食べログ」を押すと、そのお店を日にちと人数を入れて探します。このサイトは食べログと提携していません。</p></section>';
+    : emptyRow('この条件に合うお店は見つかりませんでした。種類を増やすか、範囲を広げます。' + (ff.lunch || ff.dinner ? '営業時間が地図データにないお店は、昼・夜の絞り込みでは出ません。' : ''));
+  return h + '<p class="sec-note">お店の名前と位置は <a class="km1-link" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> から集めています。登録のないお店も多く、料金や評判はこの画面では分かりません。昼（12 時）・夜（18 時半）に開いているかは地図データの営業時間から出した目安で、祝日や臨時休業は分かりません。「食べログ」を押すと、そのお店を日にちと人数を入れて探します。このサイトは食べログと提携していません。</p></section>';
 }
 
 /* 確かめた営業時間・料金を 1 行に */

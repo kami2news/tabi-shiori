@@ -5,7 +5,7 @@
 var EXT_SENDS = [
   {to:'Google Fonts（Google LLC）', what:'このページを開いた端末の IP アドレス、ブラウザの種類、開いたページの URL', why:'日本語の書体を表示するため', when:'ページを開いたとき'},
   {to:'OpenStreetMap Foundation（Nominatim）', what:'行き先の文字、予定の場所の名前、IP アドレス、開いたページの URL（リファラ）', why:'行き先と予定の場所の位置を調べるため。宿・お店の候補を集めるときは、まわりの範囲と種類も送る', when:'行き先を決めたとき、「場所の位置を調べる」「宿を集める」「お店を集める」を押したとき'},
-  {to:'Wikimedia Foundation（Wikipedia・Wikidata・Wikimedia Commons）', what:'行き先の緯度・経度、IP アドレス、開いたページの URL', why:'まわりの観光地と、その公式サイト・文化財の指定・写真の作者を調べるため', when:'行き先を決めたとき、「行きたい所」タブを開いたとき'},
+  {to:'Wikimedia Foundation（Wikipedia・Wikidata・Wikimedia Commons）', what:'行き先の緯度・経度、行き先の都道府県と市町村の名前、IP アドレス、開いたページの URL', why:'まわりの観光地と、その公式サイト・文化財の指定・写真の作者、その都道府県の祭り・行事を調べるため', when:'行き先を決めたとき、「行きたい所」「おすすめ」タブを開いたとき'},
   {to:'気象庁', what:'IP アドレス、開いたページの URL（送るのは地域の番号だけで、行き先の文字や日程は送らない）', why:'旅の日が 7 日以内のとき、週間天気予報を表示するため', when:'「日程」「おすすめ」タブを開いたとき'},
   {to:'Open-Meteo', what:'行き先の緯度・経度、IP アドレス、開いたページの URL', why:'その時期の過去 10 年の気温と雨の実績を出すため', when:'「日程」「おすすめ」タブを開いたとき（30 日間は端末に覚えた結果を使う）'},
   {to:'楽天グループ（楽天ウェブサービス）', what:'行き先の緯度・経度、旅の日程と人数、絞り込みの条件、IP アドレス、開いたページの URL', why:'空いている宿と料金を調べるため', when:'楽天のキーが入っていて、「予約・宿」タブを開いたとき（いまは使っていない）'},
@@ -13,6 +13,7 @@ var EXT_SENDS = [
 ];
 var DATA_SOURCES = [
   ['観光地の候補', 'Wikipedia（記事の短い説明と記事へのリンク。Wikidata 由来の説明は CC0）', 'https://ja.wikipedia.org/'],
+  ['祭り・行事の例年の時期', 'Wikipedia の「〇〇県の祭り」の分類にある記事の冒頭から、このサイトが読み取った目安（記事の文は載せない）', 'https://ja.wikipedia.org/'],
   ['公式サイト・文化財の指定', 'Wikidata（CC0）', 'https://www.wikidata.org/'],
   ['観光地の写真', 'Wikimedia Commons。写真ごとに作者とライセンスを表示し、表示できない写真は出さない', 'https://commons.wikimedia.org/'],
   ['位置・宿とお店の一覧', 'OpenStreetMap（© OpenStreetMap contributors、ODbL）', 'https://www.openstreetmap.org/copyright'],
@@ -28,7 +29,7 @@ function renderAbout(){
     '<p>予約サイトのボタンは、行き先・日にち・人数を入れた各社の検索ページを開くだけです。<b>予約の契約は、あなたとリンク先の会社（宿・交通事業者・予約サイト）との間で結ばれます。</b>料金・空き・取消の条件・個人情報の扱いは、リンク先の会社の決まりに従います。このサイトはリンク先の会社と契約や提携をしておらず、紹介の報酬も受け取っていません。</p>' +
     '<p>候補として出す場所や宿は、公開データから機械的に集めたもので、このサイトがすすめたり、質を保証したりするものではありません。価格帯は宿の種類からの目安で、実際の料金ではありません。</p></section>' +
     '<section class="sec" aria-labelledby="ab-data"><div class="sec-head"><h2 class="sec-title" id="ab-data">旅のデータの置き場所</h2></div>' +
-    '<p>入れた旅のデータは、あなたの端末のブラウザの中だけに置きます。このサイトのサーバーには送りません（そもそもサーバーを持っていません）。共有リンクは、旅のデータをリンクの「#」より後ろに縮めて入れたもので、リンクを開いても「#」より後ろはどこにも送られません。claude.ai の中で開いたときは、「保存」を押すと、claude.ai 上のこのページ自体に旅のデータが書き込まれます。</p></section>' +
+    '<p>入れた旅のデータは、あなたの端末のブラウザの中だけに置きます。このサイトのサーバーには送りません（そもそもサーバーを持っていません）。共有リンクは、旅のデータをリンクの「#」より後ろに縮めて入れたもので、リンクを開いても「#」より後ろはどこにも送られません。claude.ai の中で開いたときは、「保存」を押すと、claude.ai 上のこのページ自体に旅のデータが書き込まれます。</p><p>「記録・アルバム」に入れた写真は、この端末のブラウザの中（IndexedDB）だけに置きます。読み込むときに小さく作り直すので、撮影場所などの写真の情報は残りません。書き出したファイル・共有リンク・claude.ai への保存には写真は入りません。</p></section>' +
     '<section class="sec" aria-labelledby="ab-send"><div class="sec-head"><h2 class="sec-title" id="ab-send">外部に送られる情報</h2></div>' +
     '<p>候補や書体を表示するため、ブラウザが次の会社・団体に情報を送ります。どれも、このサイトの運営者は受け取りません。</p>' +
     '<div class="about__table-wrap"><table class="about__table"><thead><tr><th scope="col">送り先</th><th scope="col">送る情報</th><th scope="col">目的</th><th scope="col">いつ</th></tr></thead><tbody>' +

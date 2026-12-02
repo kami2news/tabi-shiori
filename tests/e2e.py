@@ -25,7 +25,7 @@ def H(name, typ, lat, lon):
     return {"osm_type": "node", "osm_id": abs(hash(name)) % 10**8, "name": name, "type": typ, "lat": str(lat), "lon": str(lon), "display_name": name + ", 金沢市, 石川県", "extratags": {}}
 def F(name, typ, lat, lon, cuisine=''):
     x = H(name, typ, lat, lon); x['extratags'] = {'cuisine': cuisine, 'opening_hours': 'Mo-Su 11:00-21:00'} if cuisine else {}; return x
-FOODS = {'restaurant': [F('金沢おでん 赤玉', 'restaurant', 36.5625, 136.6580, 'japanese'), F('すし処 近江町', 'restaurant', 36.5640, 136.6560, 'sushi'), F('遠い食堂', 'restaurant', 36.70, 136.80, 'japanese')],
+FOODS = {'restaurant': [F('金沢おでん 赤玉', 'restaurant', 36.5625, 136.6580, 'japanese'), dict(F('すし処 近江町', 'restaurant', 36.5640, 136.6560, 'sushi'), extratags={'cuisine': 'sushi', 'opening_hours': 'Mo-Su 17:00-22:00'}), F('遠い食堂', 'restaurant', 36.70, 136.80, 'japanese')],
          'cafe': [F('喫茶 ひがし', 'cafe', 36.5615, 136.6570, 'coffee_shop')]}
 HOTELS = {'hotel': [H('東横INN金沢駅東口', 'hotel', 36.570, 136.656), H('旅館 あさだ', 'hotel', 36.565, 136.658)], 'guest house': [H('ゲストハウス白', 'guest_house', 36.566, 136.660)], 'hostel': []}
 
@@ -44,8 +44,18 @@ def jma_fc():
     return [{"reportDatetime": base.isoformat() + "T11:00:00+09:00", "timeSeries": [{"timeDefines": days[:3], "areas": [{"area": {"name": "加賀"}, "weatherCodes": ["100", "200", "300"]}]}, {"timeDefines": days[:3], "areas": []}, {"timeDefines": [], "areas": []}]},
             {"reportDatetime": base.isoformat() + "T11:00:00+09:00", "timeSeries": [{"timeDefines": days, "areas": [{"area": {"name": "石川県"}, "weatherCodes": ["100", "101", "200", "300", "400", "100", "100"], "pops": ["", "20", "30", "70", "60", "10", "0"], "reliabilities": ["", "", "A", "B", "C", "A", "A"]}]},
              {"timeDefines": days, "areas": [{"area": {"name": "金沢"}, "tempsMin": ["", "1", "2", "3", "4", "5", "6"], "tempsMax": ["", "11", "12", "13", "14", "15", "16"]}]}]}]
+EVS = {"query": {"search": [{"title": "金沢冬の灯り祭"}, {"title": "金沢百万石まつり"}, {"title": "アエノコト"}, {"title": "能登の祭"}]}}
+EVX = {"query": {"pages": [
+    {"title": "金沢冬の灯り祭", "extract": "金沢冬の灯り祭は、石川県金沢市で毎年12月25日から27日に行われる行事。1990年12月1日に始まった。", "pageprops": {"wikibase_item": "Q10"}},
+    {"title": "金沢百万石まつり", "extract": "金沢百万石まつりは、石川県金沢市で毎年6月第1土曜日を中心に開催される。", "pageprops": {"wikibase_item": "Q11"}},
+    {"title": "アエノコト", "extract": "アエノコトは、奥能登で古くから行われている農耕儀礼。毎年12月と翌年2月に行われる。"},
+    {"title": "能登の祭", "extract": "能登の祭は能登地方の祭りの総称である。"}]}}
 async def route(r):
     u = r.request.url
+    if 'wikipedia' in u and 'list=search' in u:
+        return await r.fulfill(status=200, content_type='application/json', body=json.dumps(EVS), headers=CORS)
+    if 'wikipedia' in u and 'prop=extracts' in u:
+        return await r.fulfill(status=200, content_type='application/json', body=json.dumps(EVX), headers=CORS)
     if 'archive-api.open-meteo' in u:
         return await r.fulfill(status=200, content_type='application/json', body=ARCH, headers=CORS)
     if 'jma.go.jp/bosai/common/const/area.json' in u:
@@ -137,6 +147,13 @@ async def main():
         check('出典を公式サイトまでたどる', any('公式サイト（pref.ishikawa.jp）' in r for r in rows), rows)
         check('写真の作者を出す', any('写真：Taro' in r for r in rows), rows)
 
+        # 祭り・行事と旅の日程
+        evt = await pg.inner_text('#cand-events')
+        check('祭り：旅の日程と重なるものを出す', '金沢冬の灯り祭' in evt and '旅の日程と重なる' in evt and 'アエノコト' in evt and '百万石' not in evt, evt[:400])
+        await pg.click('#events-all'); await pg.wait_for_timeout(200)
+        evt2 = await pg.inner_text('#cand-events')
+        check('祭り：ほかの時期も見られる', '金沢百万石まつり' in evt2 and '6月第1土曜日' in evt2, evt2[:400])
+
         # お店の候補
         await pg.click('#foods-go'); await pg.wait_for_timeout(3500)
         fr = await pg.eval_on_selector_all('#cand-foods .cand-row__text', 'es=>es.map(e=>e.innerText)')
@@ -146,6 +163,10 @@ async def main():
         check('お店を種類で絞り込む', len(fr2) == 2 and not any('すし' in r for r in fr2), fr2)
         tb = await pg.get_attribute('#cand-foods a[href*=tabelog]', 'href')
         check('食べログへ日にちと人数つきで渡す', 'svd=' in tb and 'svps=' in tb, tb)
+        await pg.check('#cand-foods input[value=sushi]'); await pg.check('#cand-foods input[name=lunch]'); await pg.wait_for_timeout(200)
+        fr3 = await pg.eval_on_selector_all('#cand-foods .cand-row__text', 'es=>es.map(e=>e.innerText)')
+        check('旅の日の昼に開いているお店だけ', len(fr3) == 2 and not any('すし' in r for r in fr3) and all('昼 営業' in r for r in fr3), fr3)
+        await pg.uncheck('#cand-foods input[name=lunch]'); await pg.uncheck('#cand-foods input[value=sushi]'); await pg.wait_for_timeout(200)
         await pg.click('#food-wish-0'); await pg.wait_for_timeout(200)
         check('お店を行きたい所に入れる', await pg.locator('#cand-foods .row-badge').count() == 1)
 
@@ -163,6 +184,29 @@ async def main():
         await pg.check('[name=verified]'); await pg.click('.dlg button[type=submit]'); await pg.wait_for_timeout(200)
         d1 = await pg.inner_text('#sec-day-1')
         check('確かめた営業時間・料金が予定に出る', '営業 9:00〜17:00 月曜休み' in d1 and '料金 大人 320円' in d1 and 'に確かめた' in d1, d1[:400])
+
+        # 旅の記録・アルバム
+        import zlib, struct, tempfile
+        def png(w, h):
+            raw = b''.join(b'\x00' + bytes([200, 120, 40]) * w for _ in range(h))
+            ch = lambda t, d: struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
+            return b'\x89PNG\r\n\x1a\n' + ch(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0)) + ch(b'IDAT', zlib.compress(raw)) + ch(b'IEND', b'')
+        fp = tempfile.NamedTemporaryFile(suffix='.png', delete=False); fp.write(png(64, 48)); fp.close()
+        await pg.click('#tab-record'); await pg.wait_for_timeout(200)
+        await pg.click('#rec-edit-1'); await pg.wait_for_timeout(200)
+        await pg.select_option('[name=weather]', 'sunny'); await pg.fill('[name=text]', '兼六園の雪吊りがきれいだった')
+        await pg.click('.dlg button[type=submit]'); await pg.wait_for_timeout(200)
+        async with pg.expect_file_chooser() as fc:
+            await pg.click('#rec-add-1')
+        await (await fc.value).set_files(fp.name); await pg.wait_for_timeout(1500)
+        src = await pg.get_attribute('.rec-photos img', 'src')
+        check('記録：写真を入れると端末に保存して表示', bool(src) and src.startswith('blob:'), src)
+        tid0 = await pg.evaluate("location.hash.split('-')[1]")
+        await pg.goto(URL + '#shiori-' + tid0); await pg.wait_for_timeout(1500)
+        bkd = await pg.inner_text('.bk-diary--done')
+        bsrc = await pg.get_attribute('.bk-diary--done img', 'src')
+        check('記録：しおりに日記と写真が載る', '雪吊り' in bkd and '■ 晴れ' in bkd and bool(bsrc) and bsrc.startswith('blob:'), (bkd[:200], bsrc))
+        await pg.goto(URL + '#trip-' + tid0 + '-record'); await pg.wait_for_timeout(300)
 
         # 天気：7 日以内は気象庁の予報
         tid = await pg.evaluate("location.hash.split('-')[1]")

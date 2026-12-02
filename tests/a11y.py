@@ -5,7 +5,7 @@ from playwright.async_api import async_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 AXE = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else 'node_modules/axe-core/axe.min.js').read_text()
 CHROME = os.environ.get('CHROME_PATH')
-VIEWS = ['', 'schedule', 'wish', 'recommend', 'packing', 'budget', 'stay', 'notes', 'info']
+VIEWS = ['', 'schedule', 'wish', 'recommend', 'packing', 'budget', 'stay', 'notes', 'record', 'info']
 async def scan(pg, name, out):
     await pg.add_script_tag(content=AXE)
     r = await pg.evaluate("axe.run(document, {runOnly:{type:'tag', values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}})")

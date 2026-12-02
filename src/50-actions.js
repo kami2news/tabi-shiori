@@ -47,6 +47,10 @@ document.addEventListener('click', function(e){
     case 'go-today': e.preventDefault(); ui.scrollToday = true; ui.schedView = 'day'; go('#trip-' + el.dataset.id + '-schedule'); break;
     case 'reorder': var rd = parseInt(el.dataset.day, 10); ui.reorderDay = ui.reorderDay === rd ? null : rd; focusAfter = '#reorder-' + rd; render(); break;
     case 'mv': moveItem(t, find(t.items, el.dataset.id), parseInt(el.dataset.dir, 10)); break;
+    case 'rec-edit': recDayDialog(t, +el.dataset.day); break;
+    case 'rec-review': recReviewDialog(t); break;
+    case 'rec-photo': recPhotoDialog(t, +el.dataset.day, el.dataset.id); break;
+    case 'rec-add': ui.recDay = +el.dataset.day; var rf = document.getElementById('rec-file'); if (rf) rf.click(); break;
     case 'cover-photo': var fi = document.getElementById('cover-file'); if (fi) fi.click(); break;
     case 'cover-photo-del': var snapP = t.coverPhoto; delete t.coverPhoto; commit(); focusAfter = '[data-act="cover-photo"]'; render(); toast('表紙の写真を外しました。', {action:'元に戻す', onAction:function(){ t.coverPhoto = snapP; commit(); render(); }}); break;
     case 'open-ref': openRef(el.dataset.trip, el.dataset.kind, el.dataset.id); break;
@@ -60,6 +64,12 @@ document.addEventListener('click', function(e){
     case 'osm-hotels-retry': loadOsmHotels(t, true); break;
     case 'osm-hotels-go': loadOsmHotels(t); break;
     case 'wx-retry': loadWeather(t, true); break;
+    case 'events-retry': loadEvents(t, true); break;
+    case 'events-all': ev.all = !ev.all; refreshEvents(); break;
+    case 'ev-wish':
+      var ew = ev.list[parseInt(el.dataset.i, 10)]; if (!ew) break;
+      t.wishes.push({id:uid(), name:ew.name, place:t.destination || '', note:evWhenText(ew) + '。今年の日程は公式で確かめる', url:ew.web || ew.url, rainy:false, source:'wikipedia', refs:{wiki:ew.url, official:ew.web || ''}, lat:ew.lat, lng:ew.lng});
+      commit(); render(); toast('「' + ew.name + '」を行きたい所に入れました。', {kind:'success'}); break;
     case 'locate': locateDay(t, parseInt(el.dataset.day, 10)); break;
     case 'foods-go': loadFoods(t); break;
     case 'foods-retry': loadFoods(t, true); break;
@@ -182,7 +192,7 @@ document.addEventListener('change', function(e){
   var t = trip(); if (!t) return;
   if (f.dataset.form === 'food-filter') {
     var fk = ff.base + '|' + ff.radius;
-    ff = {kinds:$$('input[name=kind]:checked', f).map(function(x){ return x.value; }), base:f.elements.base.value, radius:f.elements.radius.value};
+    ff = {kinds:$$('input[name=kind]:checked', f).map(function(x){ return x.value; }), base:f.elements.base.value, radius:f.elements.radius.value, lunch:f.elements.lunch.checked, dinner:f.elements.dinner.checked};
     ui.foodMore = false;
     if (fk !== ff.base + '|' + ff.radius && foods.status !== 'idle') loadFoods(t); else refreshFoods();
     return;
@@ -310,6 +320,7 @@ var svg = sprite.firstChild; svg.setAttribute('class', 'icon-sprite'); svg.setAt
 document.body.insertBefore(svg, document.body.firstChild);
 
 histReset();
+setTimeout(photoSweep, 3000);
 route();
 if (ssGet(SS_KEY)) { ssDel(SS_KEY); toast('保存しました。共有したリンクにも新しい内容が出ます。', {kind:'success'}); }
 
@@ -359,6 +370,11 @@ function moveItemCore(t, x, dir){
 }
 /* 表紙の写真: 長い辺 1600 px の JPEG に縮めて入れる */
 document.addEventListener('change', function(e){
+  if (e.target.id !== 'rec-file') return;
+  var t = trip(); if (!t || !ui.recDay) return;
+  var fs = e.target.files; addPhotos(t, ui.recDay, fs); e.target.value = '';
+});
+document.addEventListener('change', function(e){
   if (e.target.id !== 'cover-file') return;
   var f = e.target.files && e.target.files[0], t = trip(); if (!f || !t) return;
   if (!/^image\//.test(f.type)) { toast('画像のファイルを選んでください。', {kind:'warning'}); return; }
@@ -381,6 +397,7 @@ function recCheck(t, c){
   if (!c) return;
   if (c.act === 'goto-info') { focusAfter = '#meet-time'; go('#trip-' + t.id + '-info'); return; }
   if (c.act === 'goto-stay') { go('#trip-' + t.id + '-stay'); stayDialog(t); return; }
+  if (c.act === 'goto-events') { go('#trip-' + t.id + '-wish'); var es = document.getElementById('cand-events-title'); if (es) { es.tabIndex = -1; es.scrollIntoView({block:'start'}); es.focus(); } return; }
   if (c.act === 'edit-item') { itemDialog(t, find(t.items, c.id)); return; }
   if (c.act === 'book') { var bi = find(t.items, c.id); bookDialog(t, bi || find(t.stays, c.id), !bi); return; }
   if (c.act === 'open-day') { ui.schedView = 'day'; focusAfter = '#add-day-' + c.day; go('#trip-' + t.id + '-schedule'); var sec = document.getElementById('sec-day-' + c.day); if (sec) sec.scrollIntoView({block:'start'}); return; }

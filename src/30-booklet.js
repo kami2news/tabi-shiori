@@ -161,10 +161,13 @@ function bkSections(t, paper){
     var dl = [];
     for (var k = 1; k <= t.days; k++) {
       var kd = dayDate(t, k);
+      var done = bkRecordDay(t, k, P);
+      if (done) { dl.push(blk(done, {newPage:k === 1 || /bk-photos/.test(done)})); continue; }
       dl.push(blk('<div class="bk-diary" style="height:' + P.half + 'mm">' + bkH3(k + '日目の記録', kd ? md(kd) : '') +
         '<p class="bk-diary__weather">天気　□ 晴れ　□ くもり　□ 雨　□ 雪</p>' +
         '<p class="bk-sub-label">行ったところ・よかったこと</p><div class="bk-ruled"></div></div>', {newPage:k === 1}));
     }
+    if (t.record.review || t.record.next) dl.push(blk(bkH3('ふりかえり') + (t.record.review ? '<p class="bk-sub-label">いちばんよかったこと</p><p class="bk-pre">' + esc(t.record.review) + '</p>' : '') + (t.record.next ? '<p class="bk-sub-label">次の旅に生かすこと</p><p class="bk-pre">' + esc(t.record.next) + '</p>' : '')));
     add('diary', '旅の記録', dl);
   }
   if (b.yosegaki) add('yosegaki', '寄せ書き', [blk(bkH2('寄せ書き') + '<div class="bk-free" style="height:' + (P.fill - 12) + 'mm"></div>')]);

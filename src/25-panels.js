@@ -173,7 +173,7 @@ function panelWish(t){
     '<p class="sec-note">時間があれば寄りたい所や、雨の日の代わりの候補を残しておきます。開いて「日程に入れる」を押すと、予定として足せます。</p>';
   h += open.length ? '<ul class="km1-list km1-list--dividers">' + open.map(row).join('') + '</ul>' : emptyRow('行きたい所はまだありません。');
   h += '</section>';
-  h += spotSection(t) + foodSection(t);
+  h += spotSection(t) + eventSection(t) + foodSection(t);
   if (done.length) h += '<section class="sec">' + secHead('日程に入れた所', {count:done.length + NB + '件'}) + '<ul class="km1-list km1-list--dividers">' + done.map(row).join('') + '</ul></section>';
   return h;
 }

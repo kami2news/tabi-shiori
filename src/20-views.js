@@ -14,6 +14,7 @@ function render(){
     '</div>';
   renderBar(); renderBanner(); fitTabs(); setTimeout(kickCand, 0);
   if (ui.view === 'booklet') layoutBooklet();
+  hydratePhotos(root);
   if (ui.scrollToday) {
     var tt = trip(), sd = tt && todayDay(tt), sec = sd && document.getElementById('sec-day-' + sd);
     ui.scrollToday = false;
@@ -129,6 +130,7 @@ function renderMain(){
   else if (ui.tab === 'stay') h += panelStay(t);
   else if (ui.tab === 'budget') h += panelBudget(t);
   else if (ui.tab === 'notes') h += panelNotes(t);
+  else if (ui.tab === 'record') h += panelRecord(t);
   else h += panelInfo(t);
   return h + '</div></div>';
 }

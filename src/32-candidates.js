@@ -316,8 +316,9 @@ function loadHotels(t, force){
 /* 開いているタブに合わせて候補を集め始める */
 function kickCand(){
   var t = trip(); if (!t || ui.view !== 'trip' || store.readOnly) return;
-  if (ui.tab === 'wish') loadSpots(t);
+  if (ui.tab === 'wish') { loadSpots(t); loadEvents(t); }
   if (ui.tab === 'schedule' || ui.tab === 'recommend') loadWeather(t);
+  if (ui.tab === 'recommend') loadEvents(t);
   if (ui.tab === 'stay') { if (rakutenReady()) loadHotels(t); else loadOsmHotels(t, false, true); }
 }
 function hotelSection(t){
