@@ -118,7 +118,7 @@ function dayEditor(t, d){
 }
 function panelSchedule(t){
   var view = ui.schedView || 'day';
-  var h = '<div class="sched-tools"><div class="km1-seg" role="radiogroup" aria-label="日程の見せ方">' +
+  var h = progressStrip(t) + '<div class="sched-tools"><div class="km1-seg" role="radiogroup" aria-label="日程の見せ方">' +
     [['day','日ごと'],['table','行程表']].map(function(v){ var on = view === v[0]; return '<button type="button" role="radio" aria-checked="' + on + '" class="km1-seg__opt' + (on ? ' km1-seg__opt--on' : '') + '" data-act="sched-view" data-view="' + v[0] + '" tabindex="' + (on ? 0 : -1) + '">' + v[1] + '</button>'; }).join('') +
     '</div></div>';
   if (view === 'table') {
@@ -131,12 +131,12 @@ function panelSchedule(t){
   for (var d = 1; d <= t.days; d++) {
     var n = t.items.filter(function(x){ return x.day === d; }).length;
     var dt = dayDate(t, d), title = t.dayTitles[d] || '', td = todayDay(t);
-    h += '<section class="sec" aria-labelledby="day-' + d + '" id="sec-day-' + d + '">' +
-      secHead('<span class="num">' + d + '</span>日目' + (td === d ? badge('今日', 'brand') : td && td + 1 === d ? badge('明日') : ''), {id:'day-' + d, sub:(dt ? md(dt) : '') + (title ? '<span class="day-title">' + esc(title) + '</span>' : '') + '<span class="wx-slot" data-wx-day="' + d + '">' + wxChip(t, d) + '</span>', count:n + NB + '件',
+    h += '<section class="sec day-sec" aria-labelledby="day-' + d + '" id="sec-day-' + d + '" style="--day-c:' + dayStyle(d).c + '">' +
+      secHead('<span class="num">' + d + '</span>日目' + (td === d ? badge('今日', 'brand') : td && td + 1 === d ? badge('明日') : ''), {id:'day-' + d, sub:(dt ? md(dt) : '') + (title ? '<span class="day-title">' + esc(title) + '</span>' : '') + dayFaces(t, d) + '<span class="wx-slot" data-wx-day="' + d + '">' + wxChip(t, d) + '</span>', count:n + NB + '件',
         end:(n > 1 ? '<button type="button" class="km1-btn km1-btn--sm' + (ui.reorderDay === d ? ' km1-btn--primary' : ' km1-btn--subtle') + '" data-act="reorder" data-day="' + d + '" id="reorder-' + d + '" aria-pressed="' + (ui.reorderDay === d) + '">' + icon(ui.reorderDay === d ? 'check' : 'sort') + '<span>' + (ui.reorderDay === d ? '並べ替えを終える' : '並べ替え') + '<span class="sr">（' + d + '日目）</span></span></button>' : '') +
           '<button type="button" class="km1-btn km1-btn--sm km1-btn--subtle" data-act="day-title" data-day="' + d + '" id="day-title-' + d + '">' + icon('edit') + '<span>' + (title ? '題名を直す' : '題名を付ける') + '<span class="sr">（' + d + '日目）</span></span></button>' +
           addBtn('add-item', '予定を追加<span class="sr">（' + d + '日目）</span>', 'add-day-' + d, ' data-day="' + d + '"')});
-    var body = yutoriBar(t, d) + (store.readOnly ? '' : locateBtn(t, d)) + dayEditor(t, d);
+    var body = yutoriLine(t, d) + dayEditor(t, d) + (store.readOnly ? '' : locateBtn(t, d));
     if (ui.reorderDay === d) body = '<p class="sec-note reorder-note">' + icon('status-info') + 'つまみをドラッグするか、矢印で順番を入れ替えます。別の日の欄まで運ぶと、その日に移ります。時刻のある予定どうしは、長さはそのままで開始の時刻を入れ替えます。</p>' + body;
     h += n || body ? body : '';
     if (!n) h += emptyRow('この日の予定はまだありません。下の欄に 1 行で書くか、「予定を追加」「行きたい所」から入れます。');
@@ -163,10 +163,7 @@ function panelWish(t){
       badges:(w.rainy ? badge('雨の日も行ける') : '') + (w.day ? badge(w.day + '日目に入れた', 'success') : '') + (w.source === 'claude' ? badge('Claude の提案') : w.source === 'wikipedia' ? badge(w.refs && w.refs.official ? '公式サイトあり' : 'Wikipedia から') : ''),
       desc:esc([w.place, w.note].filter(Boolean).join(' · '))}), mapSearchUrl(w.name + ' ' + (t.destination || '')), '「' + w.name + '」を地図で開く');
   };
-  var h = '<section class="sec">' + secHead('行きたい所', {count:open.length + NB + '件', end:addBtn('add-wish', '行きたい所を追加', 'add-wish')}) +
-    '<p class="sec-note">時間があれば寄りたい所や、雨の日の代わりの候補を残しておきます。開いて「日程に入れる」を押すと、予定として足せます。</p>';
-  h += open.length ? '<ul class="km1-list km1-list--dividers">' + open.map(row).join('') + '</ul>' : emptyRow('行きたい所はまだありません。');
-  h += '</section>';
+  var h = boardSection(t);
   h += spotSection(t) + eventSection(t) + foodSection(t);
   if (done.length) h += '<section class="sec">' + secHead('日程に入れた所', {count:done.length + NB + '件'}) + '<ul class="km1-list km1-list--dividers">' + done.map(row).join('') + '</ul></section>';
   return h;

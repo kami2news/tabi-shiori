@@ -142,10 +142,26 @@ async def main():
 
         # 観光地の候補と出典
         await pg.click('#tab-wish'); await pg.wait_for_timeout(1200)
-        rows = await pg.eval_on_selector_all('#cand-spots .cand-row__text', 'es=>es.map(e=>e.innerText)')
+        rows = await pg.eval_on_selector_all('#cand-spots .wcard__body', 'es=>es.map(e=>e.innerText)')
         check('観光地の候補（駅は除く）', len(rows) == 3 and not any('金沢駅' in r for r in rows), rows)
-        check('出典を公式サイトまでたどる', any('公式サイト（pref.ishikawa.jp）' in r for r in rows), rows)
+        check('出典を公式サイトまでたどる', await pg.locator('#cand-spots a[href*="pref.ishikawa.jp"]').count() == 1, rows)
         check('写真の作者を出す', any('写真：Taro' in r for r in rows), rows)
+
+        # 気になる所のボード：♡ で集め、名前の ♡ で相談し、「日程へ」で日に入れる
+        await pg.click('#cand-wish-1'); await pg.wait_for_timeout(200)
+        names = await pg.eval_on_selector_all('.wboard:not(.wboard--cand) .wcard__name', 'es=>es.map(e=>e.innerText)')
+        check('候補の ♡ で気になる所に入る', any('金沢21世紀美術館' in n for n in names), names)
+        await pg.click('#cand-wish-1'); await pg.wait_for_timeout(200)
+        names = await pg.eval_on_selector_all('.wboard:not(.wboard--cand) .wcard__name', 'es=>es.map(e=>e.innerText)')
+        check('もう一度 ♡ を押すと外れる', not any('金沢21世紀美術館' in n for n in names), names)
+        first = await pg.inner_text('.wboard:not(.wboard--cand) .wcard__name >> nth=2')
+        await pg.locator('.wboard:not(.wboard--cand) .wcard').nth(2).locator('[data-act=wish-like]').first.click(); await pg.wait_for_timeout(200)
+        top = await pg.inner_text('.wboard:not(.wboard--cand) .wcard__name >> nth=0')
+        check('♡ の付いた所が先頭に並ぶ', first.split('（')[0].strip() in top, (first, top))
+        await pg.locator('.wboard:not(.wboard--cand) .wcard__go').first.click(); await pg.wait_for_timeout(200)
+        await pg.locator('.wpick__day[data-day="2"]').click(); await pg.wait_for_timeout(300)
+        d2 = await pg.evaluate("JSON.parse(localStorage.getItem('tabi-shiori:draft')).data.trips[0].items.filter(function(x){return x.day===2}).map(function(x){return x.title+'@'+(x.start||'')})")
+        check('「日程へ」で選んだ日の空いた時間に入る', any(top.split('（')[0].strip() in x and x.split('@')[1] for x in d2), d2)
 
         # 祭り・行事と旅の日程
         evt = await pg.inner_text('#cand-events')

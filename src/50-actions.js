@@ -56,8 +56,19 @@ document.addEventListener('click', function(e){
     case 'open-ref': openRef(el.dataset.trip, el.dataset.kind, el.dataset.id); break;
     case 'cand-wish':
       var sp = cand.spots.list.filter(function(x){ return x.name === el.dataset.name; })[0]; if (!sp) break;
-      t.wishes.push({id:uid(), name:sp.name, place:sp.name, note:[sp.desc].concat(sp.heritage || []).filter(Boolean).join('・'), url:sp.web || sp.url || '', rainy:sp.indoor, source:'wikipedia', refs:{wiki:sp.url, official:sp.web || ''}, lat:sp.lat, lng:sp.lng});
-      commit(); focusAfter = '#add-wish'; render(); toast('「' + sp.name + '」を行きたい所に入れました。', {kind:'success'}); break;
+      var had = t.wishes.filter(function(w){ return w.name === sp.name && !w.day; })[0];
+      focusAfter = '#' + el.id;
+      if (had) { t.wishes.splice(t.wishes.indexOf(had), 1); commit(); render(); toast('「' + sp.name + '」を気になる所から外しました。'); break; }
+      if (t.wishes.some(function(w){ return w.name === sp.name; })) { toast('「' + sp.name + '」はもう日程に入っています。'); break; }
+      t.wishes.push({id:uid(), name:sp.name, place:sp.name, note:[sp.desc].concat(sp.heritage || []).filter(Boolean).join('・'), url:sp.web || sp.url || '', rainy:sp.indoor, source:'wikipedia', refs:{wiki:sp.url, official:sp.web || ''}, lat:sp.lat, lng:sp.lng, cat:'sight',
+        photo:sp.img && sp.credit ? {src:sp.img, credit:sp.credit} : null, likes:{}});
+      commit(); render(); toast('「' + sp.name + '」を気になる所に入れました。', {kind:'success'}); break;
+    case 'wish-like':
+      var wl = find(t.wishes, el.dataset.id); if (!wl) break;
+      wl.likes = wl.likes || {}; wl.likes[el.dataset.m] = !wl.likes[el.dataset.m]; if (!wl.likes[el.dataset.m]) delete wl.likes[el.dataset.m];
+      commit(); focusAfter = '[data-act="wish-like"][data-id="' + wl.id + '"][data-m="' + el.dataset.m + '"]'; render(); break;
+    case 'wish-pick': ui.pickWish = ui.pickWish === el.dataset.id ? null : el.dataset.id; focusAfter = ui.pickWish ? '#wcard-' + el.dataset.id + ' .wpick__day' : '#wish-pick-' + el.dataset.id; render(); break;
+    case 'wish-to-day': var wd = find(t.wishes, el.dataset.id); if (wd) wishToDay(t, wd, +el.dataset.day); break;
     case 'spot-more': ui.spotMore = true; refreshCand(); break;
     case 'spots-retry': loadSpots(t, true); break;
     case 'hotels-retry': loadHotels(t, true); break;
@@ -68,15 +79,16 @@ document.addEventListener('click', function(e){
     case 'events-all': ev.all = !ev.all; refreshEvents(); break;
     case 'ev-wish':
       var ew = ev.list[parseInt(el.dataset.i, 10)]; if (!ew) break;
-      t.wishes.push({id:uid(), name:ew.name, place:t.destination || '', note:evWhenText(ew) + '。今年の日程は公式で確かめる', url:ew.web || ew.url, rainy:false, source:'wikipedia', refs:{wiki:ew.url, official:ew.web || ''}, lat:ew.lat, lng:ew.lng});
+      t.wishes.push({id:uid(), cat:'sight', likes:{}, name:ew.name, place:t.destination || '', note:evWhenText(ew) + '。今年の日程は公式で確かめる', url:ew.web || ew.url, rainy:false, source:'wikipedia', refs:{wiki:ew.url, official:ew.web || ''}, lat:ew.lat, lng:ew.lng});
       commit(); render(); toast('「' + ew.name + '」を行きたい所に入れました。', {kind:'success'}); break;
+    case 'prog-next': progNext(t, el.dataset.step); break;
     case 'locate': locateDay(t, parseInt(el.dataset.day, 10)); break;
     case 'foods-go': loadFoods(t); break;
     case 'foods-retry': loadFoods(t, true); break;
     case 'food-more': ui.foodMore = true; refreshFoods(); break;
     case 'food-wish':
       var fd = foods.list[parseInt(el.dataset.i, 10)]; if (!fd) break;
-      t.wishes.push({id:uid(), name:fd.name, place:fd.name, note:FOOD_KINDS.filter(function(k){ return k.id === fd.kind; })[0].label, url:fd.web || '', rainy:true, source:'osm', lat:fd.lat, lng:fd.lng});
+      t.wishes.push({id:uid(), cat:'food', likes:{}, name:fd.name, place:fd.name, note:FOOD_KINDS.filter(function(k){ return k.id === fd.kind; })[0].label, url:fd.web || '', rainy:true, source:'osm', lat:fd.lat, lng:fd.lng});
       commit(); render(); toast('「' + fd.name + '」を行きたい所に入れました。', {kind:'success'}); break;
     case 'hotel-more': ui.hotelMore = true; refreshCand(); break;
     case 'osm-stay':

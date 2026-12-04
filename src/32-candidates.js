@@ -196,7 +196,7 @@ function spotsFiltered(t){
   return l;
 }
 function spotSection(t){
-  var h = '<section class="sec cand" id="cand-spots" aria-labelledby="cand-spots-title">' + secHead('まわりの観光地の候補', {id:'cand-spots-title', sub:t.destination ? esc(t.destination) + 'の中心から' : ''});
+  var h = '<section class="sec cand" id="cand-spots" aria-labelledby="cand-spots-title">' + secHead('見つける', {id:'cand-spots-title', sub:t.destination ? esc(t.destination) + 'のまわりの観光地' : ''});
   if (!t.destination) return h + emptyRow('「基本情報」で行き先を入れると、まわりの観光地の候補がここに自動で出ます。') + '</section>';
   var f = cand.sf, st = cand.spots;
   h += '<form class="cand-filter" data-form="spot-filter" aria-label="観光地の絞り込み"><fieldset class="cand-filter__group"><legend>種類</legend><div class="chip-row">' +
@@ -210,19 +210,9 @@ function spotSection(t){
   else if (st.status === 'ok') {
     var list = spotsFiltered(t), shown = list.slice(0, ui.spotMore ? 80 : 12);
     h += '<p class="cand-count" role="status">' + list.length + NB + '件' + (list.length !== st.list.length ? '（全 ' + st.list.length + NB + '件から絞り込み）' : '') + '</p>';
-    h += list.length ? '<ul class="km1-list km1-list--dividers cand-list">' + shown.map(function(s, i){
-      var type = SPOT_TYPES.filter(function(x){ return x.id === s.type; })[0].label;
-      var info = [type, kmLabel(s.km), s.indoor ? '屋内' : '', s.desc, s.type === 'event' ? '開催日は公式で確かめます' : ''].filter(Boolean).join(' · ');
-      var src = '<span class="cand-src">出典：<a class="km1-link" href="' + esc(s.url) + '" target="_blank" rel="noopener">Wikipedia</a>' +
-        (s.web ? ' → <a class="km1-link" href="' + esc(s.web) + '" target="_blank" rel="noopener">公式サイト（' + esc(s.web.replace(/^https:\/\/(www\.)?/, '').split('/')[0]) + '）</a>' : st.trace === 'busy' ? ' → 公式サイトをたどっています' : ' → 公式サイトは見つかりませんでした') + '</span>' +
-        (s.credit ? '<span class="cand-src">写真：<a class="km1-link" href="' + esc(s.credit.page) + '" target="_blank" rel="noopener">' + esc(s.credit.artist.slice(0, 40)) + '</a>（' + (s.credit.licenseUrl ? '<a class="km1-link" href="' + esc(s.credit.licenseUrl) + '" target="_blank" rel="noopener">' + esc(s.credit.license) + '</a>' : esc(s.credit.license)) + '）</span>' : '');
-      return '<li class="km1-li cand-row">' + (s.img && s.credit ? '<img class="cand-row__img" src="' + esc(s.img) + '" alt="" loading="lazy">' : '<span class="cand-row__img cand-row__img--none" aria-hidden="true">' + icon('location') + '</span>') +
-        '<span class="cand-row__text"><span class="cand-row__name">' + esc(s.name) + (s.heritage || []).slice(0, 2).map(function(x){ return '<span class="km1-badge km1-badge--outline row-badge">' + esc(x) + '</span>'; }).join('') + '</span><span class="cand-row__info">' + esc(info) + '</span>' + src + '</span>' +
-        '<span class="cand-row__acts">' + mapLink(mapSearchUrl(s.name + ' ' + cityOf(t.destination)), '「' + s.name + '」を地図で開く') +
-        (s.have ? '<span class="km1-badge km1-badge--success row-badge">行きたい所に入れた</span>' : '<button type="button" class="km1-btn km1-btn--sm" data-act="cand-wish" data-name="' + esc(s.name) + '" id="cand-wish-' + i + '">' + icon('add') + '<span>行きたい所に入れる<span class="sr">（' + esc(s.name) + '）</span></span></button>') + '</span></li>';
-    }).join('') + '</ul>' + (list.length > shown.length ? '<button type="button" class="km1-btn cand-more" data-act="spot-more">あと ' + Math.min(68, list.length - shown.length) + NB + '件を見る</button>' : '')
+    h += list.length ? '<ul class="wboard wboard--cand">' + shown.map(function(s, i){ return spotCard(t, s, i); }).join('') + '</ul>' + (list.length > shown.length ? '<button type="button" class="km1-btn cand-more" data-act="spot-more">あと ' + Math.min(68, list.length - shown.length) + NB + '件を見る</button>' : '')
       : emptyRow('この条件に合う所はありませんでした。種類を増やすか、範囲を広げます。');
-    h += '<p class="sec-note">Wikipedia に記事がある場所を、記事の詳しさ・文化財の指定・近さから「よく知られた順」に並べています。Wikipedia は入口として使い、記事に結びついた Wikidata から公式サイトと文化財の指定までたどっています。営業日・料金は公式サイトで確かめます。日程に入れた予定は、確かめるまで「未確認」と出ます。説明は <a class="km1-link" href="https://ja.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a>・Wikidata、写真は Wikimedia Commons など（写真ごとに作者とライセンスを表示。表示できない写真は出しません）、位置は <a class="km1-link" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> から。</p>';
+    h += '<p class="sec-note">♡ を押すと上の「気になる所」に入ります。Wikipedia に記事がある場所を、記事の詳しさ・文化財の指定・近さから「よく知られた順」に並べています。Wikipedia は入口として使い、記事に結びついた Wikidata から公式サイトと文化財の指定までたどっています。営業日・料金は公式サイトで確かめます。日程に入れた予定は、確かめるまで「未確認」と出ます。説明は <a class="km1-link" href="https://ja.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a>・Wikidata、写真は Wikimedia Commons など（写真ごとに作者とライセンスを表示。表示できない写真は出しません）、位置は <a class="km1-link" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> から。</p>';
   }
   return h + '</section>';
 }
