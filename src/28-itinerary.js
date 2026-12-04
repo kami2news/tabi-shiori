@@ -53,7 +53,7 @@ function routeHtml(t, d){
       return;
     }
     if (it.cat === 'stay' && stayForNight(t, d)) return;
-    joint(); node(esc(it.title)); lastPlace = it.place || '';
+    joint(); node(visitMark(it) + esc(it.title) + (it.cat === 'food' ? '<small>食事</small>' : ''), it.likes ? 'rt-node--liked' : ''); lastPlace = it.place || '';
   });
   var st = stayForNight(t, d);
   if (st) { joint(); node(esc(st.name) + '〈泊〉', 'rt-node--stay'); }
@@ -145,4 +145,50 @@ function todayDay(t){
   var s = pd(t.start); if (!s) return 0;
   var d = diffDays(s, today()) + 1;
   return d >= 1 && d <= t.days ? d : 0;
+}
+
+/* 旅行会社の日程表にならった印：◎ 入場・体験（料金あり）、○ 立ち寄り（見学・散策・買い物）。食事と宿は印なし */
+function visitMark(it){
+  if (it.cat === 'food' || it.cat === 'stay' || it.cat === 'move') return '';
+  var paid = Number(it.cost) > 0 && (it.cat === 'sight' || it.cat === 'activity');
+  return '<span class="rt-mk" aria-label="' + (paid ? '入場・体験' : '立ち寄り') + '">' + (paid ? '◎' : '○') + '</span>';
+}
+function markLegend(){ return '<ul class="ln-legend mk-legend" aria-label="印の見方"><li><span class="rt-mk" aria-hidden="true">◎</span>入場・体験（料金あり）</li><li><span class="rt-mk" aria-hidden="true">○</span>立ち寄り</li><li><span class="mk-star" aria-hidden="true">★</span>みんなの行きたい所</li></ul>'; }
+function mealMarks(t, d){
+  var m = meals(t, d), one = function(v, k){ var on = v !== '－'; return '<span class="itc-meal' + (on ? ' is-on' : '') + '"><b aria-hidden="true">' + (on ? '○' : '×') + '</b>' + k + (v === '宿' ? '<small>（宿）</small>' : '') + '<span class="sr">' + (on ? 'あり' : 'なし') + '</span></span>'; };
+  return one(m.breakfast, '朝') + one(m.lunch, '昼') + one(m.dinner, '夕');
+}
+/* 行程のカード（びゅう・HIS・JTB などの日程表の形）：日の帯・行程・宿泊・食事 */
+function itinCards(t, opt){
+  opt = opt || {};
+  var out = [];
+  for (var d = 1; d <= t.days; d++) {
+    var dt = dayDate(t, d), st = stayForNight(t, d), ds = dayStyle(d);
+    var liked = t.items.filter(function(x){ return x.day === d && x.likes > 0; });
+    var stayInfo = st ? [st.breakfast ? '朝食つき' : '', st.dinner ? '夕食つき' : '', st.rooms ? '部屋割りあり' : '', st.checkin ? 'チェックイン ' + tm(st.checkin) : ''].filter(Boolean).join(' · ') : '';
+    out.push('<article class="itc" style="--day-c:' + ds.c + '">' +
+      '<div class="itc__day"><small>DAY</small><b class="num">' + d + '</b><span>日目</span>' + (dt ? '<span class="itc__date num">' + md(dt) + '</span>' : '') + '</div>' +
+      '<div class="itc__rows">' +
+        '<div class="itc__row"><span class="itc__label">' + icon('train') + '行程</span><div class="itc__body">' + (t.dayTitles[d] ? '<p class="itc__title">' + esc(t.dayTitles[d]) + '</p>' : '') + '<div class="rt-route">' + routeHtml(t, d) + '</div>' +
+          (liked.length ? '<p class="itc__star">★ みんなの行きたい所：' + liked.map(function(x){ return esc(x.title) + '（♡' + x.likes + '）'; }).join('・') + '</p>' : '') + '</div></div>' +
+        '<div class="itc__row"><span class="itc__label">' + icon('building') + '宿泊</span><div class="itc__body">' + (st ? '<b>' + esc(st.name) + '</b>' + (stayInfo ? '<span class="itc__sub">' + esc(stayInfo) + '</span>' : '') : '<span class="muted">' + (d === t.days ? '—（最終日）' : '未定') + '</span>') + '</div></div>' +
+        '<div class="itc__row"><span class="itc__label">' + catMark('food') + '食事</span><div class="itc__body itc__meals">' + mealMarks(t, d) + '</div></div>' +
+      '</div>' + (opt.open ? '<button type="button" class="itc__open" data-act="open-day" data-day="' + d + '" id="rt-day-' + d + '" aria-label="' + d + '日目の日程を開く">' + icon('chevron-right') + '<span class="itc__open-t" aria-hidden="true">この日を日ごとで開く</span></button>' : '') + '</article>');
+  }
+  return out;
+}
+/* 旅のポイント（ツアーのポイントの形）：写真や ♡ の多い予定を 3 つまで */
+function tripPoints(t){
+  var c = t.items.filter(function(x){ return x.cat !== 'move' && x.cat !== 'stay' && ((x.photo && x.photo.src && x.photo.credit) || x.likes > 0); });
+  c.sort(function(a, b){ return ((b.photo ? 2 : 0) + (b.likes || 0)) - ((a.photo ? 2 : 0) + (a.likes || 0)) || a.day - b.day; });
+  return c.slice(0, 3);
+}
+function pointCards(t, forPrint){
+  var ps = tripPoints(t); if (!ps.length) return '';
+  return '<ol class="tpts' + (forPrint ? ' tpts--print' : '') + '">' + ps.map(function(x, i){
+    var c = cat(x.cat), art = x.photo && x.photo.credit ? '<span class="tpts__img"><img src="' + esc(bigThumb(x.photo.src)) + '" alt=""></span>' : '<span class="tpts__img km1-pat" data-pattern="' + c.pattern + '" style="--km1-cat:var(--cat-' + c.color + ')" aria-hidden="true"></span>';
+    return '<li class="tpts__item">' + art + '<div class="tpts__text"><span class="tpts__no">POINT ' + (i + 1) + '</span><b>' + esc(x.title) + '</b><span class="tpts__meta">' + x.day + '日目' + (x.start ? ' ' + tm(x.start) : '') + (x.likes ? ' · ♡' + x.likes : '') + '</span>' +
+      (x.memo ? '<span class="tpts__memo">' + esc(String(x.memo).slice(0, 60)) + '</span>' : '') +
+      (x.photo && x.photo.credit ? '<span class="tpts__credit">写真：' + esc(String(x.photo.credit.artist).slice(0, 24)) + '（' + esc(x.photo.credit.license) + '）</span>' : '') + '</div></li>';
+  }).join('') + '</ol>';
 }

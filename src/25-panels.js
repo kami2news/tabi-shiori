@@ -112,10 +112,11 @@ function panelSchedule(t){
     '</div></div>';
   if (view === 'map') return h + mapView(t);
   if (view === 'table') {
-    var it = itineraryTable(t);
-    h += '<section class="sec">' + secHead('行程表', {count:t.days + NB + '日', end:'<span class="sec-hint">行を押すとその日を開きます</span>'}) + '<div class="rt-screen">' + it.head +
-      it.rows.map(function(r, i){ return '<button type="button" class="rt-open" data-act="open-day" data-day="' + (i + 1) + '" id="rt-day-' + (i + 1) + '" aria-label="' + (i + 1) + '日目を開く">' + r + '</button>'; }).join('') + '</div>' +
-      lineLegend(usedLines(t)) + '<p class="sec-note">食事の「○」は日程の食事から、「宿」は宿の朝食・夕食つきから出しています。</p></section>';
+    var pts = pointCards(t);
+    if (pts) h += '<section class="sec">' + secHead('旅のポイント', {sub:'写真や ♡ の多い予定から'}) + pts + '</section>';
+    h += '<section class="sec">' + secHead('行程表', {count:t.days + NB + '日', end:'<span class="sec-hint itc-hint">右の矢印でその日を開きます</span>'}) +
+      '<div class="itc-legend">' + lineLegend(usedLines(t)) + markLegend() + '</div><div class="itc-list">' + itinCards(t, {open:true}).join('') + '</div>' +
+      '<p class="sec-note">食事の「○」は日程の食事から、「（宿）」は宿の朝食・夕食つきから出しています。◎ は料金を入れた観光・体験、★ は気になる所で ♡ の付いた所です。</p></section>';
     return h;
   }
   for (var d = 1; d <= t.days; d++) {

@@ -79,6 +79,7 @@ function wishToDay(t, w, d){
   if (st != null) { it.start = hhmm(st); it.end = hhmm(st + dur); }
   if (w.lat != null) { it.lat = w.lat; it.lng = w.lng; it.geoQ = geoQuery(t, it); }
   if (w.photo) it.photo = w.photo;
+  if (likeCount(w)) it.likes = likeCount(w);
   if (w.refs) it.refs = w.refs;
   t.items.push(it);
   w.day = d; ui.pickWish = null;

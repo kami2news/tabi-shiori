@@ -2427,6 +2427,84 @@ section.drop-day{outline:2px dashed var(--brand);outline-offset:4px;border-radiu
 .bk-map__list{list-style:none;margin:0;padding:0;font-size:8pt;line-height:1.6}
 .bk-map__list li{padding:.8mm 0;border-bottom:1px solid var(--stroke-subtle)}
 .bk-map__list .num{display:inline-flex;align-items:center;justify-content:center;min-width:3.6mm;height:3.6mm;border-radius:1.8mm;background:var(--ink);color:var(--surface);font-size:6.5pt;font-weight:700}
+
+/* 行程のカード（旅行会社の日程表の形） */
+.itc-legend{display:flex;flex-wrap:wrap;gap:var(--space-xs) var(--space-lg);margin:var(--space-md) 0 var(--space-sm)}
+.itc-legend .ln-legend{margin:0}
+.rt-mk{display:inline-block;margin-right:2px;font-weight:700;color:var(--ink)}
+.mk-star{color:#9a4f00;font-weight:700;margin-right:2px}
+.itc-list{display:flex;flex-direction:column;gap:var(--space-md)}
+.itc{position:relative;display:grid;grid-template-columns:64px minmax(0,1fr) auto;border:1px solid var(--stroke-subtle);border-radius:var(--radius-xl,8px);background:var(--surface)}
+.itc+.itc::before{content:"";position:absolute;left:31px;top:calc(-1 * var(--space-md) - 1px);height:var(--space-md);border-left:2px solid var(--day-c)}
+.itc__day{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:var(--space-md) 4px;border-radius:var(--radius-xl,8px) 0 0 var(--radius-xl,8px);background:var(--day-c);color:#fff;text-align:center;line-height:1.1;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.itc__day small{font:600 9px/1 var(--font-sans-en);letter-spacing:.12em}
+.itc__day b{font:700 26px/1.1 var(--font-sans-en)}
+.itc__day span{font:600 12px/1.3 var(--font-sans)}
+.itc__day .itc__date{margin-top:6px;font-size:11px;font-weight:400}
+.itc__rows{min-width:0}
+.itc__row{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:var(--space-md);padding:var(--space-sm) var(--space-md);border-bottom:1px dashed var(--stroke)}
+.itc__row:last-child{border-bottom:0}
+.itc__label{display:flex;align-items:flex-start;gap:6px;font:600 13px/22px var(--font-sans);color:var(--ink-secondary);border-right:1px solid var(--stroke-subtle)}
+.itc__label .km1-icon{flex:none;width:16px;height:16px;margin-top:3px}
+.itc__label .km1-catmark{margin-top:5px}
+.itc__body{min-width:0;font:400 14px/1.8 var(--font-sans)}
+.itc__body .rt-route{gap:2px 6px}
+.itc__title{margin:0 0 2px;font-weight:700}
+.itc__star{margin:4px 0 0;font-weight:600;color:#9a4f00}
+.itc__sub{display:block;font-size:12px;color:var(--ink-secondary)}
+.itc__meals{display:flex;flex-wrap:wrap;gap:var(--space-md)}
+.itc-meal{display:inline-flex;align-items:center;gap:3px;color:var(--ink-secondary)}
+.itc-meal b{font-weight:700}
+.itc-meal.is-on{color:var(--ink);font-weight:600}
+.itc-meal small{font-weight:400;color:var(--ink-secondary)}
+.itc__open{display:flex;align-items:center;justify-content:center;width:44px;border:0;border-left:1px solid var(--stroke-subtle);border-radius:0 var(--radius-xl,8px) var(--radius-xl,8px) 0;background:transparent;color:var(--ink-secondary);cursor:pointer}
+.itc__open:hover{background:var(--surface-hover)}
+.itc__open:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
+.itc__open-t{display:none}
+@media (max-width:479px){.itc{grid-template-columns:48px minmax(0,1fr)}.itc+.itc::before{left:23px}.itc__open{grid-column:1/-1;width:auto;min-height:44px;flex-direction:row-reverse;gap:4px;border-left:0;border-top:1px solid var(--stroke-subtle);border-radius:0 0 var(--radius-xl,8px) var(--radius-xl,8px);font:600 13px/1 var(--font-sans);color:var(--brand-ink)}.itc__open-t{display:inline}.itc__day{border-radius:var(--radius-xl,8px) 0 0 0}.itc__row{grid-template-columns:1fr;gap:2px}.itc__label{border-right:0}.itc__day b{font-size:22px}}
+@media (prefers-color-scheme:dark){.itc__star,.mk-star{color:#f0a35a}}
+/* 旅のポイント */
+.tpts{list-style:none;margin:var(--space-md) 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:var(--space-md)}
+.tpts__item{display:flex;flex-direction:column;border:1px solid var(--stroke-subtle);border-radius:var(--radius-xl,8px);overflow:hidden;background:var(--surface)}
+.tpts__img{display:block;aspect-ratio:16/10;background-color:var(--surface-2,#f3f4f6)}
+.tpts__img img{width:100%;height:100%;object-fit:cover;display:block}
+.tpts__text{display:flex;flex-direction:column;gap:2px;padding:var(--space-sm) var(--space-md) var(--space-md)}
+.tpts__no{font:700 11px/16px var(--font-sans-en);letter-spacing:.08em;color:#9a4f00}
+.tpts__text b{font:700 15px/22px var(--font-sans)}
+.tpts__meta{font:400 12px/18px var(--font-sans);color:var(--ink-secondary)}
+.tpts__memo{font:400 13px/19px var(--font-sans)}
+.tpts__credit{font:400 10px/14px var(--font-sans);color:var(--ink-secondary)}
+@media (prefers-color-scheme:dark){.tpts__no{color:#f0a35a}}
+/* しおりの中（紙の寸法） */
+.pg .itc-legend{gap:1mm 4mm;margin:1.5mm 0 1mm;font-size:7.5pt}
+.pg .itc{grid-template-columns:12mm minmax(0,1fr);border-radius:1mm}
+.pg .itc+.itc::before{display:none}
+.pg .itc__day{padding:2mm 1mm;border-radius:1mm 0 0 1mm}
+.pg .itc__day small{font-size:5.5pt}
+.pg .itc__day b{font-size:15pt}
+.pg .itc__day span{font-size:7.5pt}
+.pg .itc__day .itc__date{font-size:6.5pt;margin-top:1mm}
+.pg .itc__row{grid-template-columns:11mm minmax(0,1fr);gap:2mm;padding:1.2mm 2mm}
+.pg .itc__label{font-size:7.5pt;line-height:1.5;gap:1mm}
+.pg .itc__label .km1-icon{width:3mm;height:3mm;margin-top:.5mm}
+.pg .itc__label .km1-catmark{margin-top:.8mm}
+.pg .itc__body{font-size:8pt;line-height:1.6}
+.pg .itc__sub{font-size:7pt}
+.pg .itc__meals{gap:3mm}
+.pg .tpts{grid-template-columns:repeat(3,minmax(0,1fr));gap:2mm;margin-top:1mm}
+.pg .tpts__item{border-radius:1mm}
+.pg .tpts__img{aspect-ratio:auto;height:22mm;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.pg--a4 .tpts__img{height:32mm}
+.pg .tpts__text{padding:1mm 1.5mm 1.5mm;gap:.3mm}
+.pg .tpts__no{font-size:6pt}
+.pg .tpts__text b{font-size:8.5pt;line-height:1.35}
+.pg .tpts__meta,.pg .tpts__memo{font-size:7pt;line-height:1.4}
+.pg .tpts__credit{font-size:5.5pt}
+.pg .itc+.itc{margin-top:2mm}
+@media (max-width:479px){.itc-hint{display:none}}
+.pg .itc__row{padding:.9mm 2mm}
+.pg .itc__body{line-height:1.5}
+.pg .itc__day{padding:1.5mm 1mm}
 </style>
 </head>
 <body>
@@ -3116,10 +3194,11 @@ function panelSchedule(t){
     '</div></div>';
   if (view === 'map') return h + mapView(t);
   if (view === 'table') {
-    var it = itineraryTable(t);
-    h += '<section class="sec">' + secHead('行程表', {count:t.days + NB + '日', end:'<span class="sec-hint">行を押すとその日を開きます</span>'}) + '<div class="rt-screen">' + it.head +
-      it.rows.map(function(r, i){ return '<button type="button" class="rt-open" data-act="open-day" data-day="' + (i + 1) + '" id="rt-day-' + (i + 1) + '" aria-label="' + (i + 1) + '日目を開く">' + r + '</button>'; }).join('') + '</div>' +
-      lineLegend(usedLines(t)) + '<p class="sec-note">食事の「○」は日程の食事から、「宿」は宿の朝食・夕食つきから出しています。</p></section>';
+    var pts = pointCards(t);
+    if (pts) h += '<section class="sec">' + secHead('旅のポイント', {sub:'写真や ♡ の多い予定から'}) + pts + '</section>';
+    h += '<section class="sec">' + secHead('行程表', {count:t.days + NB + '日', end:'<span class="sec-hint itc-hint">右の矢印でその日を開きます</span>'}) +
+      '<div class="itc-legend">' + lineLegend(usedLines(t)) + markLegend() + '</div><div class="itc-list">' + itinCards(t, {open:true}).join('') + '</div>' +
+      '<p class="sec-note">食事の「○」は日程の食事から、「（宿）」は宿の朝食・夕食つきから出しています。◎ は料金を入れた観光・体験、★ は気になる所で ♡ の付いた所です。</p></section>';
     return h;
   }
   for (var d = 1; d <= t.days; d++) {
@@ -3583,7 +3662,7 @@ function routeHtml(t, d){
       return;
     }
     if (it.cat === 'stay' && stayForNight(t, d)) return;
-    joint(); node(esc(it.title)); lastPlace = it.place || '';
+    joint(); node(visitMark(it) + esc(it.title) + (it.cat === 'food' ? '<small>食事</small>' : ''), it.likes ? 'rt-node--liked' : ''); lastPlace = it.place || '';
   });
   var st = stayForNight(t, d);
   if (st) { joint(); node(esc(st.name) + '〈泊〉', 'rt-node--stay'); }
@@ -3675,6 +3754,52 @@ function todayDay(t){
   var s = pd(t.start); if (!s) return 0;
   var d = diffDays(s, today()) + 1;
   return d >= 1 && d <= t.days ? d : 0;
+}
+
+/* 旅行会社の日程表にならった印：◎ 入場・体験（料金あり）、○ 立ち寄り（見学・散策・買い物）。食事と宿は印なし */
+function visitMark(it){
+  if (it.cat === 'food' || it.cat === 'stay' || it.cat === 'move') return '';
+  var paid = Number(it.cost) > 0 && (it.cat === 'sight' || it.cat === 'activity');
+  return '<span class="rt-mk" aria-label="' + (paid ? '入場・体験' : '立ち寄り') + '">' + (paid ? '◎' : '○') + '</span>';
+}
+function markLegend(){ return '<ul class="ln-legend mk-legend" aria-label="印の見方"><li><span class="rt-mk" aria-hidden="true">◎</span>入場・体験（料金あり）</li><li><span class="rt-mk" aria-hidden="true">○</span>立ち寄り</li><li><span class="mk-star" aria-hidden="true">★</span>みんなの行きたい所</li></ul>'; }
+function mealMarks(t, d){
+  var m = meals(t, d), one = function(v, k){ var on = v !== '－'; return '<span class="itc-meal' + (on ? ' is-on' : '') + '"><b aria-hidden="true">' + (on ? '○' : '×') + '</b>' + k + (v === '宿' ? '<small>（宿）</small>' : '') + '<span class="sr">' + (on ? 'あり' : 'なし') + '</span></span>'; };
+  return one(m.breakfast, '朝') + one(m.lunch, '昼') + one(m.dinner, '夕');
+}
+/* 行程のカード（びゅう・HIS・JTB などの日程表の形）：日の帯・行程・宿泊・食事 */
+function itinCards(t, opt){
+  opt = opt || {};
+  var out = [];
+  for (var d = 1; d <= t.days; d++) {
+    var dt = dayDate(t, d), st = stayForNight(t, d), ds = dayStyle(d);
+    var liked = t.items.filter(function(x){ return x.day === d && x.likes > 0; });
+    var stayInfo = st ? [st.breakfast ? '朝食つき' : '', st.dinner ? '夕食つき' : '', st.rooms ? '部屋割りあり' : '', st.checkin ? 'チェックイン ' + tm(st.checkin) : ''].filter(Boolean).join(' · ') : '';
+    out.push('<article class="itc" style="--day-c:' + ds.c + '">' +
+      '<div class="itc__day"><small>DAY</small><b class="num">' + d + '</b><span>日目</span>' + (dt ? '<span class="itc__date num">' + md(dt) + '</span>' : '') + '</div>' +
+      '<div class="itc__rows">' +
+        '<div class="itc__row"><span class="itc__label">' + icon('train') + '行程</span><div class="itc__body">' + (t.dayTitles[d] ? '<p class="itc__title">' + esc(t.dayTitles[d]) + '</p>' : '') + '<div class="rt-route">' + routeHtml(t, d) + '</div>' +
+          (liked.length ? '<p class="itc__star">★ みんなの行きたい所：' + liked.map(function(x){ return esc(x.title) + '（♡' + x.likes + '）'; }).join('・') + '</p>' : '') + '</div></div>' +
+        '<div class="itc__row"><span class="itc__label">' + icon('building') + '宿泊</span><div class="itc__body">' + (st ? '<b>' + esc(st.name) + '</b>' + (stayInfo ? '<span class="itc__sub">' + esc(stayInfo) + '</span>' : '') : '<span class="muted">' + (d === t.days ? '—（最終日）' : '未定') + '</span>') + '</div></div>' +
+        '<div class="itc__row"><span class="itc__label">' + catMark('food') + '食事</span><div class="itc__body itc__meals">' + mealMarks(t, d) + '</div></div>' +
+      '</div>' + (opt.open ? '<button type="button" class="itc__open" data-act="open-day" data-day="' + d + '" id="rt-day-' + d + '" aria-label="' + d + '日目の日程を開く">' + icon('chevron-right') + '<span class="itc__open-t" aria-hidden="true">この日を日ごとで開く</span></button>' : '') + '</article>');
+  }
+  return out;
+}
+/* 旅のポイント（ツアーのポイントの形）：写真や ♡ の多い予定を 3 つまで */
+function tripPoints(t){
+  var c = t.items.filter(function(x){ return x.cat !== 'move' && x.cat !== 'stay' && ((x.photo && x.photo.src && x.photo.credit) || x.likes > 0); });
+  c.sort(function(a, b){ return ((b.photo ? 2 : 0) + (b.likes || 0)) - ((a.photo ? 2 : 0) + (a.likes || 0)) || a.day - b.day; });
+  return c.slice(0, 3);
+}
+function pointCards(t, forPrint){
+  var ps = tripPoints(t); if (!ps.length) return '';
+  return '<ol class="tpts' + (forPrint ? ' tpts--print' : '') + '">' + ps.map(function(x, i){
+    var c = cat(x.cat), art = x.photo && x.photo.credit ? '<span class="tpts__img"><img src="' + esc(bigThumb(x.photo.src)) + '" alt=""></span>' : '<span class="tpts__img km1-pat" data-pattern="' + c.pattern + '" style="--km1-cat:var(--cat-' + c.color + ')" aria-hidden="true"></span>';
+    return '<li class="tpts__item">' + art + '<div class="tpts__text"><span class="tpts__no">POINT ' + (i + 1) + '</span><b>' + esc(x.title) + '</b><span class="tpts__meta">' + x.day + '日目' + (x.start ? ' ' + tm(x.start) : '') + (x.likes ? ' · ♡' + x.likes : '') + '</span>' +
+      (x.memo ? '<span class="tpts__memo">' + esc(String(x.memo).slice(0, 60)) + '</span>' : '') +
+      (x.photo && x.photo.credit ? '<span class="tpts__credit">写真：' + esc(String(x.photo.credit.artist).slice(0, 24)) + '（' + esc(x.photo.credit.license) + '）</span>' : '') + '</div></li>';
+  }).join('') + '</ol>';
 }
 
 /* ---------- おすすめ ---------- */
@@ -3925,9 +4050,10 @@ function bkSections(t, paper){
       ov.push(blk(bkH2('集合と解散'), {kwn:true}));
       ov.push(blk('<div class="bk-meet">' + mrow('集合', s0 ? md(s0) : '1日目', t.meet) + mrow('解散', s1 ? md(s1) : t.days + '日目', t.disband) + '</div>'));
     }
-    var it = itineraryTable(t);
-    ov.push(blk(bkH2('行程表') + it.head, {kwn:true}));
-    it.rows.forEach(function(r){ ov.push(blk(r, {cont:bkH2('行程表', 'つづき') + it.head})); });
+    if (b.photos) { var pc = pointCards(t, true); if (pc) { ov.push(blk(bkH2('旅のポイント'), {kwn:true})); ov.push(blk(pc)); } }
+    var lg = '<div class="itc-legend">' + lineLegend(usedLines(t)) + markLegend() + '</div>';
+    ov.push(blk(bkH2('行程表') + lg, {kwn:true}));
+    itinCards(t).forEach(function(r){ ov.push(blk(r, {cont:bkH2('行程表', 'つづき')})); });
     if (t.members.length) {
       ov.push(blk(bkH2('参加する人', t.members.length + NB + '人'), {kwn:true}));
       t.members.forEach(function(m){
@@ -5812,6 +5938,7 @@ function wishToDay(t, w, d){
   if (st != null) { it.start = hhmm(st); it.end = hhmm(st + dur); }
   if (w.lat != null) { it.lat = w.lat; it.lng = w.lng; it.geoQ = geoQuery(t, it); }
   if (w.photo) it.photo = w.photo;
+  if (likeCount(w)) it.likes = likeCount(w);
   if (w.refs) it.refs = w.refs;
   t.items.push(it);
   w.day = d; ui.pickWish = null;
@@ -6782,7 +6909,7 @@ function draftDialog(t){
             var it = {id:uid(), day:g.day, start:raw(r.start), end:raw(r.start + r.mins), cost:'', costUnit:'person', memo:'', url:''};
             if (r.p) {
               Object.assign(it, {title:r.p.name, place:r.p.name, cat:r.p.cat, source:r.p.src, url:r.p.url, memo:r.p.note, lat:r.p.lat, lng:r.p.lng});
-              if (r.p.photo) it.photo = r.p.photo; if (r.p.refs) it.refs = r.p.refs;
+              if (r.p.photo) it.photo = r.p.photo; if (r.p.refs) it.refs = r.p.refs; if (r.p.liked) it.likes = r.p.liked;
               it.geoQ = geoQuery(t, it);
               if (r.p.wish) r.p.wish.day = g.day;
             } else Object.assign(it, {title:r.lunch ? '昼食' : '夕食', cat:'food', place:''});

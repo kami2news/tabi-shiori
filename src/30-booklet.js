@@ -47,9 +47,10 @@ function bkSections(t, paper){
       ov.push(blk(bkH2('集合と解散'), {kwn:true}));
       ov.push(blk('<div class="bk-meet">' + mrow('集合', s0 ? md(s0) : '1日目', t.meet) + mrow('解散', s1 ? md(s1) : t.days + '日目', t.disband) + '</div>'));
     }
-    var it = itineraryTable(t);
-    ov.push(blk(bkH2('行程表') + it.head, {kwn:true}));
-    it.rows.forEach(function(r){ ov.push(blk(r, {cont:bkH2('行程表', 'つづき') + it.head})); });
+    if (b.photos) { var pc = pointCards(t, true); if (pc) { ov.push(blk(bkH2('旅のポイント'), {kwn:true})); ov.push(blk(pc)); } }
+    var lg = '<div class="itc-legend">' + lineLegend(usedLines(t)) + markLegend() + '</div>';
+    ov.push(blk(bkH2('行程表') + lg, {kwn:true}));
+    itinCards(t).forEach(function(r){ ov.push(blk(r, {cont:bkH2('行程表', 'つづき')})); });
     if (t.members.length) {
       ov.push(blk(bkH2('参加する人', t.members.length + NB + '人'), {kwn:true}));
       t.members.forEach(function(m){

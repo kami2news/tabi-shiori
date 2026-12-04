@@ -99,7 +99,7 @@ function draftDialog(t){
             var it = {id:uid(), day:g.day, start:raw(r.start), end:raw(r.start + r.mins), cost:'', costUnit:'person', memo:'', url:''};
             if (r.p) {
               Object.assign(it, {title:r.p.name, place:r.p.name, cat:r.p.cat, source:r.p.src, url:r.p.url, memo:r.p.note, lat:r.p.lat, lng:r.p.lng});
-              if (r.p.photo) it.photo = r.p.photo; if (r.p.refs) it.refs = r.p.refs;
+              if (r.p.photo) it.photo = r.p.photo; if (r.p.refs) it.refs = r.p.refs; if (r.p.liked) it.likes = r.p.liked;
               it.geoQ = geoQuery(t, it);
               if (r.p.wish) r.p.wish.day = g.day;
             } else Object.assign(it, {title:r.lunch ? '昼食' : '夕食', cat:'food', place:''});

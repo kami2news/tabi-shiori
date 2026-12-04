@@ -31,6 +31,8 @@ async def main():
             await pg.goto((ROOT/'index.html').as_uri() + '#trip-%s-schedule' % tid); await pg.reload(); await pg.wait_for_timeout(300)
             await pg.click('[data-act="sched-view"][data-view="map"]'); await pg.wait_for_timeout(400)
             await scan(pg, theme + ':map', out)
+            await pg.click('[data-act="sched-view"][data-view="table"]'); await pg.wait_for_timeout(300)
+            await scan(pg, theme + ':itinerary', out)
             await pg.goto((ROOT/'index.html').as_uri() + '#shiori-' + tid); await pg.wait_for_timeout(1200)
             await scan(pg, theme + ':booklet', out)
             await pg.goto((ROOT/'index.html').as_uri() + '#about'); await pg.wait_for_timeout(300)

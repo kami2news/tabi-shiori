@@ -207,6 +207,13 @@ async def main():
         check('地図：日を選ぶとその日だけ', await pg.locator('.tpin').count() <= pins)
         await pg.click('[data-act="sched-view"][data-view="day"]'); await pg.wait_for_timeout(300)
 
+        # 行程表：旅行会社の日程表の形（日の帯・行程・宿泊・食事）
+        await pg.click('[data-act="sched-view"][data-view="table"]'); await pg.wait_for_timeout(300)
+        cards = await pg.locator('.itc').count(); meal = await pg.inner_text('.itc >> nth=0')
+        check('行程表：日ごとのカードに行程・宿泊・食事', cards == 3 and '宿泊' in meal and '朝' in meal and '夕' in meal, (cards, meal[:120]))
+        await pg.click('#rt-day-2'); await pg.wait_for_timeout(300)
+        check('行程表：矢印でその日を開く', await pg.locator('#sec-day-2').count() == 1)
+
         # 確かめた営業時間・料金
         await pg.locator('#sec-day-1 .etl-main[data-act=edit-item]').nth(1).click(); await pg.wait_for_timeout(200)
         await pg.fill('[name=hours]', '9:00〜17:00 月曜休み'); await pg.fill('[name=feeNote]', '大人 320円')
