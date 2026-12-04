@@ -7669,9 +7669,13 @@ function curOptions(t, sel){
 }
 
 /* 外務省 海外安全情報オープンデータ（国別・軽量版の XML） */
-var mofa = {};
+/* 国別の XML は 1 MB ほどあるので、読み取った結果だけを端末に 1 時間覚えておく */
+var mofa = {}, MOFA_LS = 'tabi-shiori-mofa';
+function mofaSaved(){ try { return JSON.parse(localStorage.getItem(MOFA_LS) || '{}'); } catch(e){ return {}; } }
 function loadMofa(code, force){
-  if (!code || (!force && mofa[code] && (mofa[code].status === 'busy' || (mofa[code].status === 'ok' && Date.now() - mofa[code].at < 3600e3)))) return;
+  if (!code) return;
+  if (!force && !mofa[code]) { var sv = mofaSaved()[code]; if (sv && Date.now() - sv.at < 3600e3) mofa[code] = sv; }
+  if (!force && mofa[code] && (mofa[code].status === 'busy' || (mofa[code].status === 'ok' && Date.now() - mofa[code].at < 3600e3))) return;
   mofa[code] = {status:'busy'};
   fetch('https://www.ezairyu.mofa.go.jp/opendata/country/' + code + 'L.xml').then(function(r){ if (!r.ok) throw new Error('http ' + r.status); return r.text(); })
     .then(function(x){
@@ -7682,6 +7686,7 @@ function loadMofa(code, force){
         .filter(function(s){ return s.title && /^https:\/\/www\.anzen\.mofa\.go\.jp\//.test(s.url); }).slice(0, 3);
       mofa[code] = {status:'ok', at:Date.now(), level:lv, inf:inf, title:g('riskTitle'), url:/^https:\/\/www\.anzen\.mofa\.go\.jp\//.test(g('riskUrl')) ? g('riskUrl') : '', spots:spots,
         page:cd ? 'https://www.anzen.mofa.go.jp/info/pcinfectionspothazardinfo_' + String(cd).padStart(3, '0') + '.html' : 'https://www.anzen.mofa.go.jp/', mod:(d.documentElement.getAttribute('lastModified') || '').slice(0, 16)};
+      try { var all = mofaSaved(); all[code] = mofa[code]; localStorage.setItem(MOFA_LS, JSON.stringify(all)); } catch(e){}
       refreshAbroad();
     })
     .catch(function(){ mofa[code] = {status:'error'}; refreshAbroad(); });
