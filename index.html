@@ -2344,6 +2344,8 @@ section.drop-day{outline:2px dashed var(--brand);outline-offset:4px;border-radiu
 .day-empty{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-sm) var(--space-md);margin:var(--space-md) 0 var(--space-sm);padding:var(--space-md);border:1px dashed var(--stroke-strong);border-radius:8px;font:400 14px/22px var(--font-sans);color:var(--ink-secondary)}
 .day-empty p{flex:1;min-width:12em;margin:0}
 .day-empty>.km1-icon{flex:none;width:24px;height:24px;color:var(--brand-ink,#10218B)}
+/* 暗い画面では、日の色の見本と見出しの帯を明るくして見分けやすく（地図の線は明るいタイルの上なのでそのまま） */
+@media (prefers-color-scheme:dark){.map-day svg,.day-sec>.sec-head::before{filter:brightness(1.9) saturate(.9)}.wpick__day,.draft-day,.map-sel{border-left-color:color-mix(in srgb,var(--day-c) 55%,#fff)}}
 </style>
 </head>
 <body>
