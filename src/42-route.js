@@ -99,7 +99,7 @@ function unregisteredStays(t){
 function stayNameFrom(it){
   var p = String(it.place || '').trim();
   if (p && STAY_WORD.test(p) && !/[都道府県市区町村]\S*\d/.test(p)) return p;
-  var n = String(it.title || '').replace(/[\s　]*(に)?(チェックイン|泊まる|宿泊|到着|へ)$/, '').replace(/^(チェックイン|宿泊)[\s　：:・]*/, '').trim();
+  var n = String(it.title || '').replace(/[\s　]*[（(][^）)]*\d+\s*泊目[^）)]*[）)]/g, '').replace(/[\s　]*(に)?(チェックイン|泊まる|宿泊|到着|へ)$/, '').replace(/^(チェックイン|宿泊)[\s　：:・]*/, '').trim();
   return n || p || it.title;
 }
 /* 何泊か：次の夜からも宿が空いていて、別の宿らしい予定がなければ続けて泊まるとみる */
@@ -107,7 +107,8 @@ function stayNightsGuess(t, it){
   var n = 1;
   for (var d = it.day + 1; d < t.days; d++) {
     if (stayForNight(t, d)) break;
-    if (t.items.some(function(x){ return x.day === d && x !== it && stayLikeItem(t, x); })) break;
+    var other = t.items.filter(function(x){ return x.day === d && x !== it && stayLikeItem(t, x); });
+    if (other.some(function(x){ return stayNameFrom(x) !== stayNameFrom(it); })) break;
     n++;
   }
   return Math.min(7, n);
@@ -122,5 +123,7 @@ function itemToStay(t, it){
   stayDialog(t, null, {name:name, day:it.day, nights:stayNightsGuess(t, it), checkin:it.start || '', address:addr, book:it.book || 'done', bookSite:it.bookSite || '', bookNo:it.bookNo || '', memo:it.memo || '',
     focus:'#item-' + it.id,
     intro:'<p class="sec-note">' + icon('status-info') + '日程の「' + esc(it.title) + '」から入れました。泊まる数とチェックインを確かめて「追加」を押します。日程の予定はそのまま残ります。</p>'},
-    function(){ if (it.cat !== 'stay') it.cat = 'stay'; toast('「' + name + '」を宿に入れました。行程表の「宿泊」に出ます。', {kind:'success'}); });
+    function(r){
+      t.items.forEach(function(x){ if ((x === it || (stayLikeItem(t, x) && stayNameFrom(x) === name)) && x.day >= r.day && x.day < r.day + r.nights) x.cat = 'stay'; });
+      toast('「' + name + '」を宿に入れました。行程表の「宿泊」に出ます。', {kind:'success'}); });
 }

@@ -275,7 +275,8 @@ async def main():
           meet:{place:'東京駅',time:'07:30'},disband:{place:'',time:''},items:[
           {id:'rtm1',day:1,cat:'move',mode:'shinkansen',title:'新幹線で金沢へ',start:'08:00',end:'10:30'},
           {id:'rtm2',day:1,cat:'sight',title:'金沢駅の鼓門',place:'金沢駅',start:'10:40',end:'11:00'},
-          {id:'rtm3',day:1,cat:'other',title:'ホテル金沢にチェックイン',start:'15:00'}]});localStorage.setItem('tabi-shiori:draft',JSON.stringify(d));})()""")
+          {id:'rtm3',day:1,cat:'other',title:'ホテル金沢にチェックイン',start:'15:00'},
+          {id:'rtm5',day:2,cat:'other',title:'ホテル金沢（2 泊目）'}]});localStorage.setItem('tabi-shiori:draft',JSON.stringify(d));})()""")
         await pg.goto(URL + '#trip-rt000001-schedule'); await pg.reload(); await pg.wait_for_timeout(600)
         check('移動に「時刻と経路」のボタン（出発・到着を前後から補う）', await pg.locator('[data-act=route][data-id=rtm1]').count() == 1)
         await pg.click('[data-act=route][data-id=rtm1]'); await pg.wait_for_timeout(200)
@@ -287,10 +288,10 @@ async def main():
         check('宿らしい予定に「宿として入れる」の案内', await pg.locator('[data-act=item-to-stay][data-id=rtm3]').count() == 1)
         await pg.click('[data-act=item-to-stay][data-id=rtm3]'); await pg.wait_for_timeout(200)
         nm = await pg.input_value('.dlg [name=name]'); ni = await pg.input_value('.dlg [name=nights]')
-        check('宿の名前と泊まる数を補う', nm == 'ホテル金沢' and ni == '2', (nm, ni))
+        check('宿の名前と泊まる数を補う（同じ宿の「2 泊目」は続けて泊まるとみる）', nm == 'ホテル金沢' and ni == '2', (nm, ni))
         await pg.click('.dlg button[type=submit]'); await pg.wait_for_timeout(300)
-        st = await pg.evaluate("(function(){var t=JSON.parse(localStorage.getItem('tabi-shiori:draft')).data.trips.filter(function(x){return x.id==='rt000001'})[0];return [t.stays.length,t.stays[0]&&t.stays[0].checkin,t.items[2].cat].join(',')})()")
-        check('宿に入り、予定は宿の印に変わる', st == '1,15:00,stay', st)
+        st = await pg.evaluate("(function(){var t=JSON.parse(localStorage.getItem('tabi-shiori:draft')).data.trips.filter(function(x){return x.id==='rt000001'})[0];return [t.stays.length,t.stays[0]&&t.stays[0].checkin,t.items[2].cat,t.items[3].cat].join(',')})()")
+        check('宿に入り、同じ宿の 2 泊目の予定も宿の印に変わる', st == '1,15:00,stay,stay', st)
         check('入れたあとは案内が消える', await pg.locator('[data-act=item-to-stay]').count() == 0)
         await pg.click('.km1-seg [data-view=table]'); await pg.wait_for_timeout(200)
         itc = await pg.inner_text('.itc-list')
