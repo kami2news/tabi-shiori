@@ -3758,7 +3758,7 @@ function todayDay(t){
 
 /* 旅行会社の日程表にならった印：◎ 入場・体験（料金あり）、○ 立ち寄り（見学・散策・買い物）。食事と宿は印なし */
 function visitMark(it){
-  if (it.cat === 'food' || it.cat === 'stay' || it.cat === 'move') return '';
+  if (['sight', 'shop', 'activity'].indexOf(it.cat) < 0) return '';
   var paid = Number(it.cost) > 0 && (it.cat === 'sight' || it.cat === 'activity');
   return '<span class="rt-mk" aria-label="' + (paid ? '入場・体験' : '立ち寄り') + '">' + (paid ? '◎' : '○') + '</span>';
 }
