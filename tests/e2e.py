@@ -270,6 +270,33 @@ async def main():
         nd2 = await pg.evaluate("(function(){var d=JSON.parse(localStorage.getItem('tabi-shiori:draft')).data;var t=d.trips.filter(function(x){return x.title==='金沢でのんびり'})[0];return t.items.length})()")
         check('下書き：元に戻すで消える', nd2 == 0, nd2)
 
+        # 交通のつなぎと、宿の入れ方の案内
+        await pg.evaluate("""(()=>{var d=JSON.parse(localStorage.getItem('tabi-shiori:draft'));d.data.trips.push({id:'rt000001',title:'経路と宿',destination:'石川県金沢市',start:'2027-03-01',days:3,
+          meet:{place:'東京駅',time:'07:30'},disband:{place:'',time:''},items:[
+          {id:'rtm1',day:1,cat:'move',mode:'shinkansen',title:'新幹線で金沢へ',start:'08:00',end:'10:30'},
+          {id:'rtm2',day:1,cat:'sight',title:'金沢駅の鼓門',place:'金沢駅',start:'10:40',end:'11:00'},
+          {id:'rtm3',day:1,cat:'other',title:'ホテル金沢にチェックイン',start:'15:00'}]});localStorage.setItem('tabi-shiori:draft',JSON.stringify(d));})()""")
+        await pg.goto(URL + '#trip-rt000001-schedule'); await pg.reload(); await pg.wait_for_timeout(600)
+        check('移動に「時刻と経路」のボタン（出発・到着を前後から補う）', await pg.locator('[data-act=route][data-id=rtm1]').count() == 1)
+        await pg.click('[data-act=route][data-id=rtm1]'); await pg.wait_for_timeout(200)
+        yh = await pg.get_attribute('.dlg a[href*="transit.yahoo.co.jp"]', 'href')
+        check('乗換案内へ出発・到着・日にち・時刻を渡す', 'from=%E6%9D%B1%E4%BA%AC%E9%A7%85' in yh and 'to=%E9%87%91%E6%B2%A2%E9%A7%85' in yh and '&m=03&d=01' in yh and 'hh=08' in yh, yh)
+        await pg.click('.dlg [data-dlg=extra]'); await pg.wait_for_timeout(300)
+        fr = await pg.evaluate("(function(){var t=JSON.parse(localStorage.getItem('tabi-shiori:draft')).data.trips.filter(function(x){return x.id==='rt000001'})[0];var i=t.items.filter(function(x){return x.id==='rtm1'})[0];return i.from+'>'+i.to})()")
+        check('補った出発・到着を予定に入れられる', fr == '東京駅>金沢駅', fr)
+        check('宿らしい予定に「宿として入れる」の案内', await pg.locator('[data-act=item-to-stay][data-id=rtm3]').count() == 1)
+        await pg.click('[data-act=item-to-stay][data-id=rtm3]'); await pg.wait_for_timeout(200)
+        nm = await pg.input_value('.dlg [name=name]'); ni = await pg.input_value('.dlg [name=nights]')
+        check('宿の名前と泊まる数を補う', nm == 'ホテル金沢' and ni == '2', (nm, ni))
+        await pg.click('.dlg button[type=submit]'); await pg.wait_for_timeout(300)
+        st = await pg.evaluate("(function(){var t=JSON.parse(localStorage.getItem('tabi-shiori:draft')).data.trips.filter(function(x){return x.id==='rt000001'})[0];return [t.stays.length,t.stays[0]&&t.stays[0].checkin,t.items[2].cat].join(',')})()")
+        check('宿に入り、予定は宿の印に変わる', st == '1,15:00,stay', st)
+        check('入れたあとは案内が消える', await pg.locator('[data-act=item-to-stay]').count() == 0)
+        await pg.click('.km1-seg [data-view=table]'); await pg.wait_for_timeout(200)
+        itc = await pg.inner_text('.itc-list')
+        check('行程表の宿泊に出る', itc.count('ホテル金沢') >= 2 and '未定' not in itc, itc[:300])
+        await pg.click('.km1-seg [data-view=day]'); await pg.wait_for_timeout(100)
+
         # 版の読み替え（版 1 の書き出しを読み込む）
         old = {"app": "tabi-shiori", "version": 1, "trips": [{"id": "abcd1234", "title": "古い旅", "days": 1, "members": [{"id": "m1", "name": "A"}, {"id": "m2", "name": "B"}],
                "packing": [{"id": "p1", "group": "貴重品", "name": "財布", "done": False}, {"id": "p2", "group": "そのほか", "name": "テント", "owner": "A", "done": True}], "items": []}]}

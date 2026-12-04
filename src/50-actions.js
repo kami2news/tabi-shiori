@@ -39,6 +39,8 @@ document.addEventListener('click', function(e){
     case 'import': importDialog(); break;
     case 'add-item': itemDialog(t, null, parseInt(el.dataset.day, 10)); break;
     case 'edit-item': itemDialog(t, find(t.items, el.dataset.id)); break;
+    case 'route': { var ri = find(t.items, el.dataset.id); if (ri) routeDialog(t, ri); break; }
+    case 'item-to-stay': { var si = find(t.items, el.dataset.id); if (si) itemToStay(t, si); break; }
     case 'add-exp': expDialog(t); break;
     case 'edit-exp': expDialog(t, find(t.expenses, el.dataset.id)); break;
     case 'add-note': noteDialog(t); break;
@@ -417,6 +419,7 @@ function recCheck(t, c){
   if (c.act === 'goto-stay') { go('#trip-' + t.id + '-stay'); stayDialog(t); return; }
   if (c.act === 'goto-events') { go('#trip-' + t.id + '-wish'); var es = document.getElementById('cand-events-title'); if (es) { es.tabIndex = -1; es.scrollIntoView({block:'start'}); es.focus(); } return; }
   if (c.act === 'edit-item') { itemDialog(t, find(t.items, c.id)); return; }
+  if (c.act === 'item-to-stay') { var si = find(t.items, c.id); if (si) itemToStay(t, si); return; }
   if (c.act === 'book') { var bi = find(t.items, c.id); bookDialog(t, bi || find(t.stays, c.id), !bi); return; }
   if (c.act === 'open-day') { ui.schedView = 'day'; focusAfter = '#add-day-' + c.day; go('#trip-' + t.id + '-schedule'); var sec = document.getElementById('sec-day-' + c.day); if (sec) sec.scrollIntoView({block:'start'}); return; }
   if (c.act === 'add-item-at') { itemDialog(t, null, c.day, {start:c.start || '', cat:c.cat || 'sight', title:c.title || ''}); return; }

@@ -1,7 +1,7 @@
 /* ---------- 項目を足す・直すダイアログ（共通の形）---------- */
 /* fields: [{name, label, type:'text'|'time'|'tel'|'url'|'number'|'textarea'|'select'|'check', hint, required, options:[[value,label]], wide}] */
 function formDialog(o){
-  var v = o.value || {}, isNew = !o.value;
+  var v = o.value || o.prefill || {}, isNew = !o.value;
   var ctl = function(f){
     var id = 'g-' + f.name, cur = v[f.name] == null ? (f.def == null ? '' : f.def) : v[f.name];
     var desc = ' aria-describedby="' + id + '-hint"';
@@ -58,9 +58,9 @@ function memberDialog(t, m){
     onSave:function(r, isNew){ if (isNew) t.members.push(r); }, focusOf:function(r){ return '#member-' + r.id; },
     onDelete:function(){ removeWithUndo(t, 'members', m, m.name, '#add-member'); }});
 }
-function stayDialog(t, s){
+function stayDialog(t, s, pre, after){
   var dayOpts = []; for (var d = 1; d <= Math.max(1, t.days); d++) dayOpts.push([d, dayLabel(t, d) + 'の夜']);
-  formDialog({value:s, addTitle:'宿を追加', editTitle:'宿を編集', deleteLabel:'この宿を削除', addFocus:'#add-stay',
+  formDialog({value:s, prefill:pre, intro:pre && pre.intro, addTitle:pre ? '宿として入れる' : '宿を追加', editTitle:'宿を編集', deleteLabel:'この宿を削除', addFocus:pre ? null : '#add-stay',
     fields:[{name:'name', label:'宿の名前', required:true, hint:'例：ホテル金沢駅前'},
       {name:'day', label:'泊まり始める日', type:'select', options:dayOpts, def:1, half:true}, {name:'nights', label:'泊まる数', type:'select', options:[1,2,3,4,5,6,7].map(function(n){ return [n, n + ' 泊']; }), def:1, half:true},
       {name:'checkin', label:'チェックイン', type:'time', half:true}, {name:'checkout', label:'チェックアウト', type:'time', half:true},
@@ -68,7 +68,7 @@ function stayDialog(t, s){
       {name:'breakfast', label:'朝食つき（次の日の朝）', type:'check'}, {name:'dinner', label:'夕食つき', type:'check'},
       {name:'book', label:'予約', type:'select', options:BOOK_STATUS, def:'done'}, {name:'bookSite', label:'予約したサイト・会社', half:true}, {name:'bookNo', label:'予約番号', half:true},
       {name:'rooms', label:'部屋割り', type:'textarea', rows:3, hint:'例：301 号室　あや・みお'}, {name:'memo', label:'メモ', type:'textarea', rows:3, hint:'例：朝食は 7:00〜9:00、大浴場は 23:00 まで'}],
-    onSave:function(r, isNew){ r.day = parseInt(r.day, 10) || 1; r.nights = parseInt(r.nights, 10) || 1; if (isNew) t.stays.push(r); }, focusOf:function(r){ return '#stay-' + r.id; },
+    onSave:function(r, isNew){ r.day = parseInt(r.day, 10) || 1; r.nights = parseInt(r.nights, 10) || 1; if (isNew) t.stays.push(r); if (isNew && after) after(r); }, focusOf:function(r){ return pre && pre.focus ? pre.focus : '#stay-' + r.id; },
     onDelete:function(){ removeWithUndo(t, 'stays', s, s.name, '#add-stay'); }});
 }
 function wishDialog(t, w){

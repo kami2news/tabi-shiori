@@ -31,7 +31,9 @@ function scheduleChecks(t){
   var unv = t.items.filter(function(x){ return (x.source === 'claude' || x.source === 'wikipedia' || x.source === 'osm') && !x.verified; });
   if (unv.length) out.push({kind:'warn', text:'Claude の提案や Wikipedia から入れた予定が ' + unv.length + ' 件、まだ確かめていません（' + unv.slice(0, 3).map(function(x){ return '「' + x.title + '」'; }).join('') + (unv.length > 3 ? 'など' : '') + '）。営業日や時刻を公式の情報で確かめます。', act:'edit-item', id:unv[0].id, label:'確かめる'});
   if (t.days > 1 && !t.items.some(function(x){ return x.day === t.days && x.cat === 'move'; })) out.push({kind:'info', text:'最終日に帰りの移動が入っていません。', act:'add-item-at', day:t.days, start:'', cat:'move', title:'帰りの移動', label:'帰りの移動を足す'});
-  if (t.days > 1) for (var n = 1; n < t.days; n++) if (!stayForNight(t, n) && !t.items.some(function(x){ return x.day === n && x.cat === 'stay'; })) { out.push({kind:'info', text:dayLabel(t, n) + 'の夜に泊まる宿が決まっていません。', act:'goto-stay', label:'宿を足す'}); break; }
+  var us = unregisteredStays(t);
+  us.forEach(function(x){ out.push({kind:'info', text:dayLabel(t, x.day) + 'の「' + x.title + '」は、宿としてはまだ入っていません。宿として入れると、行程表の「宿泊」やしおりの「宿」のページに載ります。', act:'item-to-stay', id:x.id, label:'宿として入れる'}); });
+  if (t.days > 1) for (var n = 1; n < t.days; n++) if (!stayForNight(t, n) && !t.items.some(function(x){ return x.day === n && (x.cat === 'stay' || us.indexOf(x) >= 0); })) { out.push({kind:'info', text:dayLabel(t, n) + 'の夜に泊まる宿が決まっていません。', act:'goto-stay', label:'宿を足す'}); break; }
   var needs = t.stays.filter(function(s){ return s.book === 'need'; }).concat(sortByDay(t.items).filter(function(x){ return x.book === 'need'; }));
   needs.forEach(function(r){ out.push({kind:'warn', text:'「' + (r.name || r.title) + '」の予約がまだです。', act:'book', id:r.id, label:'予約サイトを開く'}); });
   return out.concat(eventChecks(t));

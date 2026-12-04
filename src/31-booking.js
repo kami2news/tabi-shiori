@@ -74,10 +74,7 @@ function bookLinks(c){
   }
   if (c.kind === 'rail' || c.kind === 'bus' || c.kind === 'ship' || c.kind === 'transit') {
     if (c.from && c.to) {
-      var tm0 = /^(\d{1,2}):(\d{2})/.exec(c.time || '') || [null, '8', '00'];
-      L.push({id:'yahoo', label:'Yahoo!乗換案内', url:'https://transit.yahoo.co.jp/search/result?from=' + q(c.from) + '&to=' + q(c.to) +
-        (d ? '&y=' + d.y + '&m=' + String(d.m).padStart(2, '0') + '&d=' + String(d.d).padStart(2, '0') : '') +
-        '&hh=' + String(+tm0[1]).padStart(2, '0') + '&m1=' + tm0[2][0] + '&m2=' + tm0[2][1] + '&type=1&ticket=ic&expkind=1&ws=3&s=0', prefill:true,
+      L.push({id:'yahoo', label:'Yahoo!乗換案内', url:yahooTransitUrl(c.from, c.to, d, c.time), prefill:true,
         note:c.kind === 'rail' ? 'JR 東日本の新幹線・特急なら、結果から「えきねっと」でそのまま買えます' : '時刻と運賃を確かめられます'});
     }
     if (c.kind === 'rail') {

@@ -59,7 +59,7 @@ function etlRow(t, it, list){
     '<span class="etl-spine" aria-hidden="true">' + (move ? '<span class="ln ln--v" data-line="' + k + '"></span>' : catMark(it.cat, 'etl-mark')) + '</span>' +
     '<span class="etl-body"><span class="etl-text"><span class="etl-title">' + esc(it.title) + (move ? '<span class="sr">（' + LINE_LABEL[k] + '）</span>' : '') + verifyBadge(it) + bookBadge(it) + '</span>' + (desc ? '<span class="etl-desc">' + esc(desc) + '</span>' : '') + '</span>' +
     (it.cost ? '<span class="etl-cost num">' + esc(costLabel(t, it.cost, it.costUnit)) + '</span>' : '') + '</span></button>' +
-    (list ? moveBtns(it, list) : (mapLink(itemMapUrl(t, it), (move ? '「' + it.title + '」の経路' : '「' + it.title + '」の場所') + 'を地図で開く') || '<span class="map-gap" aria-hidden="true"></span>')) + '</li>';
+    (list ? moveBtns(it, list) : ((move ? routeBtn(t, it) : mapLink(itemMapUrl(t, it), '「' + it.title + '」の場所を地図で開く')) || '<span class="map-gap" aria-hidden="true"></span>')) + '</li>';
 }
 function etlNote(text, warn){
   return '<li class="etl-note' + (warn ? ' etl-note--warn' : '') + '"><span class="etl-time"></span><span class="etl-spine" aria-hidden="true"></span><span class="etl-note__text">' + (warn ? icon('status-warning') : '') + text + '</span></li>';
@@ -77,14 +77,14 @@ function dayEditor(t, d){
   var nowRow = function(){ return '<li class="etl-now"><span class="etl-time num">' + now.getHours() + ':' + String(now.getMinutes()).padStart(2, '0') + '</span><span class="etl-spine" aria-hidden="true"><span class="etl-now__dot"></span></span><span class="etl-now__text">いま</span></li>'; };
   var L = dayLoad(t, d), tightBefore = {};
   if (L) L.tight.forEach(function(x){ tightBefore[x.b.id] = x; });
-  var lastLoc = null;
+  var lastLoc = null, stayHintFor = unregisteredStays(t).filter(function(x){ return x.day === d; })[0];
   items.forEach(function(it){
     if (it.cat === 'move') lastLoc = null;
     else {
       var pos = itemPos(t, it);
       if (pos && lastLoc) {
         var hp = hop(lastLoc.pos, pos), a = lastLoc.it, gapMin = a.start && it.start ? minutesOf(it.start) - minutesOf(a.end || a.start) : null;
-        if (hp.km >= 0.15) { var hn = hopNote(hp, gapMin); rows.push(etlNote(esc(hn.text), hn.warn)); }
+        if (hp.km >= 0.15) { var hn = hopNote(hp, gapMin); rows.push(etlNote('<span>' + esc(hn.text) + ' <a class="km1-link etl-dir" href="' + esc(hopDirUrl(lastLoc.pos, pos, hp.by)) + '" target="_blank" rel="noopener">道順<span class="sr">（「' + esc(a.title) + '」から「' + esc(it.title) + '」まで、地図で開く）</span></a></span>', hn.warn)); }
       }
       lastLoc = pos ? {it:it, pos:pos} : (geoQuery(t, it) ? null : lastLoc);
     }
@@ -97,6 +97,7 @@ function dayEditor(t, d){
       else if (prev.end && ns - pe >= 60) rows.push(etlNote('空き時間 ' + duration(prev.end, it.start)));
     }
     rows.push(etlRow(t, it, ui.reorderDay === d ? items : null));
+    if (stayHintFor === it && ui.reorderDay !== d && !store.readOnly) rows.push(stayHint(t, it));
     if (it.start) prev = it;
   });
   if (nowM != null && items.length) rows.push(nowRow());

@@ -196,6 +196,11 @@ button.etl-main:active{background:var(--surface-pressed)}
 .etl-note__text{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px dashed var(--stroke-subtle);font:400 12px/18px var(--font-sans);color:var(--ink-secondary)}
 .etl-note--warn .etl-note__text{color:var(--warning-ink);font-weight:600}
 .etl-note--warn .km1-icon{color:var(--warning-ink)}
+.etl-note__text{flex-wrap:wrap;column-gap:6px}
+.etl-dir{font-weight:600;white-space:nowrap}
+.etl-note--hint .etl-note__text{color:var(--ink-primary);gap:6px var(--space-sm);padding:var(--space-sm) 0}
+.etl-note--hint .etl-note__text>span{flex:1 1 14em}
+.etl-note--hint .km1-icon{color:var(--brand-ink)}
 @media (max-width:479px){.etl-main{grid-template-columns:3.6em 20px minmax(0,1fr);gap:0 var(--space-sm)}.etl-note{grid-template-columns:3.6em 20px minmax(0,1fr);gap:0 var(--space-sm)}.etl-time{font-size:15px}}
 .rt-screen{margin-top:var(--space-xs)}
 .rt-open{display:block;width:100%;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
@@ -912,7 +917,7 @@ section.drop-day{outline:2px dashed var(--brand);outline-offset:4px;border-radiu
 .wpick__day:hover{background:var(--surface-2,#f3f4f6)}
 .wboard-empty{display:flex;align-items:center;gap:var(--space-md);margin-top:var(--space-md);padding:var(--space-lg);border:1px dashed var(--stroke-strong);border-radius:var(--radius-lg,8px);color:var(--ink-secondary);font:400 14px/22px var(--font-sans)}
 .wboard-empty p{margin:0}
-.wboard-empty .km1-icon{flex:none;width:28px;height:28px;color:var(--brand-ink,#10218B)}
+.wboard-empty .km1-icon{flex:none;width:28px;height:28px;color:var(--brand-ink)}
 .day-faces{display:inline-flex;margin-left:var(--space-xs);vertical-align:middle}
 .day-faces img{width:26px;height:26px;border-radius:50%;object-fit:cover;border:2px solid var(--surface);margin-left:-6px;box-shadow:0 0 0 1px var(--stroke)}
 .day-faces img:first-child{margin-left:0}
@@ -962,7 +967,7 @@ section.drop-day{outline:2px dashed var(--brand);outline-offset:4px;border-radiu
 .draft-like .km1-icon{width:12px;height:12px;color:inherit}
 .day-empty{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-sm) var(--space-md);margin:var(--space-md) 0 var(--space-sm);padding:var(--space-md);border:1px dashed var(--stroke-strong);border-radius:8px;font:400 14px/22px var(--font-sans);color:var(--ink-secondary)}
 .day-empty p{flex:1;min-width:12em;margin:0}
-.day-empty>.km1-icon{flex:none;width:24px;height:24px;color:var(--brand-ink,#10218B)}
+.day-empty>.km1-icon{flex:none;width:24px;height:24px;color:var(--brand-ink)}
 /* 暗い画面では、日の色の見本と見出しの帯を明るくして見分けやすく（地図の線は明るいタイルの上なのでそのまま） */
 @media (prefers-color-scheme:dark){.map-day svg,.day-sec>.sec-head::before{filter:brightness(1.9) saturate(.9)}.wpick__day,.draft-day,.map-sel{border-left-color:color-mix(in srgb,var(--day-c) 55%,#fff)}}
 

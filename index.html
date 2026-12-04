@@ -1578,6 +1578,11 @@ button.etl-main:active{background:var(--surface-pressed)}
 .etl-note__text{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px dashed var(--stroke-subtle);font:400 12px/18px var(--font-sans);color:var(--ink-secondary)}
 .etl-note--warn .etl-note__text{color:var(--warning-ink);font-weight:600}
 .etl-note--warn .km1-icon{color:var(--warning-ink)}
+.etl-note__text{flex-wrap:wrap;column-gap:6px}
+.etl-dir{font-weight:600;white-space:nowrap}
+.etl-note--hint .etl-note__text{color:var(--ink-primary);gap:6px var(--space-sm);padding:var(--space-sm) 0}
+.etl-note--hint .etl-note__text>span{flex:1 1 14em}
+.etl-note--hint .km1-icon{color:var(--brand-ink)}
 @media (max-width:479px){.etl-main{grid-template-columns:3.6em 20px minmax(0,1fr);gap:0 var(--space-sm)}.etl-note{grid-template-columns:3.6em 20px minmax(0,1fr);gap:0 var(--space-sm)}.etl-time{font-size:15px}}
 .rt-screen{margin-top:var(--space-xs)}
 .rt-open{display:block;width:100%;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
@@ -2294,7 +2299,7 @@ section.drop-day{outline:2px dashed var(--brand);outline-offset:4px;border-radiu
 .wpick__day:hover{background:var(--surface-2,#f3f4f6)}
 .wboard-empty{display:flex;align-items:center;gap:var(--space-md);margin-top:var(--space-md);padding:var(--space-lg);border:1px dashed var(--stroke-strong);border-radius:var(--radius-lg,8px);color:var(--ink-secondary);font:400 14px/22px var(--font-sans)}
 .wboard-empty p{margin:0}
-.wboard-empty .km1-icon{flex:none;width:28px;height:28px;color:var(--brand-ink,#10218B)}
+.wboard-empty .km1-icon{flex:none;width:28px;height:28px;color:var(--brand-ink)}
 .day-faces{display:inline-flex;margin-left:var(--space-xs);vertical-align:middle}
 .day-faces img{width:26px;height:26px;border-radius:50%;object-fit:cover;border:2px solid var(--surface);margin-left:-6px;box-shadow:0 0 0 1px var(--stroke)}
 .day-faces img:first-child{margin-left:0}
@@ -2344,7 +2349,7 @@ section.drop-day{outline:2px dashed var(--brand);outline-offset:4px;border-radiu
 .draft-like .km1-icon{width:12px;height:12px;color:inherit}
 .day-empty{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-sm) var(--space-md);margin:var(--space-md) 0 var(--space-sm);padding:var(--space-md);border:1px dashed var(--stroke-strong);border-radius:8px;font:400 14px/22px var(--font-sans);color:var(--ink-secondary)}
 .day-empty p{flex:1;min-width:12em;margin:0}
-.day-empty>.km1-icon{flex:none;width:24px;height:24px;color:var(--brand-ink,#10218B)}
+.day-empty>.km1-icon{flex:none;width:24px;height:24px;color:var(--brand-ink)}
 /* 暗い画面では、日の色の見本と見出しの帯を明るくして見分けやすく（地図の線は明るいタイルの上なのでそのまま） */
 @media (prefers-color-scheme:dark){.map-day svg,.day-sec>.sec-head::before{filter:brightness(1.9) saturate(.9)}.wpick__day,.draft-day,.map-sel{border-left-color:color-mix(in srgb,var(--day-c) 55%,#fff)}}
 
@@ -3141,7 +3146,7 @@ function etlRow(t, it, list){
     '<span class="etl-spine" aria-hidden="true">' + (move ? '<span class="ln ln--v" data-line="' + k + '"></span>' : catMark(it.cat, 'etl-mark')) + '</span>' +
     '<span class="etl-body"><span class="etl-text"><span class="etl-title">' + esc(it.title) + (move ? '<span class="sr">（' + LINE_LABEL[k] + '）</span>' : '') + verifyBadge(it) + bookBadge(it) + '</span>' + (desc ? '<span class="etl-desc">' + esc(desc) + '</span>' : '') + '</span>' +
     (it.cost ? '<span class="etl-cost num">' + esc(costLabel(t, it.cost, it.costUnit)) + '</span>' : '') + '</span></button>' +
-    (list ? moveBtns(it, list) : (mapLink(itemMapUrl(t, it), (move ? '「' + it.title + '」の経路' : '「' + it.title + '」の場所') + 'を地図で開く') || '<span class="map-gap" aria-hidden="true"></span>')) + '</li>';
+    (list ? moveBtns(it, list) : ((move ? routeBtn(t, it) : mapLink(itemMapUrl(t, it), '「' + it.title + '」の場所を地図で開く')) || '<span class="map-gap" aria-hidden="true"></span>')) + '</li>';
 }
 function etlNote(text, warn){
   return '<li class="etl-note' + (warn ? ' etl-note--warn' : '') + '"><span class="etl-time"></span><span class="etl-spine" aria-hidden="true"></span><span class="etl-note__text">' + (warn ? icon('status-warning') : '') + text + '</span></li>';
@@ -3159,14 +3164,14 @@ function dayEditor(t, d){
   var nowRow = function(){ return '<li class="etl-now"><span class="etl-time num">' + now.getHours() + ':' + String(now.getMinutes()).padStart(2, '0') + '</span><span class="etl-spine" aria-hidden="true"><span class="etl-now__dot"></span></span><span class="etl-now__text">いま</span></li>'; };
   var L = dayLoad(t, d), tightBefore = {};
   if (L) L.tight.forEach(function(x){ tightBefore[x.b.id] = x; });
-  var lastLoc = null;
+  var lastLoc = null, stayHintFor = unregisteredStays(t).filter(function(x){ return x.day === d; })[0];
   items.forEach(function(it){
     if (it.cat === 'move') lastLoc = null;
     else {
       var pos = itemPos(t, it);
       if (pos && lastLoc) {
         var hp = hop(lastLoc.pos, pos), a = lastLoc.it, gapMin = a.start && it.start ? minutesOf(it.start) - minutesOf(a.end || a.start) : null;
-        if (hp.km >= 0.15) { var hn = hopNote(hp, gapMin); rows.push(etlNote(esc(hn.text), hn.warn)); }
+        if (hp.km >= 0.15) { var hn = hopNote(hp, gapMin); rows.push(etlNote('<span>' + esc(hn.text) + ' <a class="km1-link etl-dir" href="' + esc(hopDirUrl(lastLoc.pos, pos, hp.by)) + '" target="_blank" rel="noopener">道順<span class="sr">（「' + esc(a.title) + '」から「' + esc(it.title) + '」まで、地図で開く）</span></a></span>', hn.warn)); }
       }
       lastLoc = pos ? {it:it, pos:pos} : (geoQuery(t, it) ? null : lastLoc);
     }
@@ -3179,6 +3184,7 @@ function dayEditor(t, d){
       else if (prev.end && ns - pe >= 60) rows.push(etlNote('空き時間 ' + duration(prev.end, it.start)));
     }
     rows.push(etlRow(t, it, ui.reorderDay === d ? items : null));
+    if (stayHintFor === it && ui.reorderDay !== d && !store.readOnly) rows.push(stayHint(t, it));
     if (it.start) prev = it;
   });
   if (nowM != null && items.length) rows.push(nowRow());
@@ -3835,7 +3841,9 @@ function scheduleChecks(t){
   var unv = t.items.filter(function(x){ return (x.source === 'claude' || x.source === 'wikipedia' || x.source === 'osm') && !x.verified; });
   if (unv.length) out.push({kind:'warn', text:'Claude の提案や Wikipedia から入れた予定が ' + unv.length + ' 件、まだ確かめていません（' + unv.slice(0, 3).map(function(x){ return '「' + x.title + '」'; }).join('') + (unv.length > 3 ? 'など' : '') + '）。営業日や時刻を公式の情報で確かめます。', act:'edit-item', id:unv[0].id, label:'確かめる'});
   if (t.days > 1 && !t.items.some(function(x){ return x.day === t.days && x.cat === 'move'; })) out.push({kind:'info', text:'最終日に帰りの移動が入っていません。', act:'add-item-at', day:t.days, start:'', cat:'move', title:'帰りの移動', label:'帰りの移動を足す'});
-  if (t.days > 1) for (var n = 1; n < t.days; n++) if (!stayForNight(t, n) && !t.items.some(function(x){ return x.day === n && x.cat === 'stay'; })) { out.push({kind:'info', text:dayLabel(t, n) + 'の夜に泊まる宿が決まっていません。', act:'goto-stay', label:'宿を足す'}); break; }
+  var us = unregisteredStays(t);
+  us.forEach(function(x){ out.push({kind:'info', text:dayLabel(t, x.day) + 'の「' + x.title + '」は、宿としてはまだ入っていません。宿として入れると、行程表の「宿泊」やしおりの「宿」のページに載ります。', act:'item-to-stay', id:x.id, label:'宿として入れる'}); });
+  if (t.days > 1) for (var n = 1; n < t.days; n++) if (!stayForNight(t, n) && !t.items.some(function(x){ return x.day === n && (x.cat === 'stay' || us.indexOf(x) >= 0); })) { out.push({kind:'info', text:dayLabel(t, n) + 'の夜に泊まる宿が決まっていません。', act:'goto-stay', label:'宿を足す'}); break; }
   var needs = t.stays.filter(function(s){ return s.book === 'need'; }).concat(sortByDay(t.items).filter(function(x){ return x.book === 'need'; }));
   needs.forEach(function(r){ out.push({kind:'warn', text:'「' + (r.name || r.title) + '」の予約がまだです。', act:'book', id:r.id, label:'予約サイトを開く'}); });
   return out.concat(eventChecks(t));
@@ -4492,10 +4500,7 @@ function bookLinks(c){
   }
   if (c.kind === 'rail' || c.kind === 'bus' || c.kind === 'ship' || c.kind === 'transit') {
     if (c.from && c.to) {
-      var tm0 = /^(\d{1,2}):(\d{2})/.exec(c.time || '') || [null, '8', '00'];
-      L.push({id:'yahoo', label:'Yahoo!乗換案内', url:'https://transit.yahoo.co.jp/search/result?from=' + q(c.from) + '&to=' + q(c.to) +
-        (d ? '&y=' + d.y + '&m=' + String(d.m).padStart(2, '0') + '&d=' + String(d.d).padStart(2, '0') : '') +
-        '&hh=' + String(+tm0[1]).padStart(2, '0') + '&m1=' + tm0[2][0] + '&m2=' + tm0[2][1] + '&type=1&ticket=ic&expkind=1&ws=3&s=0', prefill:true,
+      L.push({id:'yahoo', label:'Yahoo!乗換案内', url:yahooTransitUrl(c.from, c.to, d, c.time), prefill:true,
         note:c.kind === 'rail' ? 'JR 東日本の新幹線・特急なら、結果から「えきねっと」でそのまま買えます' : '時刻と運賃を確かめられます'});
     }
     if (c.kind === 'rail') {
@@ -6273,10 +6278,137 @@ function importDialog(){
 
 
 
+/* ---------- 交通の時刻と経路へのつなぎ ----------
+   経路や時刻はこのサイトでは調べない。出発・到着・日にち・時刻を入れて、乗換案内や地図のサイトを開くだけ。
+   出発・到着が空の移動は、その前後の予定の場所（前の夜の宿・集合場所・次の予定）から補って見せる。 */
+
+function yahooTransitUrl(from, to, d, time){
+  var t0 = /^(\d{1,2}):(\d{2})/.exec(time || '') || [null, '8', '00'];
+  return 'https://transit.yahoo.co.jp/search/result?from=' + q(from) + '&to=' + q(to) +
+    (d ? '&y=' + d.y + '&m=' + String(d.m).padStart(2, '0') + '&d=' + String(d.d).padStart(2, '0') : '') +
+    '&hh=' + String(+t0[1]).padStart(2, '0') + '&m1=' + t0[2][0] + '&m2=' + t0[2][1] + '&type=1&ticket=ic&expkind=1&ws=3&s=0';
+}
+/* 予定の場所の呼び名（移動なら到着地） */
+function placeName(it, end){
+  if (it.cat === 'move') return end === 'from' ? it.from || '' : it.to || '';
+  return String(it.place || it.title || '').replace(/^(朝食|昼食|夕食|ランチ|ディナー)\s*[：:・]?\s*/, '').trim();
+}
+function moveEnds(t, it){
+  var its = sortItems(t.items.filter(function(x){ return x.day === it.day; })), i = its.indexOf(it), from = it.from || '', to = it.to || '', gf = false, gt = false;
+  if (!from) {
+    for (var a = i - 1; a >= 0 && !from; a--) from = placeName(its[a], 'to');
+    if (!from && it.day === 1) from = t.meet.place || '';
+    if (!from) { var s0 = stayForNight(t, it.day - 1); if (s0) from = s0.name; }
+    gf = !!from;
+  }
+  if (!to) {
+    for (var b = i + 1; b < its.length && !to; b++) to = placeName(its[b], 'from');
+    if (!to && it.day === t.days) to = t.disband.place || '';
+    if (!to) { var s1 = stayForNight(t, it.day); if (s1) to = s1.name; }
+    gt = !!to;
+  }
+  if (from && to && from === to) return {from:it.from || '', to:it.to || '', guessFrom:false, guessTo:false};
+  return {from:from, to:to, guessFrom:gf, guessTo:gt};
+}
+/* 地名に行き先を足して、同じ名前の別の場所に飛ばないようにする */
+function withArea(t, s){ var a = cityOf(t.destination); return a && s && s.indexOf(a) < 0 && !/駅|空港|港|インター|IC$/.test(s) ? s + ' ' + a : s; }
+function routeLinks(t, it, e){
+  var d = dayDate(t, it.day), dp = d ? ymdParts(d) : null, L = [], m = it.mode || '';
+  if (!e.from || !e.to) return L;
+  if (m === 'plane') {
+    L.push({label:'Google フライト', url:'https://www.google.com/travel/flights?q=' + q('Flights from ' + e.from + ' to ' + e.to + (dp ? ' on ' + dp.iso : '') + ' one way') + '&hl=ja&curr=JPY', note:'便と時刻を並べて比べる'});
+    L.push({label:'Google マップ', url:mapRouteUrl(e.from, e.to, 'train'), note:'空港までの行き方を見る'});
+    return L;
+  }
+  if (m === 'car' || m === 'walk' || m === 'bike') {
+    L.push({label:'Google マップ', url:mapRouteUrl(withArea(t, e.from), withArea(t, e.to), m), note:{car:'車の道順と時間', walk:'歩く道順と時間', bike:'自転車の道順'}[m]});
+    return L;
+  }
+  L.push({label:'Yahoo!乗換案内', url:yahooTransitUrl(e.from, e.to, dp, it.start), note:(dp ? md(d) + ' ' : '') + (it.start ? tm(it.start) + ' 発' : '8:00 発') + 'の時刻と運賃'});
+  L.push({label:'Google マップ', url:mapRouteUrl(withArea(t, e.from), withArea(t, e.to), m || 'train'), note:'電車・バスの経路を地図で'});
+  return L;
+}
+function routeBtn(t, it){
+  var e = moveEnds(t, it);
+  if (!e.from || !e.to) return '';
+  return '<button type="button" class="km1-btn km1-btn--subtle km1-btn--icon map-link" data-act="route" data-id="' + esc(it.id) + '" aria-label="「' + esc(it.title) + '」の時刻と経路を調べる">' + icon('map') + '</button>';
+}
+function routeDialog(t, it){
+  var e = moveEnds(t, it), L = routeLinks(t, it, e), d = dayDate(t, it.day);
+  var body;
+  if (!L.length) body = '<p>出発と到着が分かりません。予定を開いて「出発」と「到着」を入れると、時刻と経路を調べられます。</p>';
+  else {
+    body = '<p class="book-cond">' + icon('search') + '入れる条件：' + esc(e.from + ' → ' + e.to) + '（' + esc([d ? md(d) : '', it.start ? tm(it.start) + ' 発' : '', modeLabel(it.mode)].filter(Boolean).join('・')) + '）</p>' +
+      (e.guessFrom || e.guessTo ? '<p class="book-cond book-cond--sub">' + icon('status-info') + (e.guessFrom && e.guessTo ? '出発と到着' : e.guessFrom ? '出発' : '到着') + 'は、前後の予定や宿から入れました。違うときは予定を開いて直します。</p>' : '') +
+      '<ul class="book-links">' + L.map(function(x){
+        return '<li><a class="book-link" href="' + esc(x.url) + '" target="_blank" rel="noopener"><span class="book-link__name">' + esc(x.label) + '</span><span class="book-link__note">条件を入れて開く' + (x.note ? '・' + esc(x.note) : '') + '</span>' + icon('open-external') + '</a></li>';
+      }).join('') + '</ul>' +
+      '<p class="sec-note">このサイトでは経路や時刻を調べていません。開いた先の結果が、ダイヤ改正や運休を含めていちばん新しい情報です。各社とは提携していません。</p>';
+  }
+  var keep = (e.guessFrom || e.guessTo) && !store.readOnly;
+  openDialog({title:'「' + it.title + '」の時刻と経路', body:body, submitLabel:null, cancelLabel:'閉じる', focusSel:'#item-' + it.id,
+    extra:keep ? {label:'この出発・到着を予定に入れる', icon:'check', fn:function(){
+      var old = {from:it.from, to:it.to};
+      it.from = e.from; it.to = e.to; commit(); focusAfter = '#item-' + it.id; render();
+      toast('「' + it.title + '」に出発と到着を入れました。', {kind:'success', action:'元に戻す', onAction:function(){ it.from = old.from; it.to = old.to; commit(); render(); }});
+    }} : store.readOnly ? null : {label:'予定を開く', icon:'edit', fn:function(){ itemDialog(t, it); }}});
+}
+/* 予定と予定のあいだの道順（位置の分かる 2 か所を、地図サイトで開く） */
+function hopDirUrl(a, b, by){
+  return 'https://www.google.com/maps/dir/?api=1&origin=' + a.lat.toFixed(6) + ',' + a.lng.toFixed(6) + '&destination=' + b.lat.toFixed(6) + ',' + b.lng.toFixed(6) + '&travelmode=' + (by === 'walk' ? 'walking' : 'transit');
+}
+
+/* ---------- 宿の入れ方の案内 ----------
+   予定の中に「ホテル」「旅館」「チェックイン」などがあり、その夜の宿がまだ入っていないときに、宿として入れるよう勧める。
+   宿として入れると、行程表の「宿泊」・しおりの「宿」のページ・予約の一覧に載る。 */
+var STAY_WORD = /ホテル|旅館|民宿|ペンション|ゲストハウス|ホステル|宿坊|お宿|の宿|宿泊|チェックイン|コテージ|ロッジ|グランピング|hotel|ryokan|\binn\b|hostel/i;
+function stayLikeItem(t, it){
+  if (it.cat === 'move' || it.cat === 'food') return false;
+  if (t.days < 2 || it.day < 1 || it.day >= t.days) return false;
+  var s = it.title + ' ' + (it.place || '');
+  if (/チェックアウト|朝食|夕食|宿題|日帰り/.test(s)) return false;
+  return it.cat === 'stay' || STAY_WORD.test(s);
+}
+function unregisteredStays(t){
+  var seen = {};
+  return sortByDay(t.items).filter(function(it){
+    if (!stayLikeItem(t, it) || stayForNight(t, it.day) || seen[it.day]) return false;
+    seen[it.day] = 1; return true;
+  });
+}
+function stayNameFrom(it){
+  var p = String(it.place || '').trim();
+  if (p && STAY_WORD.test(p) && !/[都道府県市区町村]\S*\d/.test(p)) return p;
+  var n = String(it.title || '').replace(/[\s　]*(に)?(チェックイン|泊まる|宿泊|到着|へ)$/, '').replace(/^(チェックイン|宿泊)[\s　：:・]*/, '').trim();
+  return n || p || it.title;
+}
+/* 何泊か：次の夜からも宿が空いていて、別の宿らしい予定がなければ続けて泊まるとみる */
+function stayNightsGuess(t, it){
+  var n = 1;
+  for (var d = it.day + 1; d < t.days; d++) {
+    if (stayForNight(t, d)) break;
+    if (t.items.some(function(x){ return x.day === d && x !== it && stayLikeItem(t, x); })) break;
+    n++;
+  }
+  return Math.min(7, n);
+}
+function stayHint(t, it){
+  return '<li class="etl-note etl-note--hint"><span class="etl-time"></span><span class="etl-spine" aria-hidden="true"></span><span class="etl-note__text">' + icon('building') +
+    '<span>「' + esc(stayNameFrom(it)) + '」を宿として入れると、行程表の「宿泊」やしおりの「宿」のページに載ります。</span>' +
+    '<button type="button" class="km1-btn km1-btn--sm" data-act="item-to-stay" data-id="' + esc(it.id) + '">宿として入れる<span class="sr">（' + esc(it.title) + '）</span></button></span></li>';
+}
+function itemToStay(t, it){
+  var name = stayNameFrom(it), addr = it.place && it.place !== name ? it.place : '';
+  stayDialog(t, null, {name:name, day:it.day, nights:stayNightsGuess(t, it), checkin:it.start || '', address:addr, book:it.book || 'done', bookSite:it.bookSite || '', bookNo:it.bookNo || '', memo:it.memo || '',
+    focus:'#item-' + it.id,
+    intro:'<p class="sec-note">' + icon('status-info') + '日程の「' + esc(it.title) + '」から入れました。泊まる数とチェックインを確かめて「追加」を押します。日程の予定はそのまま残ります。</p>'},
+    function(){ if (it.cat !== 'stay') it.cat = 'stay'; toast('「' + name + '」を宿に入れました。行程表の「宿泊」に出ます。', {kind:'success'}); });
+}
+
 /* ---------- 項目を足す・直すダイアログ（共通の形）---------- */
 /* fields: [{name, label, type:'text'|'time'|'tel'|'url'|'number'|'textarea'|'select'|'check', hint, required, options:[[value,label]], wide}] */
 function formDialog(o){
-  var v = o.value || {}, isNew = !o.value;
+  var v = o.value || o.prefill || {}, isNew = !o.value;
   var ctl = function(f){
     var id = 'g-' + f.name, cur = v[f.name] == null ? (f.def == null ? '' : f.def) : v[f.name];
     var desc = ' aria-describedby="' + id + '-hint"';
@@ -6333,9 +6465,9 @@ function memberDialog(t, m){
     onSave:function(r, isNew){ if (isNew) t.members.push(r); }, focusOf:function(r){ return '#member-' + r.id; },
     onDelete:function(){ removeWithUndo(t, 'members', m, m.name, '#add-member'); }});
 }
-function stayDialog(t, s){
+function stayDialog(t, s, pre, after){
   var dayOpts = []; for (var d = 1; d <= Math.max(1, t.days); d++) dayOpts.push([d, dayLabel(t, d) + 'の夜']);
-  formDialog({value:s, addTitle:'宿を追加', editTitle:'宿を編集', deleteLabel:'この宿を削除', addFocus:'#add-stay',
+  formDialog({value:s, prefill:pre, intro:pre && pre.intro, addTitle:pre ? '宿として入れる' : '宿を追加', editTitle:'宿を編集', deleteLabel:'この宿を削除', addFocus:pre ? null : '#add-stay',
     fields:[{name:'name', label:'宿の名前', required:true, hint:'例：ホテル金沢駅前'},
       {name:'day', label:'泊まり始める日', type:'select', options:dayOpts, def:1, half:true}, {name:'nights', label:'泊まる数', type:'select', options:[1,2,3,4,5,6,7].map(function(n){ return [n, n + ' 泊']; }), def:1, half:true},
       {name:'checkin', label:'チェックイン', type:'time', half:true}, {name:'checkout', label:'チェックアウト', type:'time', half:true},
@@ -6343,7 +6475,7 @@ function stayDialog(t, s){
       {name:'breakfast', label:'朝食つき（次の日の朝）', type:'check'}, {name:'dinner', label:'夕食つき', type:'check'},
       {name:'book', label:'予約', type:'select', options:BOOK_STATUS, def:'done'}, {name:'bookSite', label:'予約したサイト・会社', half:true}, {name:'bookNo', label:'予約番号', half:true},
       {name:'rooms', label:'部屋割り', type:'textarea', rows:3, hint:'例：301 号室　あや・みお'}, {name:'memo', label:'メモ', type:'textarea', rows:3, hint:'例：朝食は 7:00〜9:00、大浴場は 23:00 まで'}],
-    onSave:function(r, isNew){ r.day = parseInt(r.day, 10) || 1; r.nights = parseInt(r.nights, 10) || 1; if (isNew) t.stays.push(r); }, focusOf:function(r){ return '#stay-' + r.id; },
+    onSave:function(r, isNew){ r.day = parseInt(r.day, 10) || 1; r.nights = parseInt(r.nights, 10) || 1; if (isNew) t.stays.push(r); if (isNew && after) after(r); }, focusOf:function(r){ return pre && pre.focus ? pre.focus : '#stay-' + r.id; },
     onDelete:function(){ removeWithUndo(t, 'stays', s, s.name, '#add-stay'); }});
 }
 function wishDialog(t, w){
@@ -6973,6 +7105,8 @@ document.addEventListener('click', function(e){
     case 'import': importDialog(); break;
     case 'add-item': itemDialog(t, null, parseInt(el.dataset.day, 10)); break;
     case 'edit-item': itemDialog(t, find(t.items, el.dataset.id)); break;
+    case 'route': { var ri = find(t.items, el.dataset.id); if (ri) routeDialog(t, ri); break; }
+    case 'item-to-stay': { var si = find(t.items, el.dataset.id); if (si) itemToStay(t, si); break; }
     case 'add-exp': expDialog(t); break;
     case 'edit-exp': expDialog(t, find(t.expenses, el.dataset.id)); break;
     case 'add-note': noteDialog(t); break;
@@ -7351,6 +7485,7 @@ function recCheck(t, c){
   if (c.act === 'goto-stay') { go('#trip-' + t.id + '-stay'); stayDialog(t); return; }
   if (c.act === 'goto-events') { go('#trip-' + t.id + '-wish'); var es = document.getElementById('cand-events-title'); if (es) { es.tabIndex = -1; es.scrollIntoView({block:'start'}); es.focus(); } return; }
   if (c.act === 'edit-item') { itemDialog(t, find(t.items, c.id)); return; }
+  if (c.act === 'item-to-stay') { var si = find(t.items, c.id); if (si) itemToStay(t, si); return; }
   if (c.act === 'book') { var bi = find(t.items, c.id); bookDialog(t, bi || find(t.stays, c.id), !bi); return; }
   if (c.act === 'open-day') { ui.schedView = 'day'; focusAfter = '#add-day-' + c.day; go('#trip-' + t.id + '-schedule'); var sec = document.getElementById('sec-day-' + c.day); if (sec) sec.scrollIntoView({block:'start'}); return; }
   if (c.act === 'add-item-at') { itemDialog(t, null, c.day, {start:c.start || '', cat:c.cat || 'sight', title:c.title || ''}); return; }
