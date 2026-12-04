@@ -141,7 +141,8 @@ function pickWeb(cl){
 /* 写真は Wikimedia Commons などの自由なライセンスでも、作者とライセンスの表示が条件になっていることが多い。
    写真ごとに作者・ライセンスを取り、表示できたものだけを出す（取れない写真や自由でない写真は出さない）。 */
 var WIKI_UA = 'tabi-shiori/1.0 (https://github.com/kami2news/tabi-shiori)';
-function stripHtml(s){ var d = document.createElement('div'); d.innerHTML = String(s || ''); return (d.textContent || '').replace(/\s+/g, ' ').trim(); }
+/* 外から来た HTML から文字だけを取り出す（DOMParser は画像の読み込みや onerror を動かさないので安全） */
+function stripHtml(s){ var d = new DOMParser().parseFromString('<body>' + String(s || ''), 'text/html'); return ((d.body && d.body.textContent) || '').replace(/\s+/g, ' ').trim(); }
 function creditPhotos(list, key){
   var withFile = list.filter(function(s){ return s.file && s.thumb; }).slice(0, 100), byFile = {};
   withFile.forEach(function(s){ (byFile[s.file.replace(/_/g, ' ')] = byFile[s.file.replace(/_/g, ' ')] || []).push(s); });

@@ -41,17 +41,6 @@ function sortItems(items){
 function sortByDay(items){ return items.slice().sort(function(a, b){ return (a.day - b.day) || (a.start || '99').localeCompare(b.start || '99'); }); }
 function itemCostTotal(t, it){ var c = Number(it.cost) || 0; return it.costUnit === 'total' ? c : c * memberCount(t); }
 function costLabel(t, amount, unit){ return amount ? yen(amount) + (unit === 'total' ? '' : '/人') : ''; }
-function itemDesc(it){
-  var parts = [cat(it.cat).label];
-  if (it.cat === 'move') {
-    var m = [modeLabel(it.mode), it.service].filter(Boolean).join(' ');
-    if (m) parts.push(m);
-    if (it.from || it.to) parts.push((it.from || '?') + ' → ' + (it.to || '?'));
-    if (it.seat) parts.push(it.seat);
-  }
-  if (it.place) parts.push(it.place);
-  return parts.join(' · ');
-}
 function dayLabel(t, d){ var dt = dayDate(t, d); return d + '日目' + (dt ? ' ' + md(dt) : ''); }
 /* 編集画面の縦の行程: 押すと予定を開く行。時間の重なりと空き時間をあいだに出す */
 function moveBtns(it, list){
@@ -158,7 +147,7 @@ function panelSchedule(t){
 
 /* 行きたい所 */
 function panelWish(t){
-  var open = t.wishes.filter(function(w){ return !w.day; }), done = t.wishes.filter(function(w){ return w.day; });
+  var done = t.wishes.filter(function(w){ return w.day; });
   var row = function(w){
     return withMap(editRow({act:'edit-wish', id:w.id, domId:'wish-' + w.id, lead:icon('location'), title:esc(w.name),
       badges:(w.rainy ? badge('雨の日も行ける') : '') + (w.day ? badge(w.day + '日目に入れた', 'success') : '') + (w.source === 'claude' ? badge('Claude の提案') : w.source === 'wikipedia' ? badge(w.refs && w.refs.official ? '公式サイトあり' : 'Wikipedia から') : ''),

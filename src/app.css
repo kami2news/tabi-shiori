@@ -964,3 +964,61 @@ section.drop-day{outline:2px dashed var(--brand);outline-offset:4px;border-radiu
 .day-empty>.km1-icon{flex:none;width:24px;height:24px;color:var(--brand-ink,#10218B)}
 /* 暗い画面では、日の色の見本と見出しの帯を明るくして見分けやすく（地図の線は明るいタイルの上なのでそのまま） */
 @media (prefers-color-scheme:dark){.map-day svg,.day-sec>.sec-head::before{filter:brightness(1.9) saturate(.9)}.wpick__day,.draft-day,.map-sel{border-left-color:color-mix(in srgb,var(--day-c) 55%,#fff)}}
+
+/* ===== 見た目を豊かに：旅の表紙・面（カード）・タブの絵 ===== */
+.app[data-view="trip"] .main{background:var(--canvas)}
+.hero{position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:flex-end;min-height:236px;margin:var(--space-sm) 0 var(--space-lg);padding:var(--space-xl) var(--space-xxl) var(--space-xl);border-radius:var(--radius-xxl,12px);overflow:hidden;color:#fff;background:linear-gradient(130deg,#0c1a6e 0%,#10218B 45%,#2c3fb8 100%);box-shadow:var(--shadow-4)}
+.hero__img{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover}
+.hero--photo::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(0,0,0,.08) 0%,rgba(0,0,0,.2) 35%,rgba(0,0,0,.74) 100%)}
+.hero__pat{position:absolute;inset:0;z-index:-1;opacity:.16;background-image:radial-gradient(#fff 1.3px,transparent 1.4px);background-size:16px 16px;mask-image:linear-gradient(90deg,transparent,#000 60%)}
+.hero__inner{max-width:100%}
+.hero__dates{margin:0;font:600 13px/20px var(--font-sans-en);color:#fff;opacity:.95;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.hero__title{margin:2px 0 0;font:700 34px/42px var(--font-sans);letter-spacing:.01em;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.4);overflow-wrap:anywhere}
+.hero__sub{display:flex;align-items:center;gap:4px;margin:2px 0 0;font:400 14px/22px var(--font-sans);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.hero__sub .km1-icon{flex:none;width:16px;height:16px;color:#fff}
+.hero__row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-sm) var(--space-lg);margin-top:var(--space-md)}
+.avatars{display:inline-flex;align-items:center}
+.avatar{display:inline-flex;align-items:center;justify-content:center;flex:none;width:30px;height:30px;margin-left:-8px;border:2px solid #fff;border-radius:50%;background:var(--av);color:#fff;font:600 13px/1 var(--font-sans)}
+.avatar:first-child{margin-left:0}
+.avatar--more{background:#424242}
+.hero__who{margin-left:var(--space-sm);font:400 13px/18px var(--font-sans);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.hero__count{display:inline-flex;align-items:center;padding:3px 12px;border-radius:14px;background:#fff;color:#0c1a6e;font:700 13px/20px var(--font-sans)}
+.hero__actions{position:absolute;top:var(--space-lg);right:var(--space-lg);display:flex;flex-wrap:wrap;gap:var(--space-sm)}
+.hero__btn,.hero__btn:hover{border-color:transparent;background:rgba(255,255,255,.94);color:#242424;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.hero__btn .km1-icon{color:#424242}
+.hero__btn--main,.hero__btn--main:hover,.hero a.hero__btn--main,.hero a.hero__btn--main:hover{background:#fff;color:#10218B}
+.hero__btn--main .km1-icon{color:#10218B}
+.hero__btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.hero__credit{position:absolute;right:10px;bottom:4px;margin:0;font:400 10px/14px var(--font-sans);color:#fff;opacity:.85}
+.hero__credit a{color:#fff}
+@media (max-width:639px){
+  .hero{min-height:0;padding:var(--space-lg);padding-top:76px;margin-top:0;border-radius:var(--radius-xl,8px)}
+  .hero__title{font-size:26px;line-height:34px}
+  .hero__actions{left:var(--space-lg);right:auto;top:var(--space-md)}
+  .hero__who{display:none}
+}
+/* タブに絵 */
+.km1-tab{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;padding:0 10px}
+.km1-tab .km1-icon{width:16px;height:16px;color:currentColor;opacity:.85}
+.km1-tab[aria-selected="true"] .km1-icon{color:var(--brand-ink);opacity:1}
+/* 面（カード）：灰色の地の上に白い面を重ねる */
+.app[data-view="trip"] #panel>.sec,.app[data-view="trip"] #panel>.prog{margin-top:var(--space-lg);padding:var(--space-lg) var(--space-xl) var(--space-xl);border:1px solid var(--stroke-subtle);border-radius:var(--radius-xxl,12px);background:var(--surface);box-shadow:var(--shadow-2)}
+.app[data-view="trip"] #panel>.sec>.sec-head{border-bottom-width:1px;border-bottom-color:var(--stroke-subtle)}
+.app[data-view="trip"] #panel>.sched-tools{margin-top:var(--space-lg)}
+.app[data-view="trip"] .km1-tablist{background:transparent}
+/* 日ごとの面：上に日の色を薄く敷いた見出し */
+.app[data-view="trip"] #panel>.day-sec{padding-top:0;overflow:hidden}
+.app[data-view="trip"] #panel>.day-sec>.sec-head{margin:0 calc(-1 * var(--space-xl)) var(--space-sm);padding:var(--space-md) var(--space-xl) var(--space-sm) calc(var(--space-xl) + 8px);background:color-mix(in srgb,var(--day-c) 9%,var(--surface));border-bottom:2px solid var(--day-c)}
+.app[data-view="trip"] #panel>.day-sec>.sec-head::before{left:0;top:0;bottom:0;width:6px;border-radius:0}
+.day-sec .sec-title .num{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;margin-right:4px;padding:0 6px;border-radius:15px;background:var(--day-c);color:#fff;font:700 16px/1 var(--font-sans-en);vertical-align:-3px}
+.app[data-view="trip"] .prog{background:var(--surface)}
+@media (max-width:639px){
+  .app[data-view="trip"] #panel>.sec,.app[data-view="trip"] #panel>.prog{margin-left:calc(-1 * var(--space-xs));margin-right:calc(-1 * var(--space-xs));padding:var(--space-md) var(--space-md) var(--space-lg);border-radius:var(--radius-xl,8px)}
+  .app[data-view="trip"] #panel>.day-sec>.sec-head{margin:0 calc(-1 * var(--space-md)) var(--space-sm);padding:var(--space-sm) var(--space-md) var(--space-xs) calc(var(--space-md) + 8px)}
+}
+@media (prefers-color-scheme:dark){.app[data-view="trip"] #panel>.day-sec>.sec-head{background:color-mix(in srgb,var(--day-c) 22%,var(--surface))}.day-sec .sec-title .num{background:color-mix(in srgb,var(--day-c) 70%,#fff)}.hero{box-shadow:none}}
+@media print{.hero{display:none}}
+
+.trip-thumb{flex:none;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:10px;overflow:hidden;background:linear-gradient(135deg,#10218B,#2c3fb8);color:#fff;font:700 18px/1 var(--font-sans)}
+.trip-thumb img{width:100%;height:100%;object-fit:cover}
+.trip-li .km1-li__primary{align-items:center}

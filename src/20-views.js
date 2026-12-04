@@ -15,6 +15,7 @@ function render(){
   renderBar(); renderBanner(); fitTabs(); setTimeout(kickCand, 0);
   if (ui.view === 'booklet') layoutBooklet();
   hydratePhotos(root);
+  var hi = $('.hero__img', root); if (hi) hi.addEventListener('error', function(){ var h = hi.closest('.hero'); hi.remove(); if (h) { h.classList.remove('hero--photo'); var c = $('.hero__credit', h); if (c) c.remove(); } });
   if (ui.view === 'trip' && ui.tab === 'schedule' && ui.schedView === 'map') mountMap();
   if (ui.scrollToday) {
     var tt = trip(), sd = tt && todayDay(tt), sec = sd && document.getElementById('sec-day-' + sd);
@@ -87,7 +88,7 @@ function renderSide(){
       var sel = t.id === ui.tripId;
       return '<li class="km1-li trip-li' + (sel ? ' km1-li--selected' : '') + '"><a class="km1-li__primary" href="#trip-' + esc(t.id) + '"' + (sel ? ' aria-current="page"' : '') + ' id="trip-link-' + esc(t.id) + '">' +
         '<span class="km1-li__time">' + (s ? (s.getMonth()+1) + '/' + s.getDate() + '<small>' + s.getFullYear() + '</small>' : '—') + '</span>' +
-        '<span class="km1-li__text"><span class="km1-li__title">' + esc(t.title || '名前のない旅') + '</span>' +
+        tripThumb(t) + '<span class="km1-li__text"><span class="km1-li__title">' + esc(t.title || '名前のない旅') + '</span>' +
         '<span class="km1-li__desc">' + esc([t.destination, nightsLabel(t.days)].filter(Boolean).join(' · ')) + '</span>' +
         (cd ? '<span class="km1-li__desc trip-li__cd">' + esc(cd.text) + '</span>' : '') + '</span></a></li>';
     }).join('') + '</ul>';
@@ -111,17 +112,13 @@ function renderMain(){
     return '<div class="main__inner"><div class="km1-empty"><span class="km1-empty__icon">' + icon('book', {size:24}) + '</span>' +
       '<p class="km1-empty__title">旅を選んでください</p><p class="km1-empty__body">左の一覧から旅を選ぶと、日程・持ち物・予算・メモを編集できます。新しい旅は「旅を追加」から作ります。</p></div></div>';
   }
-  var cd = countdown(t);
+  loadDestImg(t);
   var h = '<div class="main__inner">' +
     '<a class="km1-btn km1-btn--subtle back" href="#">' + icon('chevron-left') + '旅の一覧</a>' +
-    '<div class="trip-head"><p class="trip-head__dates">' + esc(tripRange(t, true)) + NB + NB + esc(nightsLabel(t.days)) +
-      '</p>' + (cd ? '<p class="trip-head__count">' + esc(cd.text) + '</p>' : '') +
-    '<div class="trip-head__row"><div><h1 class="trip-head__title">' + esc(t.title || '名前のない旅') + '</h1>' +
-      '<p class="trip-head__sub">' + esc([t.destination, t.members.length ? t.members.length + NB + '人（' + memberNames(t).join('、') + '）' : ''].filter(Boolean).join(' · ') || '行き先と参加する人は「基本情報」で入れられます') + '</p></div>' +
-      '<div class="trip-head__actions"><button type="button" class="km1-btn" data-act="share-open" id="share-open">' + icon('share') + '共有リンク</button><a class="km1-btn km1-btn--primary" href="#shiori-' + esc(t.id) + '">' + icon('book') + 'しおりを表示</a></div></div></div>' +
+    tripHero(t) +
     '<div class="km1-tablist" role="tablist" aria-label="旅の中身">' + TABS.map(function(x){
       var on = x.id === ui.tab;
-      return '<button type="button" role="tab" class="km1-tab" id="tab-' + x.id + '" aria-selected="' + on + '" aria-controls="panel" tabindex="' + (on ? 0 : -1) + '" data-tab="' + x.id + '">' + x.label + '</button>';
+      return '<button type="button" role="tab" class="km1-tab" id="tab-' + x.id + '" aria-selected="' + on + '" aria-controls="panel" tabindex="' + (on ? 0 : -1) + '" data-tab="' + x.id + '">' + (TAB_ICON[x.id] ? icon(TAB_ICON[x.id]) : '') + '<span>' + x.label + '</span></button>';
     }).join('') + '</div>' +
     '<div role="tabpanel" id="panel" aria-labelledby="tab-' + ui.tab + '">';
   if (ui.tab === 'schedule') h += panelSchedule(t);

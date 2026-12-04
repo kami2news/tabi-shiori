@@ -76,7 +76,6 @@ function makeDraft(t){
   });
   return out.length ? out : null;
 }
-var draftSt = {status:'idle'};
 function draftDialog(t){
   var dest = (t.destination || '').trim();
   if (!dest) { toast('「基本情報」で行き先を入れると、おまかせで下書きを作れます。', {kind:'warning'}); return; }
