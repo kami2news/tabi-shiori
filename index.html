@@ -1188,6 +1188,11 @@ svg.km1-icon.km1-icon--b{color:var(--icon-ink);flex:none}
 .km1-fig__value{font:600 40px/52px var(--font-sans-en);font-variant-numeric:tabular-nums}
 .km1-fig__unit{font:600 20px/28px var(--font-sans);margin-left:var(--space-xs)}
 .km1-fig__sub{font:400 14px/20px var(--font-sans);color:var(--ink-secondary)}
+/* hidden を付けた要素は必ず消す。km1-alert・km1-errsum などは display を持つので、そのままだと hidden が効かない
+   Keep [hidden] hidden: several KM1 classes set display, which would override the hidden attribute */
+[hidden]{display:none!important}
+/* 欄（km1-field）の中の切り替えは中身の幅にする。広げると右に空の枠ができる / segmented inside a field hugs its content */
+.km1-field>.km1-seg{align-self:flex-start;max-width:100%}
 /* 画面の骨組み（D54）: 題名の行と、まとまりの間 32px。単体の HTML で題名やまとまりの間を手で書くと値がずれるので、このクラスを使う
    Page frame: title row and 32px between groups, so single-file pages need no hand-written layout values */
 .km1-page{display:flex;flex-direction:column;gap:var(--space-xxxl);max-inline-size:var(--content-width);font-family:var(--font-sans);color:var(--ink)}
