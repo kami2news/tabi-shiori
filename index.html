@@ -2533,8 +2533,8 @@ section.drop-day{outline:2px dashed var(--brand);outline-offset:4px;border-radiu
 .find__count{margin:var(--space-lg) 0 var(--space-sm);font:600 14px/20px var(--font-sans);color:var(--ink-secondary)}
 .fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:var(--space-lg);margin:0;padding:0;list-style:none}
 .fcard{display:flex;flex-direction:column;border:1px solid var(--stroke);border-radius:var(--radius-md);background:var(--surface);overflow:hidden}
-.fcard__ph{position:relative;display:block;aspect-ratio:16/9;background:var(--surface-subtle)}
-.fcard__ph img{display:block;width:100%;height:100%;object-fit:cover}
+.fcard__ph{position:relative;display:block;aspect-ratio:16/9;overflow:hidden;background:var(--surface-subtle)}
+.fcard__ph img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
 .fcard__ph--none{display:flex;align-items:center;justify-content:center;color:var(--ink-tertiary, var(--ink-secondary));background:repeating-linear-gradient(135deg,var(--surface-subtle) 0 8px,var(--surface) 8px 16px)}
 .fcard__cr{position:absolute;right:0;bottom:0;max-width:100%;padding:2px 6px;background:rgba(0,0,0,.6);color:#fff;font:400 11px/16px var(--font-sans);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fcard__cr:hover{text-decoration:underline}
@@ -6472,7 +6472,7 @@ var FIND = [
   {n:'函館', q:'北海道函館市', w:'函館市', p:[41.768,140.729], th:['ma','ku','re','um'], s:[[[4,5],'五稜郭の桜']], h:'函館山の夜景・朝市・五稜郭'},
   {n:'富良野・美瑛', q:'北海道富良野市', w:'富良野市', p:[43.342,142.383], th:['sh','yu'], s:[[[7],'ラベンダー'],[[1,2],'雪原']], h:'丘の景色・花畑'},
   {n:'登別', q:'北海道登別市', w:'登別温泉', p:[42.493,141.146], th:['on','sh'], s:[], h:'地獄谷・温泉街'},
-  {n:'知床', q:'北海道斜里町', w:'知床', p:[44.06,145.0], th:['sh','um'], s:[[[6,7,8,9],'知床五湖を歩く季節'],[[2,3],'流氷']], h:'知床五湖・観光船・野生の動物'},
+  {n:'知床', q:'北海道斜里町', w:'知床五湖', p:[44.06,145.0], th:['sh','um'], s:[[[6,7,8,9],'知床五湖を歩く季節'],[[2,3],'流氷']], h:'知床五湖・観光船・野生の動物'},
   {n:'弘前', q:'青森県弘前市', w:'弘前市', p:[40.603,140.464], th:['re','ma'], s:[[[4,5],'弘前城の桜']], h:'弘前城・洋館・りんご'},
   {n:'奥入瀬・十和田湖', q:'青森県十和田市', w:'奥入瀬渓流', p:[40.55,140.95], th:['sh','on'], s:[[[5,6,7],'新緑'],[[10,11],'紅葉']], h:'渓流の散策・十和田湖'},
   {n:'平泉', q:'岩手県平泉町', w:'平泉町', p:[38.987,141.114], th:['re'], s:[[[11],'紅葉']], h:'中尊寺・毛越寺'},
