@@ -34,6 +34,15 @@ document.addEventListener('click', function(e){
   switch (act) {
     case 'save': save(); break;
     case 'new-trip': newTripDialog(); break;
+    case 'mail-import': mailDialog(t); break;
+    case 'prep-add': prepDialog(t); break;
+    case 'prep-edit': prepDialog(t, find(prepState(t).custom, el.dataset.id)); break;
+    case 'prep-ics': saveFile('旅のしおり_' + String(t.title || '旅').replace(/[\\/:*?"<>|]/g, '_') + '_やること.ics', prepIcs(t), 'text/calendar').then(function(){ toast('.ics ファイルを保存しました。カレンダーのアプリで開くと、やることが入ります。', {kind:'success'}); }, function(){ toast('ファイルを保存できませんでした。', {kind:'danger'}); }); break;
+    case 'poll-add-date': pollDateDialog(t); break;
+    case 'poll-link': pollLink(t); break;
+    case 'poll-paste': pollPasteDialog(t); break;
+    case 'poll-del-date': { var P0 = pollState(t), snapD = clone(P0.dates); P0.dates = P0.dates.filter(function(x){ return x.id !== el.dataset.id; }); commit(); focusAfter = '#poll-add-date'; render(); toast('候補日を外しました。', {action:'元に戻す', onAction:function(){ P0.dates = snapD; commit(); render(); }}); break; }
+    case 'poll-use': { var px = find(pollState(t).dates, el.dataset.id); if (!px) break; var o0 = {start:t.start, days:t.days}; t.start = px.s; t.days = px.n; commit(); focusAfter = '#info-start'; render(); toast('旅の日にちを ' + pollDateLabel(px) + ' にしました。', {kind:'success', action:'元に戻す', onAction:function(){ t.start = o0.start; t.days = o0.days; commit(); render(); }}); break; }
     case 'find-cal': findCalPick(parseInt(el.dataset.m, 10), parseInt(el.dataset.i, 10)); break;
     case 'find-mode': ui.findMode = el.dataset.mode; focusAfter = '[data-act=find-mode][data-mode="' + el.dataset.mode + '"]'; render(); break;
     case 'rain-plan': rainDialog(t, parseInt(el.dataset.day, 10)); break;
@@ -210,6 +219,7 @@ document.addEventListener('change', function(e){
   if (el.dataset.act === 'souv-toggle') { var sv = find(t.souvenirs, el.dataset.id); sv.done = el.checked; commit(); focusAfter = '#souv-' + sv.id; render(); return; }
   if (el.dataset.act === 'pack-person') { var pp = find(t.packing, el.dataset.id); pp.doneBy[el.dataset.m] = el.checked; commit(); focusAfter = '#' + el.id; render(); return; }
   if (el.dataset.act === 'pack-toggle') { var p = find(t.packing, el.dataset.id); p.done = el.checked; commit(); focusAfter = '#pack-' + p.id; render(); return; }
+  if (el.dataset.act === 'prep-toggle') { var P1 = prepState(t), k1 = el.dataset.key; if (/^c-/.test(k1)) { var cc = find(P1.custom, k1.slice(2)); if (cc) cc.done = el.checked; } else if (el.checked) P1.done[k1] = true; else delete P1.done[k1]; commit(); focusAfter = '#' + el.id; render(); return; }
   if (el.dataset.act === 'bk-opt') { t.booklet[el.dataset.key] = el.checked; commit(); layoutBooklet(); return; }
   if (el.dataset.bind) bindChange(el, true);
 });

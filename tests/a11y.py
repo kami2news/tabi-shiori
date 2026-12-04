@@ -42,6 +42,11 @@ async def main():
             await scan(pg, theme + ':find', out)
             await pg.click('[data-act=find-mode][data-mode=cal]'); await pg.wait_for_timeout(200)
             await scan(pg, theme + ':find-cal', out)
+            import base64
+            vp = {"app": "tabi-shiori", "vote": 1, "p": {"id": "pollabcd", "title": "金沢 2泊3日", "dest": "石川県金沢市", "dates": [{"id": "d1", "s": "2027-03-20", "n": 3}, {"id": "d2", "s": "2027-04-03", "n": 3}], "wishes": [{"id": "w1", "n": "兼六園"}]}}
+            code = 'j' + base64.urlsafe_b64encode(json.dumps(vp, ensure_ascii=False).encode()).decode().rstrip('=')
+            await pg.goto((ROOT/'index.html').as_uri() + '#vote=' + code); await pg.wait_for_timeout(400)
+            await scan(pg, theme + ':vote', out)
             await ctx.close()
     for o in out: print('\t'.join(map(str, o)))
     print('violations:', len(out))

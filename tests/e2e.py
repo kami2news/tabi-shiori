@@ -96,7 +96,7 @@ async def order(pg, d):
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME) if CHROME else await p.chromium.launch()
-        ctx = await b.new_context(viewport={'width': 1280, 'height': 900})
+        ctx = await b.new_context(viewport={'width': 1280, 'height': 900}, accept_downloads=True)
         await ctx.route('**/*', route)
         pg = await ctx.new_page()
         pg.on('pageerror', lambda e: errors.append(str(e)))
@@ -331,6 +331,46 @@ async def main():
         check('季節のカレンダー：12 か月', await pg.locator('.fcal__m').count() == 12)
         await pg.click('#fcal-4 ~ ul .fcal__chip >> nth=0'); await pg.wait_for_timeout(300)
         check('カレンダーから、その月の候補に戻る', await pg.input_value('#find-month') == '4' and await pg.locator('.fcard').count() >= 1)
+
+        # 出発前にやること・予約メール・投票
+        await pg.goto(URL + '#trip-rt000001-packing'); await pg.wait_for_timeout(300)
+        pr = await pg.inner_text('#prep-sec')
+        check('出発前にやること：宿のキャンセル料・天気・期日', 'キャンセル料' in pr and '天気予報を確かめる' in pr and 'まで' in pr, pr[:300])
+        await pg.check('#prep-wx'); await pg.wait_for_timeout(200)
+        pd_ = await pg.evaluate("JSON.parse(localStorage.getItem('tabi-shiori:draft')).data.trips.filter(function(x){return x.id==='rt000001'})[0].prep.done.wx")
+        check('やることに印を付けられる', pd_ is True, pd_)
+        async with pg.expect_download() as dl:
+            await pg.click('#prep-ics')
+        ics = pathlib.Path(await (await dl.value).path()).read_text(encoding='utf8')
+        check('カレンダーのファイル（.ics）に、知らせるつきで書き出す', 'BEGIN:VCALENDAR' in ics and 'VALARM' in ics and 'キャンセル料' in ics and 'DTSTART;VALUE=DATE:2027' in ics and '天気予報' not in ics, ics[:300])
+        await pg.goto(URL + '#trip-rt000001-stay'); await pg.wait_for_timeout(300)
+        await pg.click('#mail-import'); await pg.wait_for_timeout(150)
+        await pg.fill('#mail-text', '【えきねっと】予約内容\n乗車日：2027年3月20日\n列車名：かがやき505号\n東京 08:24発 → 金沢 11:20着\n7号車 5番A席\nお問い合わせ番号：AB12C')
+        await pg.click('.dlg button[type=submit]'); await pg.wait_for_timeout(300)
+        mv = [await pg.input_value(x) for x in ('#f-service', '#f-from', '#f-to', '#f-start', '#f-seat', '#f-bookNo')]
+        check('予約メールから列車・区間・時刻・座席・番号を読む', mv == ['かがやき 505 号', '東京', '金沢', '08:24', '7 号車 5 番 A 席', 'AB12C'], mv)
+        await pg.click('.dlg button[type=submit]'); await pg.wait_for_timeout(300)
+        await pg.goto(URL + '#trip-rt000001-info'); await pg.wait_for_timeout(300)
+        for dte in ('2027-03-20', '2027-04-03'):
+            await pg.click('#poll-add-date'); await pg.wait_for_timeout(100)
+            await pg.fill('#pd-s', dte); await pg.click('.dlg button[type=submit]'); await pg.wait_for_timeout(200)
+        await pg.click('#poll-link'); await pg.wait_for_timeout(400)
+        vl = await pg.input_value('#link-url')
+        check('投票のリンクを作る', '#vote=' in vl, vl[:80])
+        await pg.click('.dlg [data-dlg=cancel]')
+        await pg.goto(URL + vl[vl.index('#vote='):]); await pg.wait_for_timeout(500)
+        await pg.fill('#v-name', 'あや')
+        rads = pg.locator('.vote__row >> nth=0 >> input[value=o]'); await rads.check(force=True)
+        await pg.locator('.vote__row >> nth=1 >> input[value=x]').check(force=True)
+        await pg.locator('.vote__wishes input').first.check(force=True)
+        await pg.click('.vote button[type=submit]'); await pg.wait_for_timeout(400)
+        al = await pg.input_value('#link-url')
+        check('答えのリンクを作る', '#ans=' in al, al[:80])
+        await pg.goto(URL + al[al.index('#ans='):]); await pg.wait_for_timeout(600)
+        pt = await pg.inner_text('#poll-sec')
+        check('答えを集計（○△× と、いちばん集まりやすい日）', '人が答えた' in pt and 'あや' in pt and 'いちばん集まりやすい' in pt, pt[:400].replace('\n', ' '))
+        lk = await pg.evaluate("JSON.parse(localStorage.getItem('tabi-shiori:draft')).data.trips.filter(function(x){return x.id==='rt000001'})[0].wishes[0].likes")
+        check('答えの ♡ が行きたい所に入る', lk.get('v:あや') is True, lk)
 
         # 行き先から探す
         await pg.goto(URL + '#find'); await pg.wait_for_timeout(300)

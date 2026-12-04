@@ -259,6 +259,8 @@ function route(){
   $$('dialog[open]').forEach(function(d){ try { d.close(); } catch(e){} });
   var h = decodeURIComponent((location.hash || '').replace(/^#/, ''));
   if (h.indexOf('share=') === 0) { openShared(h.slice(6)); return; }
+  if (h.indexOf('vote=') === 0) { openVote(h.slice(5)); return; }
+  if (h.indexOf('ans=') === 0) { openAnswer(h.slice(4)); return; }
   var p = h.split('-');
   if ((p[0] === 'trip' || p[0] === 'shiori') && p[1]) {
     ui.tripId = p[1];

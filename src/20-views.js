@@ -108,6 +108,7 @@ function renderMain(){
   if (ui.view === 'search') return renderSearch();
   if (ui.view === 'about') return renderAbout();
   if (ui.view === 'find') return renderFind();
+  if (ui.view === 'vote') return renderVote();
   if (ui.view === 'shared') return renderShared();
   if (!t && !data.trips.length) return renderWelcome();
   if (!t) {
@@ -126,12 +127,12 @@ function renderMain(){
   if (ui.tab === 'schedule') h += panelSchedule(t);
   else if (ui.tab === 'wish') h += panelWish(t);
   else if (ui.tab === 'recommend') h += panelRecommend(t);
-  else if (ui.tab === 'packing') h += panelPacking(t);
+  else if (ui.tab === 'packing') h += prepSection(t) + panelPacking(t);
   else if (ui.tab === 'stay') h += panelStay(t);
   else if (ui.tab === 'budget') h += panelBudget(t);
   else if (ui.tab === 'notes') h += panelNotes(t);
   else if (ui.tab === 'record') h += panelRecord(t);
-  else h += panelInfo(t);
+  else h += panelInfo(t) + pollSection(t);
   return h + '</div></div>';
 }
 

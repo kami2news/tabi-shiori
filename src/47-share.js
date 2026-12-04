@@ -29,6 +29,7 @@ function shareCopy(t, o){
   if (!o.bookno) { c.items.concat(c.stays).forEach(function(x){ x.bookNo = ''; }); }
   if (!o.phones) { c.contacts.forEach(function(x){ x.phone = ''; }); c.stays.forEach(function(x){ x.phone = ''; }); }
   c.packing.forEach(function(x){ x.done = false; });
+  delete c.poll; delete c.prep;
   if (!o.record) c.record = {days:{}, review:'', next:''};
   Object.keys((c.record || {}).days || {}).forEach(function(k){ c.record.days[k].photos = []; });
   return {app:'tabi-shiori', share:1, v:SCHEMA, at:new Date().toISOString(), trip:c};
