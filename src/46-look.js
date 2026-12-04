@@ -4,6 +4,7 @@
    写真がなければ、ブランドの紺に模様を敷いた表紙にする。 */
 var destImg = {};
 function destImgCache(){ try { return JSON.parse(localStorage.getItem('tabi-shiori-destimg') || '{}'); } catch(e){ return {}; } }
+function getDestImg(dest){ dest = (dest || '').trim(); if (!destImg[dest]) { var c = destImgCache()[dest]; if (c && Date.now() - c.at < 30 * 864e5) destImg[dest] = c; } return destImg[dest]; }
 function loadDestImg(t){
   var dest = (t.destination || '').trim(); if (!dest || destImg[dest]) return;
   var c = destImgCache()[dest];
@@ -29,6 +30,7 @@ function loadDestImg(t){
       destImg[dest] = v;
       try { var all = destImgCache(); all[dest] = v; localStorage.setItem('tabi-shiori-destimg', JSON.stringify(all)); } catch(e){}
       var h = document.getElementById('hero'); if (h && trip() === t) h.outerHTML = tripHero(t);
+      if (ui.view === 'booklet' && trip() === t && v.status === 'ok' && t.booklet.photos && !t.coverPhoto) render();
     });
 }
 var AVATAR_C = ['#10218B', '#C4314B', '#0F7B6C', '#B35C00', '#6B3FA0', '#2F6F9F', '#6B6400', '#8A3B12'];
@@ -54,7 +56,7 @@ var TAB_ICON = {schedule:'calendar', wish:'heart', recommend:'sparkle', packing:
 
 /* 旅の一覧の小さな写真（覚えている行き先の写真だけ。なければ旅の名前の頭文字） */
 function tripThumb(t){
-  var dest = (t.destination || '').trim(), di = destImg[dest] || destImgCache()[dest];
+  var dest = (t.destination || '').trim(), di = getDestImg(dest);
   if (di && di.status === 'ok' && di.src) return '<span class="trip-thumb" aria-hidden="true"><img src="' + esc(di.src.replace(/\/(\d{3,4})px-/, '/120px-')) + '" alt="" loading="lazy"></span>';
   return '<span class="trip-thumb trip-thumb--none" aria-hidden="true">' + esc(String(t.title || '旅').slice(0, 1)) + '</span>';
 }

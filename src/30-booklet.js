@@ -8,7 +8,7 @@ var PAPERS = {
 var PAPER_LABEL = {A5:'A5', A4:'A4', book:'冊子（A4 に 2 面）'};
 
 function renderBooklet(t){
-  var b = t.booklet;
+  var b = t.booklet; loadDestImg(t);
   var h = '<div class="bk-toolbar"><a class="km1-btn" href="#trip-' + esc(t.id) + '">' + icon('chevron-left') + '編集に戻る</a>' +
     '<div class="bk-toolbar__group"><span class="bk-toolbar__label" id="paper-label">印刷の形</span><div class="km1-seg" role="radiogroup" aria-labelledby="paper-label">' +
       ['A5','A4','book'].map(function(p){ var on = b.paper === p; return '<button type="button" role="radio" aria-checked="' + on + '" class="km1-seg__opt' + (on ? ' km1-seg__opt--on' : '') + '" data-act="bk-paper" data-paper="' + p + '" tabindex="' + (on ? 0 : -1) + '">' + PAPER_LABEL[p] + '</button>'; }).join('') +
@@ -212,7 +212,7 @@ function coverRoute(t){
 }
 function bkCover(t){
   var names = memberNames(t), st = t.coverStyle || 'band', col = coverCss(t.cover);
-  var di = destImg[(t.destination || '').trim()];
+  var di = getDestImg(t.destination);
   var photo = t.coverPhoto && /^data:image\//.test(t.coverPhoto) ? '<div class="cover-photo"><img src="' + esc(t.coverPhoto) + '" alt=""></div>'
     : t.booklet.photos && di && di.status === 'ok' ? '<div class="cover-photo"><img src="' + esc(di.src) + '" alt=""></div><p class="cover-credit">写真：' + esc(String(di.credit.artist).slice(0, 40)) + '（' + esc(di.credit.license) + '、Wikimedia Commons）</p>' : '';
   var meta = '<dl class="cover-meta">' +
