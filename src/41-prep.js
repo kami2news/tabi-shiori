@@ -16,7 +16,9 @@ function prepAuto(t){
     else if (it.mode === 'shinkansen' || it.mode === 'train' || it.mode === 'bus') L.push({key:'ticket-' + it.id, title:'「' + it.title + '」のきっぷを受け取るか、乗り方を確かめる', due:at(1), why:'紙のきっぷは駅の券売機で受け取ります。スマートフォンで乗れるものもあります'});
   });
   if (t.packing.length && t.packing.some(function(p){ return !p.done; })) L.push({key:'pack', title:'持ち物をそろえる', due:at(2), why:'持ち物リストのうち、まだ用意していない物があります', act:'goto-tab', tab:'packing'});
-  L.push({key:'wx', title:'天気予報を確かめる', due:at(1), why:'気象庁の週間天気予報は 7 日先までです', act:'goto-tab', tab:'recommend'});
+  var abroad = isAbroad(t);
+  L.push({key:'wx', title:'天気予報を確かめる', due:at(1), why:abroad ? '現地の気象機関の予報で確かめます。このサイトでは、海外は過去の実績（例年の目安）だけを出します' : '気象庁の週間天気予報は 7 日先までです', act:'goto-tab', tab:abroad ? 'info' : 'recommend'});
+  L = L.concat(abroadPrep(t, at));
   if (t.members.length > 1) L.push({key:'share', title:'しおりを印刷するか、共有リンクを送る', due:at(3), why:'集合の場所と時刻を、みんなが持っているようにします'});
   if (t.days > 1 || t.items.some(function(x){ return x.cat === 'move' && x.mode === 'plane'; })) L.push({key:'charge', title:'スマートフォンの充電器・モバイルバッテリーを用意する', due:at(1), why:'地図や電子のきっぷに使うので、旅の途中で切れないように'});
   return L;
@@ -41,7 +43,7 @@ function prepSection(t){
     var id = 'prep-' + x.key.replace(/[^a-z0-9-]/gi, '');
     return '<li class="prep-row' + (done ? ' is-done' : '') + (late ? ' is-late' : '') + '"><label class="km1-check prep-row__check"><input type="checkbox" class="km1-check__box" id="' + id + '" data-act="prep-toggle" data-key="' + esc(x.key) + '"' + (done ? ' checked' : '') + (store.readOnly ? ' disabled' : '') + '><span class="prep-row__title">' + esc(x.title) + '</span></label>' +
       '<span class="prep-row__due' + (late ? ' prep-row__due--late' : '') + '">' + (late ? icon('status-warning') : icon('calendar')) + esc(dueLabel(x.due)) + '</span>' +
-      (x.why ? '<span class="prep-row__why">' + esc(x.why) + '</span>' : '') +
+      (x.why ? '<span class="prep-row__why">' + esc(x.why) + '</span>' : '') + (x.url ? '<a class="km1-link prep-row__link" href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.url.replace(/^https:\/\//, '').replace(/\/$/, '')) + '</a>' : '') +
       (x.custom && !store.readOnly ? '<button type="button" class="km1-btn km1-btn--sm km1-btn--subtle prep-row__edit" data-act="prep-edit" data-id="' + esc(x.custom.id) + '">' + icon('edit') + '<span>直す<span class="sr">（' + esc(x.title) + '）</span></span></button>' : '') + '</li>';
   }).join('') + '</ul><p class="sec-note">予定・宿・持ち物から自動で出しています。「カレンダーに入れる」で、期日の前の日の朝 9 時に知らせる .ics ファイルを保存でき、スマートフォンや PC のカレンダーに読み込めます。ファイルはこの端末で作り、どこにも送りません。</p></section>';
   return h;

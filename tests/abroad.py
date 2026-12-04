@@ -1,0 +1,141 @@
+"""海外の旅のテスト。為替（Frankfurter）と外務省の海外安全情報オープンデータは見本の応答に差し替える。
+使い方: python3 tests/abroad.py   （CHROME_PATH があればそのブラウザを使う）"""
+import asyncio, pathlib, json, os, sys
+from playwright.async_api import async_playwright
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+URL = (ROOT / 'index.html').as_uri()
+CHROME = os.environ.get('CHROME_PATH')
+fails, errors, seen = [], [], []
+CORS = {'Access-Control-Allow-Origin': '*'}
+
+def check(name, ok, got=''):
+    print(('ok   ' if ok else 'FAIL ') + name + ('' if ok else '  -> ' + str(got)[:400]))
+    if not ok: fails.append(name)
+
+MOFA = '''<?xml version="1.0" encoding="UTF-8"?><opendata dataType="L" lastModified="2026/12/04 19:36:16"><country areaCd="40" countryCd="200"><cd>%s</cd></country>
+<riskLevel4>0</riskLevel4><riskLevel3>0</riskLevel3><riskLevel2>1</riskLevel2><riskLevel1>1</riskLevel1>
+<infectionLevel4>0</infectionLevel4><infectionLevel3>0</infectionLevel3><infectionLevel2>0</infectionLevel2><infectionLevel1>0</infectionLevel1>
+<riskTitle>見本の危険情報</riskTitle><riskUrl>https://www.anzen.mofa.go.jp/info/pchazardspecificinfo_2026T001.html</riskUrl>
+<wideareaSpot><typeCd>C50</typeCd><leaveDate keyCd="2026C054">2026/12/01 00:00:00</leaveDate><title>年末年始の注意喚起</title><lead>…</lead><url>https://www.anzen.mofa.go.jp/info/pcwideareaspecificinfo_2026C054.html</url></wideareaSpot>
+<wideareaSpot><typeCd>C50</typeCd><leaveDate keyCd="x">2026/11/01 00:00:00</leaveDate><title>外のリンク</title><lead>…</lead><url>https://example.com/x</url></wideareaSpot>
+</opendata>'''
+
+async def route(r):
+    u = r.request.url
+    if 'api.frankfurter.dev' in u:
+        seen.append(u)
+        rate = {'usd': 155.0, 'thb': 4.6}.get(u.split('/rate/')[1].split('/')[0], 1.0)
+        return await r.fulfill(status=200, content_type='application/json', body=json.dumps({"date": "2026-12-04", "base": "X", "quote": "JPY", "rate": rate}), headers=CORS)
+    if 'ezairyu.mofa.go.jp/opendata/country/' in u:
+        seen.append(u)
+        code = u.split('/country/')[1][:4]
+        return await r.fulfill(status=200, content_type='application/xml', body=MOFA % code, headers=CORS)
+    if 'nominatim' in u:
+        return await r.fulfill(status=200, content_type='application/json', body='[]', headers=CORS)
+    if u.startswith('file:'):
+        return await r.continue_()
+    return await r.abort()
+
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch(executable_path=CHROME) if CHROME else await p.chromium.launch()
+        ctx = await b.new_context(viewport={'width': 1280, 'height': 900})
+        await ctx.route('**/*', route)
+        pg = await ctx.new_page()
+        pg.on('pageerror', lambda e: errors.append(str(e)))
+        await pg.goto(URL); await pg.wait_for_timeout(300)
+
+        # 行き先の文字から国を見分ける（日本の地名と取り違えない）
+        cases = {'ハワイ・ホノルル': 'US', 'スパリゾートハワイアンズ': '', '福島県いわき市': 'JP', 'バリ島': 'ID', 'インドネシア・ジャカルタ': 'ID', 'インド・デリー': 'IN',
+                 'タイ・バンコク': 'TH', 'タイ': 'TH', '中国地方': '', 'パリ': 'FR', 'ポルト': 'PT', 'ポルトガル': 'PT', 'グアム': 'GU', 'サイパン': 'MP', '韓国 ソウル': 'KR', '台北': 'TW'}
+        got = await pg.evaluate('cs => Object.keys(cs).map(k => [k, __tabi.ccFromText(k)])', cases)
+        bad = [g for g in got if g[1] != cases[g[0]]]
+        check('行き先の文字から国を見分ける（ハワイアンズや中国地方は国内のまま）', not bad, bad)
+        z = await pg.evaluate('''() => [__tabi.zoneOf({destination:'バリ島ウブド'}), __tabi.zoneOf({destination:'ラスベガス'}), __tabi.zoneOf({destination:'ケアンズ'}), __tabi.zoneOf({destination:'ハワイ'}), __tabi.zoneOf({destination:'ロンドン'})]''')
+        check('行き先の言葉から時間帯を決める', z == ['Asia/Makassar', 'America/Los_Angeles', 'Australia/Brisbane', 'Pacific/Honolulu', 'Europe/London'], z)
+        check('現地の 12:00 は日本の何時か（日をまたぐ）', await pg.evaluate('[__tabi.jpAtNoon(-1140), __tabi.jpAtNoon(-120), __tabi.jpAtNoon(0), __tabi.jpAtNoon(60)]') == ['次の日の 7:00', '14:00', '12:00', '11:00'],
+              await pg.evaluate('[__tabi.jpAtNoon(-1140), __tabi.jpAtNoon(-120), __tabi.jpAtNoon(0), __tabi.jpAtNoon(60)]'))
+        dst = await pg.evaluate('''() => [__tabi.timeDiff({destination:'ロンドン', start:'2027-07-10', days:3}).text, __tabi.timeDiff({destination:'ロンドン', start:'2027-07-10', days:3}).dst, __tabi.timeDiff({destination:'ロンドン', start:'2027-01-10', days:3}).text]''')
+        check('時差とサマータイム（ロンドン：夏は 8 時間、冬は 9 時間遅い）', dst == ['日本より 8 時間遅い', True, '日本より 9 時間遅い'], dst)
+
+        # 見本の旅を海外（ハワイ）にする
+        await pg.click('#hero-sample'); await pg.wait_for_timeout(300)
+        sid = await pg.evaluate("location.hash.split('-')[1]")
+        await pg.goto(URL + '#trip-%s-info' % sid); await pg.wait_for_timeout(300)
+        check('国内の旅では「国内の旅」と出て、入国の手続きは出ない', '国内の旅' in await pg.inner_text('#abroad-sec') and 'ESTA' not in await pg.inner_text('#abroad-sec'))
+        await pg.fill('#info-dest', 'アメリカ合衆国 ハワイ州ホノルル'); await pg.press('#info-dest', 'Tab'); await pg.wait_for_timeout(300)
+        await pg.goto(URL + '#trip-%s-info' % sid); await pg.wait_for_timeout(800)
+        sec = await pg.inner_text('#abroad-sec')
+        check('海外の旅：国・時差・通貨・コンセント・緊急の電話', all(w in sec for w in ['海外の旅', '日本より 19 時間遅い', '次の日の 7:00', '米ドル（USD）', '1 USD = 155.0 円', 'A・B 型・120 V', '日本と同じ A 型が使えます', '911']), sec[:600])
+        check('入国の手続き：ESTA と公式のサイト', 'ESTA' in sec and 'esta.cbp.dhs.gov' in sec, sec[:800])
+        check('外務省の海外安全情報：ハワイは国コード 1808、危険レベルと出典', any('/country/1808L.xml' in s for s in seen) and '危険レベル 2' in sec and '出典：外務省 海外安全情報オープンデータ' in sec and '加工して作成' in sec, [s for s in seen if 'mofa' in s])
+        check('外務省のデータの中の、外のサイトへのリンクは出さない', '外のリンク' not in sec and '年末年始の注意喚起' in sec)
+        tz = await pg.locator('#ab-tz').input_value()
+        check('時間帯を選べる（ハワイ）', tz == 'Pacific/Honolulu', tz)
+
+        # パスポートの期限が近い
+        st = await pg.evaluate('__tabi.trip().start')
+        await pg.evaluate('''(s) => { const d = new Date(s); d.setDate(d.getDate() + 40); const el = document.querySelector('#ab-pp'); el.value = d.toISOString().slice(0, 10); el.dispatchEvent(new Event('change', {bubbles:true})); }''', st)
+        await pg.wait_for_timeout(300)
+        check('パスポートの残りが 6 か月を切ると知らせる', '6 か月以上' in await pg.inner_text('#abroad-sec'), await pg.inner_text('#abroad-sec'))
+        share = await pg.evaluate("JSON.stringify(__tabi.shareCopy(__tabi.trip(), {}))")
+        check('パスポートの期限は共有リンクに入れない', 'ppExp' not in share and await pg.evaluate('!!__tabi.trip().ppExp'))
+
+        # 出発前にやること
+        await pg.goto(URL + '#trip-%s-packing' % sid); await pg.wait_for_timeout(300)
+        prep = await pg.inner_text('#prep-sec')
+        check('出発前にやること：ESTA・パスポート・保険・たびレジ', all(w in prep for w in ['ESTA', 'パスポートの有効期限', '海外旅行保険', 'たびレジに登録する', 'esta.cbp.dhs.gov']) and '変換プラグ' not in prep, prep[:900])
+
+        # 現地の通貨で費用を入れる
+        await pg.goto(URL + '#trip-%s-budget' % sid); await pg.wait_for_timeout(300)
+        before = await pg.evaluate('__tabi.budget(__tabi.trip()).total')
+        await pg.click('#add-exp'); await pg.wait_for_timeout(200)
+        await pg.fill('#e-name', 'ダイヤモンドヘッドのツアー'); await pg.fill('#e-amount', '100.50'); await pg.select_option('#e-cur', 'USD')
+        await pg.click('dialog[open] button[type=submit]'); await pg.wait_for_timeout(300)
+        body = await pg.inner_text('#panel')
+        after = await pg.evaluate('__tabi.budget(__tabi.trip()).total'); n = await pg.evaluate('__tabi.memberCount(__tabi.trip())')
+        check('現地の通貨の費用：ドルのまま見せて、円に換算して合計に入れる', '100.5 USD/人（約 15,578\u00a0円）' in body and round(after - before) == round(100.5 * 155 * n), (body[body.find('ダイヤモンド'):][:120], after - before))
+
+        # 予約サイト：国内向けのサイトは出さない
+        links = await pg.evaluate("__tabi.bookLinks(__tabi.tripStayCtx(__tabi.trip())).map(x => x.id)")
+        check('海外の宿探し：Booking.com・エクスペディア・アゴダ（楽天・じゃらんは出さない）', links == ['booking', 'expedia', 'agoda'], links)
+        rl = await pg.evaluate("__tabi.routeLinks(__tabi.trip(), {day:1, mode:'train'}, {from:'ホノルル空港', to:'ワイキキ'}).map(x => x.label)")
+        check('海外の経路：Yahoo!乗換案内は出さない', 'Yahoo!乗換案内' not in rl and 'Google マップ' in rl, rl)
+        await pg.goto(URL + '#trip-%s-budget' % sid); await pg.wait_for_timeout(300)
+        check('海外の旅は、国内の運賃の目安を出さない', '海外の旅は、交通費や宿代の目安を出していません' in await pg.inner_text('#est-sec'))
+
+        # タイに切り替え
+        await pg.goto(URL + '#trip-%s-info' % sid); await pg.wait_for_timeout(300)
+        await pg.select_option('#ab-cc', 'TH'); await pg.wait_for_timeout(600)
+        sec = await pg.inner_text('#abroad-sec')
+        check('国を選び直す（タイ）：時差・TDAC・電圧', all(w in sec for w in ['日本より 2 時間遅い', 'TDAC', '230 V', '変圧器']) and any('/country/0066L.xml' in s for s in seen) and any('/rate/thb/jpy' in s for s in seen), sec[:700])
+        await pg.goto(URL + '#trip-%s-packing' % sid); await pg.wait_for_timeout(300)
+        check('出発前にやること：タイは電圧の確かめと TDAC', '電圧に合う機器か確かめる' in await pg.inner_text('#prep-sec') and 'TDAC' in await pg.inner_text('#prep-sec'))
+
+        # 今日のモードともしものとき
+        await pg.goto(URL + '#today-' + sid); await pg.wait_for_timeout(500)
+        td = await pg.inner_text('.today')
+        check('今日のモード：現地の時刻と外務省の安全情報（気象庁の警報は出さない）', '現地の時刻' in td and '日本は' in td and '外務省の海外安全情報' in td and '気象警報' not in td, td[-600:])
+        await pg.goto(URL + '#sos-' + sid); await pg.wait_for_timeout(300)
+        sos = await pg.inner_text('.sos')
+        check('もしものとき：現地の番号と大使館（日本の 110・119・#7119 とハザードマップは出さない）', all(w in sos for w in ['191', '1669', '日本大使館', '海外ではつながりません']) and '#7119' not in sos and 'ハザードマップ' not in sos, sos[:700])
+
+        # しおり（印刷）
+        await pg.goto(URL + '#shiori-' + sid); await pg.wait_for_timeout(1500)
+        bk = await pg.inner_text('#booklet') if await pg.locator('#booklet').count() else await pg.inner_text('body')
+        check('しおりに「海外の旅のメモ」', '海外の旅のメモ' in bk and '時差' in bk and '緊急の電話' in bk, bk[:300])
+
+        # 国内に戻すと消える
+        await pg.goto(URL + '#trip-%s-info' % sid); await pg.wait_for_timeout(300)
+        await pg.select_option('#ab-cc', 'JP'); await pg.wait_for_timeout(300)
+        check('日本に戻すと国内の旅', '国内の旅' in await pg.inner_text('#abroad-sec') and not await pg.evaluate('__tabi.isAbroad(__tabi.trip())'))
+        rl = await pg.evaluate("__tabi.routeLinks(__tabi.trip(), {day:1, mode:'train'}, {from:'東京', to:'金沢'}).map(x => x.label)")
+        check('国内の経路は Yahoo!乗換案内も出す', 'Yahoo!乗換案内' in rl, rl)
+
+        check('画面のエラーなし', not errors, errors)
+        await b.close()
+    print('failed: %d' % len(fails))
+    sys.exit(1 if fails else 0)
+
+asyncio.run(main())

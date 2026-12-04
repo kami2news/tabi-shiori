@@ -47,6 +47,8 @@ function bkSections(t, paper){
       ov.push(blk(bkH2('集合と解散'), {kwn:true}));
       ov.push(blk('<div class="bk-meet">' + mrow('集合', s0 ? md(s0) : '1\u00a0日目', t.meet) + mrow('解散', s1 ? md(s1) : t.days + NB + '日目', t.disband) + '</div>'));
     }
+    var abk = abroadBooklet(t);
+    if (abk) { ov.push(blk(bkH2('海外の旅のメモ', esc(countryOf(t).c.n)), {kwn:true})); ov.push(blk(abk)); }
     if (b.photos) { var pc = pointCards(t, true); if (pc) { ov.push(blk(bkH2('旅のポイント'), {kwn:true})); ov.push(blk(pc)); } }
     var lg = '<div class="itc-legend">' + lineLegend(usedLines(t)) + markLegend() + '</div>';
     ov.push(blk(bkH2('行程表') + lg, {kwn:true}));
@@ -136,8 +138,8 @@ function bkSections(t, paper){
     if (bg.total) bd.push(blk('<div class="bk-rows">' + CATS.filter(function(c){ return bg.byCat[c.id]; }).map(function(c){
       return '<div class="bk-row bk-row--3"><span class="lab">' + catMark(c.id) + esc(c.label) + '</span><span class="r">' + esc(yen(bg.byCat[c.id])) + '</span><span class="r">' + esc(yen(bg.byCat[c.id] / bg.n)) + '/人</span></div>';
     }).join('') + '</div>'));
-    var rows = sortByDay(t.items.filter(function(it){ return it.cost; })).map(function(it){ return [it.day + NB + '日目', it.cat, it.title, costLabel(t, it.cost, it.costUnit), yen(itemCostTotal(t, it))]; })
-      .concat(t.expenses.map(function(x){ return ['ほか', x.cat, x.name, costLabel(t, x.amount, x.unit), yen((Number(x.amount) || 0) * (x.unit === 'total' ? 1 : bg.n))]; }));
+    var rows = sortByDay(t.items.filter(function(it){ return it.cost; })).map(function(it){ return [it.day + NB + '日目', it.cat, it.title, costLabel(t, it.cost, it.costUnit, it.cur), yen(itemCostTotal(t, it))]; })
+      .concat(t.expenses.map(function(x){ return ['ほか', x.cat, x.name, costLabel(t, x.amount, x.unit, x.cur), yen(expTotal(t, x, bg.n))]; }));
     if (rows.length) {
       var hd = '<div class="bk-row bk-row--4 bk-row--head"><span>日</span><span>内容</span><span class="r">入れた額</span><span class="r">全員分</span></div>';
       bd.push(blk(bkH3('内訳') + hd, {kwn:true}));

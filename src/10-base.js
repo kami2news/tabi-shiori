@@ -22,8 +22,8 @@ function toHalf(s){ return String(s || '').replace(/[０-９]/g, function(c){ re
 function parseAmount(s){
   s = toHalf(s).replace(/[,，\s円]/g, '');
   if (s === '') return 0;
-  if (!/^\d+$/.test(s)) return NaN;
-  return parseInt(s, 10);
+  if (!/^\d+(\.\d{1,2})?$/.test(s)) return NaN;   // 海外の通貨は小数 2 けたまで（12.50 ドルなど）
+  return parseFloat(s);
 }
 function safeUrl(u){ return /^https:\/\/[^\s]+$/i.test(String(u || '').trim()) ? String(u).trim() : ''; }
 

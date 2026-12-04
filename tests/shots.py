@@ -31,9 +31,11 @@ async def main():
             views += [('itinerary', '#trip-%s-schedule' % sid, '[data-view=table]'), ('map', '#trip-%s-schedule' % sid, '[data-view=map]'),
                       ('find', '#find', None), ('findcal', '#find', '[data-act=find-mode][data-mode=cal]'),
                       ('today', '#today-' + sid, None), ('visited', '#visited', None), ('shiori', '#shiori-' + sid, None)]
+            views += [('abroad', '#trip-%s-info' % sid, 'US'), ('abroad-today', '#today-' + sid, None)]
             for name, v, sel in views:
                 await pg.goto(url + v); await pg.wait_for_timeout(300)
-                if sel: await pg.click(sel); await pg.wait_for_timeout(300)
+                if sel == 'US': await pg.select_option('#ab-cc', 'US'); await pg.wait_for_timeout(400)
+                elif sel: await pg.click(sel); await pg.wait_for_timeout(300)
                 if name == 'shiori': await pg.wait_for_timeout(600)
                 over = await pg.evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth')
                 if over > 0: bad.append('%s %d %s: 横に %d px はみ出し' % (name, w, theme, over))

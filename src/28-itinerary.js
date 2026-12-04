@@ -102,14 +102,14 @@ function dayTimeline(t, d){
       var info = [[modeLabel(it.mode), it.service].filter(Boolean).join(' '), it.seat, duration(it.start, it.end)].filter(Boolean).join(' · ');
       rows.push(tlRow({line:k, cls:'tl-row--seg', mark:'<span class="ln ln--v" data-line="' + k + '"></span>',
         time:(!fromShown && it.start ? tm(it.start) + '<small>発</small>' : ''),
-        body:'<p class="tl-seg">' + esc(it.title) + '</p>' + D(esc(info)) + memo, cost:esc(costLabel(t, it.cost, it.costUnit))}));
+        body:'<p class="tl-seg">' + esc(it.title) + '</p>' + D(esc(info)) + memo, cost:esc(costLabel(t, it.cost, it.costUnit, it.cur))}));
       if (it.to) { rows.push(tlRow({time:tm(it.end) + (it.end ? '<small>着</small>' : ''), mark:tlDot('tl-dot--station'), body:P(esc(it.to)), cls:'tl-row--station'})); lastPlace = it.to; }
       else lastPlace = '';
       return;
     }
     var dur = duration(it.start, it.end);
     var desc = [it.place && it.place !== it.title ? it.place : '', it.end ? '〜' + tm(it.end) + (dur ? '（' + dur + '）' : '') : ''].filter(Boolean).join(' · ');
-    rows.push(tlRow({time:tm(it.start), mark:catMark(it.cat, 'tl-mark'), body:P(esc(it.title)) + D(esc(desc)) + memo, cost:esc(costLabel(t, it.cost, it.costUnit))}));
+    rows.push(tlRow({time:tm(it.start), mark:catMark(it.cat, 'tl-mark'), body:P(esc(it.title)) + D(esc(desc)) + memo, cost:esc(costLabel(t, it.cost, it.costUnit, it.cur))}));
     lastPlace = it.place || '';
   });
   var st = stayForNight(t, d);

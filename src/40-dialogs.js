@@ -82,7 +82,8 @@ function itemDialog(t, it, day, prefill, onAdded){
     '</div></div></div>' +
     field('f-place', '場所', '<div class="input-with-btn"><input class="km1-input" id="f-place" name="place" value="' + esc(it.place || '') + '" aria-describedby="f-place-hint"><button type="button" class="km1-btn" data-map-check>' + icon('map') + '地図で確かめる</button></div>', '例：石川県金沢市兼六町。移動のときは、出発と到着の経路を地図で開きます。') +
     '<div class="frow frow--cost">' +
-      field('f-cost', '費用（円）', '<input class="km1-input num" id="f-cost" name="cost" inputmode="numeric" value="' + (it.cost || '') + '" aria-describedby="f-cost-hint">', '空なら費用なし') +
+      field('f-cost', curOptions(t, it.cur) ? '費用' : '費用（円）', '<input class="km1-input num" id="f-cost" name="cost" inputmode="decimal" value="' + (it.cost || '') + '" aria-describedby="f-cost-hint">', '空なら費用なし') +
+      (curOptions(t, it.cur) ? field('f-cur', '通貨', '<select class="km1-select" id="f-cur" name="cur">' + curOptions(t, it.cur) + '</select>') : '') +
       field('f-unit', '費用の数え方', '<select class="km1-select" id="f-unit" name="costUnit"><option value="person"' + (it.costUnit !== 'total' ? ' selected' : '') + '>1\u00a0人あたり</option><option value="total"' + (it.costUnit === 'total' ? ' selected' : '') + '>全員でこの額</option></select>') +
     '</div>' +
     field('f-url', 'リンク', '<input type="url" class="km1-input" id="f-url" name="url" value="' + esc(it.url || '') + '" aria-describedby="f-url-hint">', '予約ページや地図のリンク。https:// から始まるもの') +
@@ -151,7 +152,7 @@ function itemDialog(t, it, day, prefill, onAdded){
       Object.assign(rec, {title:title, cat:c, day:parseInt(val(f, 'day'), 10) || 1, start:start, end:end,
         mode: c === 'move' ? val(f, 'mode') : '', from: c === 'move' ? val(f, 'from') : '', to: c === 'move' ? val(f, 'to') : '',
         service: c === 'move' ? val(f, 'service') : '', seat: c === 'move' ? val(f, 'seat') : '',
-        place:val(f, 'place'), cost:cost, costUnit:val(f, 'costUnit'), url:url, memo:f.elements.memo.value.trim(),
+        place:val(f, 'place'), cost:cost, costUnit:val(f, 'costUnit'), cur:f.elements.cur ? val(f, 'cur') : (it.cur || ''), url:url, memo:f.elements.memo.value.trim(),
         book:val(f, 'book'), bookSite:val(f, 'bookSite'), bookNo:val(f, 'bookNo'),
         hours:val(f, 'hours'), feeNote:val(f, 'feeNote'),
         verified:f.elements.verified.checked, verifiedAt:f.elements.verified.checked ? ((it.verified && it.verifiedAt) || iso(today())) : '', source:it.source || ''});
@@ -174,7 +175,8 @@ function expDialog(t, x){
     focusSel: isNew ? '#add-exp' : '#exp-' + x.id,
     body: field('e-name', '費用の名前', '<input class="km1-input" id="e-name" name="name" value="' + esc(x.name || '') + '" aria-describedby="e-name-hint">', '例：お土産代', null, true) +
       field('e-cat', '種類', '<select class="km1-select" id="e-cat" name="cat">' + CATS.map(function(c){ return '<option value="' + c.id + '"' + (x.cat === c.id ? ' selected' : '') + '>' + c.label + '</option>'; }).join('') + '</select>') +
-      '<div class="frow frow--cost">' + field('e-amount', '金額（円）', '<input class="km1-input num" id="e-amount" name="amount" inputmode="numeric" value="' + (x.amount || '') + '" aria-describedby="e-amount-hint">', '', null, true) +
+      '<div class="frow frow--cost">' + field('e-amount', curOptions(t, x.cur) ? '金額' : '金額（円）', '<input class="km1-input num" id="e-amount" name="amount" inputmode="decimal" value="' + (x.amount || '') + '" aria-describedby="e-amount-hint">', '', null, true) +
+      (curOptions(t, x.cur) ? field('e-cur', '通貨', '<select class="km1-select" id="e-cur" name="cur">' + curOptions(t, x.cur) + '</select>') : '') +
       field('e-unit', '数え方', '<select class="km1-select" id="e-unit" name="unit"><option value="person"' + (x.unit !== 'total' ? ' selected' : '') + '>1\u00a0人あたり</option><option value="total"' + (x.unit === 'total' ? ' selected' : '') + '>全員でこの額</option></select>') + '</div>',
     onDelete: isNew ? null : function(){
       var snap = clone(t.expenses); t.expenses = t.expenses.filter(function(y){ return y.id !== x.id; });
@@ -187,7 +189,7 @@ function expDialog(t, x){
       if (isNaN(amt) || !amt) fail('amount', '金額を数字で入力してください（例：5000）。');
       if (!name || isNaN(amt) || !amt) return false;
       var rec = isNew ? {id:uid()} : x;
-      Object.assign(rec, {name:name, cat:val(f, 'cat'), amount:amt, unit:val(f, 'unit')});
+      Object.assign(rec, {name:name, cat:val(f, 'cat'), amount:amt, unit:val(f, 'unit'), cur:f.elements.cur ? val(f, 'cur') : (x.cur || '')});
       if (isNew) t.expenses.push(rec);
       commit(); render(); return '#exp-' + rec.id;
     }

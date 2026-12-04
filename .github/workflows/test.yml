@@ -40,6 +40,8 @@ jobs:
         run: python tests/clock.py
       - name: 予約メールの読み取り（書き方の違う見本）
         run: python tests/mail.py
+      - name: 海外の旅（国の見分け・時差・為替・外務省の安全情報・入国の手続き）
+        run: python tests/abroad.py
       - name: 祝日の計算を内閣府の一覧と突き合わせる（内閣府のサイトにつながらないときは止めない）
         continue-on-error: true
         run: python tests/holidays.py

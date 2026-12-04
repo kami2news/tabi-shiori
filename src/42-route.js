@@ -44,7 +44,7 @@ function routeLinks(t, it, e){
     L.push({label:'Google マップ', url:mapRouteUrl(withArea(t, e.from), withArea(t, e.to), m), note:{car:'車の道順と時間', walk:'歩く道順と時間', bike:'自転車の道順'}[m]});
     return L;
   }
-  L.push({label:'Yahoo!乗換案内', url:yahooTransitUrl(e.from, e.to, dp, it.start), note:(dp ? md(d) + ' ' : '') + (it.start ? tm(it.start) + ' 発' : '8:00 発') + 'の時刻と運賃'});
+  if (!isAbroad(t)) L.push({label:'Yahoo!乗換案内', url:yahooTransitUrl(e.from, e.to, dp, it.start), note:(dp ? md(d) + ' ' : '') + (it.start ? tm(it.start) + ' 発' : '8:00 発') + 'の時刻と運賃'});
   L.push({label:'Google マップ', url:mapRouteUrl(withArea(t, e.from), withArea(t, e.to), m || 'train'), note:'電車・バスの経路を地図で'});
   return L;
 }

@@ -271,6 +271,7 @@ function bindChange(el, final){
   if (k === 'title' || k === 'destination' || k === 'theme') {
     var changed = t[k] !== v.trim(); t[k] = v.trim(); commit(); if (final) refreshHead();
     if (k === 'destination' && final && t.destination && (changed || el.dataset.kicked !== t.destination)) { el.dataset.kicked = t.destination; candNotice(t); }
+    if (k === 'destination' && final) { var abs = document.getElementById('abroad-sec'); if (abs) abs.outerHTML = abroadSection(t); }
     return;
   }
   if (/^(meet|disband)\.(time|place)$/.test(k)) { var kk = k.split('.'); t[kk[0]][kk[1]] = v.trim(); commit(); return; }

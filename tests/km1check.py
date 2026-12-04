@@ -40,6 +40,13 @@ async def snapshots():
             await pg.goto(url + v); await pg.wait_for_timeout(250); await pg.click(sel); await pg.wait_for_timeout(300)
             body = await pg.evaluate("""() => { const c = document.body.cloneNode(true); c.querySelectorAll('script,style,svg symbol').forEach(e => e.remove()); return c.innerHTML; }""")
             f = OUT / ('x_%s.html' % name); f.write_text(HEAD + '</head><body>' + body + '</body></html>', encoding='utf8'); files.append(f)
+        # 海外の旅（国をアメリカにして、基本情報・出発前にやること・今日のモード・もしものとき）
+        await pg.goto(url + '#trip-%s-info' % sid); await pg.wait_for_timeout(250)
+        await pg.select_option('#ab-cc', 'US'); await pg.wait_for_timeout(300)
+        for v, name in (('#trip-%s-info' % sid, 'abroad_info'), ('#trip-%s-packing' % sid, 'abroad_packing'), ('#trip-%s-budget' % sid, 'abroad_budget'), ('#today-' + sid, 'abroad_today'), ('#sos-' + sid, 'abroad_sos'), ('#shiori-' + sid, 'abroad_shiori')):
+            await pg.goto(url + v); await pg.wait_for_timeout(600 if 'shiori' in v else 300)
+            body = await pg.evaluate("""() => { const c = document.body.cloneNode(true); c.querySelectorAll('script,style,svg symbol').forEach(e => e.remove()); return c.innerHTML; }""")
+            f = OUT / ('y_%s.html' % name); f.write_text(HEAD + '</head><body>' + body + '</body></html>', encoding='utf8'); files.append(f)
         await b.close()
     return files
 

@@ -35,7 +35,7 @@ var BOOK_KIND_LABEL = {stay:'宿', rail:'新幹線・特急', plane:'飛行機',
 /* 検索の条件をまとめる */
 function bookCtx(t, r, isStay){
   var day = r.day || 1, d0 = dayDate(t, day);
-  var c = {kind:bookKind(r, isStay), people:memberCount(t), area:t.destination || '', date:d0, time:r.start || '', nights:1};
+  var c = {kind:bookKind(r, isStay), people:memberCount(t), area:t.destination || '', date:d0, time:r.start || '', nights:1, abroad:isAbroad(t)};
   if (c.kind === 'stay') {
     c.nights = isStay ? (r.nights || 1) : 1;
     c.date = d0; c.out = d0 ? addDays(d0, c.nights) : null;
@@ -51,7 +51,7 @@ function bookCtx(t, r, isStay){
 /* 旅全体の宿探し */
 function tripStayCtx(t){
   var d0 = pd(t.start);
-  return {kind:'stay', people:memberCount(t), area:t.destination || '', date:d0, out:d0 ? addDays(d0, Math.max(1, t.days - 1)) : null, nights:Math.max(1, t.days - 1), keyword:''};
+  return {kind:'stay', people:memberCount(t), area:t.destination || '', date:d0, out:d0 ? addDays(d0, Math.max(1, t.days - 1)) : null, nights:Math.max(1, t.days - 1), keyword:'', abroad:isAbroad(t)};
 }
 
 function q(s){ return encodeURIComponent(s); }
@@ -59,6 +59,7 @@ function q(s){ return encodeURIComponent(s); }
 function bookLinks(c){
   var L = [], d = c.date ? ymdParts(c.date) : null, o = c.out ? ymdParts(c.out) : null;
   var place = c.keyword || c.area;
+  if (c.abroad) return bookLinksAbroad(c, d, o, place);
   if (c.kind === 'stay') {
     if (!place) return L;
     var jp = c.keyword || cityOf(c.area);
@@ -110,6 +111,29 @@ function bookLinks(c){
   return L;
 }
 
+/* 海外の旅：日本の国内向けの予約サイト（楽天トラベル・じゃらん・えきねっとなど）は出さない */
+function bookLinksAbroad(c, d, o, place){
+  var L = [];
+  if (c.kind === 'stay') {
+    if (!place) return L;
+    L.push({id:'booking', label:'Booking.com', url:'https://www.booking.com/searchresults.ja.html?ss=' + q(place) + (d && o ? '&checkin=' + d.iso + '&checkout=' + o.iso : '') + '&group_adults=' + c.people + '&no_rooms=1', prefill:true});
+    L.push({id:'expedia', label:'エクスペディア', url:'https://www.expedia.co.jp/Hotel-Search?destination=' + q(place) + (d && o ? '&startDate=' + d.iso + '&endDate=' + o.iso : '') + '&adults=' + c.people, prefill:true});
+    L.push({id:'agoda', label:'アゴダ', url:'https://www.agoda.com/ja-jp/search?textToSearch=' + q(place) + (d && o ? '&checkIn=' + d.iso + '&checkOut=' + o.iso : '') + '&adults=' + c.people + '&rooms=1', prefill:true});
+    return L;
+  }
+  if (c.kind === 'plane') {
+    L.push({id:'gflights', label:'Google フライト', url:'https://www.google.com/travel/flights?q=' + q('Flights' + (c.from ? ' from ' + c.from : '') + (c.to ? ' to ' + c.to : '') + (d ? ' on ' + d.iso : '')) + '&hl=ja&curr=JPY', prefill:true, note:'航空会社と時刻を比べて、各社のサイトで予約します'});
+    L.push({id:'skyscanner', label:'スカイスキャナー', url:'https://www.skyscanner.jp/', note:'航空券をまとめて比べる'});
+    return L;
+  }
+  if (c.kind === 'food') { L.push({id:'gmaps', label:'Google マップ', url:mapSearchUrl((c.keyword || '') + ' ' + c.area), prefill:true, note:'お店の電話・予約ページを見る'}); return L; }
+  if ((c.kind === 'rail' || c.kind === 'bus' || c.kind === 'ship' || c.kind === 'transit') && c.from && c.to) {
+    L.push({id:'gmaps', label:'Google マップ', url:mapRouteUrl(c.from, c.to, 'train'), prefill:true, note:'電車・バスの経路と時刻の目安。きっぷは運行する会社の公式サイトで'});
+    return L;
+  }
+  L.push({id:'web', label:'公式サイトを探す', url:'https://www.google.com/search?q=' + q((c.keyword || '') + ' ' + c.area + ' 公式'), prefill:true, note:'入場券や体験の予約は、まず公式サイトを探します'});
+  return L;
+}
 function bookLinksHtml(c, idp){
   var L = bookLinks(c);
   if (!L.length) return '<p class="sec-note">' + (c.kind === 'stay' ? '「基本情報」で行き先を入れると、宿の予約サイトを開けます。' : '出発と到着を入れると、時刻と運賃を調べられます。') + '</p>';

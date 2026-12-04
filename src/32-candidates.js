@@ -28,12 +28,14 @@ function geoFor(q, cb, ng){
   if (saved) { cand.geo[q] = Object.assign({status:'ok'}, saved); cb(cand.geo[q]); return; }
   cand.geo[q] = {status:'busy', wait:[[cb, ng]]};
   var fin = function(g2){ var w = cand.geo[q].wait || []; cand.geo[q] = g2; w.forEach(function(x){ if (g2.status === 'ok') x[0](g2); else if (x[1]) x[1](g2.error); }); };
-  fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=ja&q=' + encodeURIComponent(q), {headers:{'Accept':'application/json'}})
+  fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&addressdetails=1&accept-language=ja&q=' + encodeURIComponent(q), {headers:{'Accept':'application/json'}})
     .then(function(r){ if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
     .then(function(a){
       if (!a || !a.length) { fin({status:'error', error:'「' + q + '」の場所が見つかりませんでした。「基本情報」の行き先を、市町村の名前（例：石川県金沢市）にすると見つかりやすくなります。'}); return; }
-      var g2 = {status:'ok', lat:+a[0].lat, lng:+a[0].lon, label:a[0].display_name || q};
-      geoRemember(q, {lat:g2.lat, lng:g2.lng, label:g2.label}); fin(g2);
+      var ad = a[0].address || {};
+      // 国（ISO 3166-1 の 2 文字）と、州・県の符号（時間帯を決めるのに使う。例：US-HI）
+      var g2 = {status:'ok', lat:+a[0].lat, lng:+a[0].lon, label:a[0].display_name || q, cc:String(ad.country_code || '').toUpperCase(), rg:ad['ISO3166-2-lvl4'] || ''};
+      geoRemember(q, {lat:g2.lat, lng:g2.lng, label:g2.label, cc:g2.cc, rg:g2.rg}); fin(g2);
     })
     .catch(function(){ fin({status:'error', error:netMsg()}); });
 }

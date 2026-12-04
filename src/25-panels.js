@@ -39,8 +39,15 @@ function sortItems(items){
     .map(function(x){ return x.it; });
 }
 function sortByDay(items){ return items.slice().sort(function(a, b){ return (a.day - b.day) || (a.start || '99').localeCompare(b.start || '99'); }); }
-function itemCostTotal(t, it){ var c = Number(it.cost) || 0; return it.costUnit === 'total' ? c : c * memberCount(t); }
-function costLabel(t, amount, unit){ return amount ? yen(amount) + (unit === 'total' ? '' : '/人') : ''; }
+/* 費用は円か、現地の通貨（cur）。円の合計には、旅のレート（t.fx）で換算した値を使う */
+function itemCostTotal(t, it){ var c = (Number(it.cost) || 0) * fxRate(t, it.cur); return it.costUnit === 'total' ? c : c * memberCount(t); }
+function expTotal(t, x, n){ return (Number(x.amount) || 0) * fxRate(t, x.cur) * (x.unit === 'total' ? 1 : n); }
+function costLabel(t, amount, unit, cur){
+  if (!amount) return '';
+  if (!cur || cur === 'JPY') return yen(amount) + (unit === 'total' ? '' : '/人');
+  var r = fxRate(t, cur);
+  return fmtMoney(amount, cur) + (unit === 'total' ? '' : '/人') + (r ? '（約 ' + yen(Math.round(amount * r)) + '）' : '（円に換算するレートがありません）');
+}
 function dayLabel(t, d){ var dt = dayDate(t, d); return d + NB + '日目' + (dt ? ' ' + md(dt) : ''); }
 /* 編集画面の縦の行程: 押すと予定を開く行。時間の重なりと空き時間をあいだに出す */
 function moveBtns(it, list){
@@ -58,7 +65,7 @@ function etlRow(t, it, list){
     '<span class="etl-time num">' + (it.start ? tm(it.start) : '<span class="muted">—</span><span class="sr">時刻なし</span>') + (move && it.start ? '<small>発</small>' : '') + '</span>' +
     '<span class="etl-spine" aria-hidden="true">' + (move ? '<span class="ln ln--v" data-line="' + k + '"></span>' : catMark(it.cat, 'etl-mark')) + '</span>' +
     '<span class="etl-body"><span class="etl-text"><span class="etl-title">' + esc(it.title) + (move ? '<span class="sr">（' + LINE_LABEL[k] + '）</span>' : '') + verifyBadge(it) + bookBadge(it) + '</span>' + (desc ? '<span class="etl-desc">' + esc(desc) + '</span>' : '') + '</span>' +
-    (it.cost ? '<span class="etl-cost num">' + esc(costLabel(t, it.cost, it.costUnit)) + '</span>' : '') + '</span></button>' +
+    (it.cost ? '<span class="etl-cost num">' + esc(costLabel(t, it.cost, it.costUnit, it.cur)) + '</span>' : '') + '</span></button>' +
     (list ? moveBtns(it, list) : ((move ? routeBtn(t, it) : mapLink(itemMapUrl(t, it), '「' + it.title + '」の場所を地図で開く')) || '<span class="map-gap" aria-hidden="true"></span>')) + '</li>';
 }
 function etlNote(text, warn){
@@ -242,13 +249,15 @@ function panelPacking(t){
 function budget(t){
   var n = memberCount(t), byCat = {}, total = 0;
   t.items.forEach(function(it){ var v = itemCostTotal(t, it); if (v) { byCat[it.cat] = (byCat[it.cat] || 0) + v; total += v; } });
-  t.expenses.forEach(function(x){ var v = (Number(x.amount) || 0) * (x.unit === 'total' ? 1 : n); if (v) { byCat[x.cat] = (byCat[x.cat] || 0) + v; total += v; } });
-  return {n:n, total:total, per:total / n, byCat:byCat};
+  t.expenses.forEach(function(x){ var v = expTotal(t, x, n); if (v) { byCat[x.cat] = (byCat[x.cat] || 0) + v; total += v; } });
+  var noRate = t.items.filter(function(it){ return it.cost && !fxRate(t, it.cur); }).length + t.expenses.filter(function(x){ return x.amount && !fxRate(t, x.cur); }).length;
+  return {n:n, total:total, per:total / n, byCat:byCat, noRate:noRate};
 }
 function panelBudget(t){
   var b = budget(t), max = 0;
   CATS.forEach(function(c){ max = Math.max(max, b.byCat[c.id] || 0); });
   var lim = Number(t.budgetLimit) || 0, h = '<section class="sec">';
+  if (b.noRate) h += '<p class="ab-warn">' + icon('status-warning') + '現地の通貨で入れた費用が ' + b.noRate + NB + '件あり、円に換算するレートがないので合計に入っていません。「基本情報」の「行き先の国」でレートを入れます。</p>';
   if (lim) {
     /* KM1 の計器（Readout）: 1 人あたりの費用を、上限に対する目盛りの上で見せる */
     var over = b.per > lim, pct = Math.min(100, b.per / lim * 100), vt = yen(b.per) + ' / ' + yen(lim);
@@ -281,12 +290,12 @@ function panelBudget(t){
   h += '<section class="sec">' + secHead('予定に入れた費用', {count:withCost.length + NB + '件'});
   h += withCost.length ? '<ul class="km1-list km1-list--dividers">' + withCost.map(function(it){
     return editRow({act:'edit-item', id:it.id, domId:'item-' + it.id, mark:catMark(it.cat), title:esc(it.title),
-      desc:it.day + NB + '日目' + (it.start ? ' ' + tm(it.start) : '') + ' · ' + esc(costLabel(t, it.cost, it.costUnit)), meta:esc(yen(itemCostTotal(t, it)))});
+      desc:it.day + NB + '日目' + (it.start ? ' ' + tm(it.start) : '') + ' · ' + esc(costLabel(t, it.cost, it.costUnit, it.cur)), meta:esc(yen(itemCostTotal(t, it)))});
   }).join('') + '</ul>' : emptyRow('費用を入れた予定はまだありません。');
   h += '</section><section class="sec">' + secHead('そのほかの費用', {count:t.expenses.length + NB + '件', end:addBtn('add-exp', '費用を追加', 'add-exp')});
   h += t.expenses.length ? '<ul class="km1-list km1-list--dividers">' + t.expenses.map(function(x){
     return editRow({act:'edit-exp', id:x.id, domId:'exp-' + x.id, mark:catMark(x.cat), title:esc(x.name),
-      desc:esc(cat(x.cat).label) + ' · ' + esc(costLabel(t, x.amount, x.unit)), meta:esc(yen((Number(x.amount) || 0) * (x.unit === 'total' ? 1 : b.n)))});
+      desc:esc(cat(x.cat).label) + ' · ' + esc(costLabel(t, x.amount, x.unit, x.cur)), meta:esc(yen(expTotal(t, x, b.n)))});
   }).join('') + '</ul>' : emptyRow('現地での交通費やお土産代など、予定に入らない費用をここに入れます。');
   return h + '</section>' + panelSettle(t);
 }
@@ -379,7 +388,7 @@ function panelInfo(t){
     '<div class="frow">' +
       field('info-start', '出発日', '<input type="date" class="km1-input" id="info-start" data-bind="start" value="' + esc(t.start) + '">') +
       field('info-end', '最終日', '<input type="date" class="km1-input" id="info-end" data-bind="end" value="' + esc(e) + '" aria-describedby="info-end-hint">') +
-    '</div></div></section>' +
+    '</div></div></section>' + abroadSection(t) +
     '<section class="sec">' + secHead('集合と解散') + '<div class="form-body info-form">' +
     '<div class="frow frow--meet">' + field('meet-time', '集合の時刻（1\u00a0日目）', '<input type="time" class="km1-input" id="meet-time" data-bind="meet.time" value="' + esc(t.meet.time) + '">') +
       field('meet-place', '集合の場所', '<input class="km1-input" id="meet-place" data-bind="meet.place" value="' + esc(t.meet.place) + '" aria-describedby="meet-place-hint">', '例：東京駅 丸の内中央口') + '</div>' +

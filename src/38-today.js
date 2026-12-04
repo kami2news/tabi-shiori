@@ -130,7 +130,7 @@ function renderToday(){
     '<a class="km1-btn" href="' + esc('https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(st.address || withArea(t, st.name)) + '&travelmode=transit') + '" target="_blank" rel="noopener">' + icon('map') + '宿への道順</a>' + (st.phone ? '<a class="km1-btn" href="tel:' + esc(st.phone.replace(/[^\d+]/g, '')) + '">' + icon('phone') + '宿に電話</a>' : '') + '</div></section>';
   h += '<div class="today-tools">' + (store.readOnly ? '' : '<button type="button" class="km1-btn km1-btn--lg" data-act="quick-pay" id="quick-pay">' + icon('wallet') + '立て替えを記録</button>') +
     '<a class="km1-btn km1-btn--lg" href="#sos-' + esc(t.id) + '">' + icon('status-warning') + 'もしものとき</a></div>';
-  h += warnBox(t) + opsBox(t) + '</div>';
+  h += (isAbroad(t) ? abroadTodayBox(t) : warnBox(t) + opsBox(t)) + '</div>';
   return h;
 }
 
@@ -161,19 +161,21 @@ function renderSos(){
   var pos = destPosQuick(t), d = todayOf(t).d, st = stayForNight(t, d) || stayForNight(t, d - 1);
   var near = function(q, label, ic){ return '<a class="km1-btn km1-btn--lg sos-btn" href="' + esc('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q)) + '" target="_blank" rel="noopener">' + icon(ic) + esc(label) + '</a>'; };
   var tel = function(n, label, sub){ return '<a class="sos-tel" href="tel:' + esc(n.replace(/[^\d#+]/g, '')) + '"><span class="sos-tel__n num">' + esc(n) + '</span><span class="sos-tel__l">' + esc(label) + '</span>' + (sub ? '<span class="sos-tel__s">' + esc(sub) + '</span>' : '') + '</a>'; };
-  var h = '<div class="main__inner sos"><a class="km1-btn km1-btn--subtle back" href="#today-' + esc(t.id) + '">' + icon('chevron-left') + '今日のモード</a><h1 class="sos__title">もしものとき</h1>' +
-    '<section class="sec" aria-labelledby="sos-call">' + secHead('すぐに電話', {id:'sos-call'}) + '<div class="sos-tels">' +
+  var h = '<div class="main__inner sos"><a class="km1-btn km1-btn--subtle back" href="#today-' + esc(t.id) + '">' + icon('chevron-left') + '今日のモード</a><h1 class="sos__title">もしものとき</h1>';
+  var ab = isAbroad(t);
+  h += ab ? abroadSos(t, tel) : '';
+  h += (ab ? '' : '<section class="sec" aria-labelledby="sos-call">' + secHead('すぐに電話', {id:'sos-call'}) + '<div class="sos-tels">' +
       tel('119', '救急・火事', '急な病気やけが、火事') + tel('110', '警察', '事件・事故') + tel('#7119', '救急車を呼ぶか迷ったとき', '救急安心センター。地域によってはつながりません') + tel('171', '災害用伝言ダイヤル', '大きな災害のとき、家族と安否を伝え合う') +
-    '</div></section>' +
+    '</div></section>') +
     '<section class="sec">' + secHead('近くを地図で探す') + '<div class="sos-near">' + near('救急病院', '救急病院', 'status-warning') + near('病院', '病院', 'building') + near('交番 警察署', '交番・警察署', 'location') + near('避難所', '避難所', 'flag') + near('薬局', '薬局', 'store') + '</div>' +
-      '<p class="sec-note">Google マップで、いまいる場所のまわりを探します（位置の使用を許すと近い順に出ます）。救急のときは、まず 119 に電話します。</p></section>' +
-    '<section class="sec">' + secHead('ハザードマップ') + '<a class="km1-btn" href="' + esc('https://disaportal.gsi.go.jp/maps/' + (pos ? '?ll=' + pos.lat.toFixed(5) + ',' + pos.lng.toFixed(5) + '&z=13&base=pale' : '')) + '" target="_blank" rel="noopener">' + icon('map') + '重ねるハザードマップ（国土交通省）で' + esc(cityOf(t.destination || '') || '行き先') + 'を見る' + icon('open-external') + '</a>' +
+      '<p class="sec-note">Google マップで、いまいる場所のまわりを探します（位置の使用を許すと近い順に出ます）。救急のときは、まず ' + (ab ? '上の救急の番号' : '119') + ' に電話します。</p></section>';
+  if (!ab) h += '<section class="sec">' + secHead('ハザードマップ') + '<a class="km1-btn" href="' + esc('https://disaportal.gsi.go.jp/maps/' + (pos ? '?ll=' + pos.lat.toFixed(5) + ',' + pos.lng.toFixed(5) + '&z=13&base=pale' : '')) + '" target="_blank" rel="noopener">' + icon('map') + '重ねるハザードマップ（国土交通省）で' + esc(cityOf(t.destination || '') || '行き先') + 'を見る' + icon('open-external') + '</a>' +
       '<p class="sec-note">洪水・土砂災害・津波などで危ない場所と、避難場所を地図で確かめられます。</p></section>';
   if (st || t.contacts.length) h += '<section class="sec">' + secHead('連絡先') + '<ul class="km1-list km1-list--dividers">' +
     (st && st.phone ? '<li class="km1-li"><a class="km1-li__primary" href="tel:' + esc(st.phone.replace(/[^\d+]/g, '')) + '"><span class="km1-li__lead">' + icon('building') + '</span><span class="km1-li__text"><span class="km1-li__title">' + esc(st.name) + '（宿）</span><span class="km1-li__desc num">' + esc(st.phone) + '</span></span></a></li>' : '') +
     t.contacts.map(function(c){ return '<li class="km1-li">' + (c.phone ? '<a class="km1-li__primary" href="tel:' + esc(String(c.phone).replace(/[^\d+]/g, '')) + '">' : '<div class="km1-li__primary km1-li__primary--static">') + '<span class="km1-li__lead">' + icon('phone') + '</span><span class="km1-li__text"><span class="km1-li__title">' + esc(c.name || '') + '</span><span class="km1-li__desc num">' + esc(c.phone || '電話番号なし') + '</span></span>' + (c.phone ? '</a>' : '</div>') + '</li>'; }).join('') + '</ul></section>';
   if (t.troubles.length) h += '<section class="sec">' + secHead('困ったときのきまり') + '<ul class="km1-list km1-list--dividers">' + t.troubles.map(function(x){ return '<li class="km1-li"><div class="km1-li__primary km1-li__primary--static"><span class="km1-li__text"><span class="km1-li__title">' + esc(x.case || '') + '</span><span class="km1-li__desc">' + esc(x.action || '') + '</span></span></div></li>'; }).join('') + '</ul></section>';
-  h += warnBox(t) + '<p class="sec-note">このページの電話番号は、日本国内のものです。</p></div>';
+  h += ab ? '</div>' : warnBox(t) + '<p class="sec-note">このページの電話番号は、日本国内のものです。</p></div>';
   return h;
 }
 /* 1 分ごとに「あと何分」を新しくする。キーボードで操作中（どこかにフォーカスがある）ときは、フォーカスを奪わないよう描き直さない */

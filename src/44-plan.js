@@ -140,6 +140,7 @@ function estimate(t){
   return {rows:rows, total:rows.reduce(function(s, r){ return s + Math.max(0, r.v); }, 0), km:km, from:from};
 }
 function estimateSection(t){
+  if (isAbroad(t)) return '<section class="sec" id="est-sec">' + secHead('費用の見積もり（目安）') + '<p class="sec-note">海外の旅は、交通費や宿代の目安を出していません。予約サイトで見た値段を、予定や「そのほかの費用」に入れると、ここで合計できます（現地の通貨のままでも入れられます）。</p></section>';
   var e = t.est || {}, E = estimate(t), ro = store.readOnly ? ' disabled' : '';
   var opt = function(v, l, cur){ return '<option value="' + esc(v) + '"' + (String(cur) === String(v) ? ' selected' : '') + '>' + esc(l) + '</option>'; };
   var h = '<section class="sec" id="est-sec">' + secHead('費用の見積もり（目安）', {sub:'1 人あたり'}) +
