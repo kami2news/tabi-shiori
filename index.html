@@ -1618,7 +1618,7 @@ button.etl-main:active{background:var(--surface-pressed)}
 .settle-row .num{text-align:right;font-family:var(--font-sans-en);white-space:nowrap}
 .settle-row--head{font:600 12px/18px var(--font-sans);color:var(--ink-secondary);border-bottom-color:var(--ink)}
 .settle-row--head span:not(:first-child){text-align:right}
-@media (max-width:479px){.settle-row{grid-template-columns:minmax(0,1fr) 6em 6em;}.settle-row span:nth-child(3){display:none}}
+@media (max-width:479px){.settle-row{grid-template-columns:minmax(0,1fr) auto auto;}.settle-row span:nth-child(3){display:none}.settle-dir{display:block;font:400 12px/16px var(--font-sans);color:var(--ink-secondary)}}
 
 /* 地図のリンクと「今日」 */
 .etl-row{display:flex;align-items:flex-start}
@@ -1678,7 +1678,7 @@ mark{background:var(--warning-tint,#fff4ce);color:inherit;border-radius:2px;padd
 .rec-row__btns{display:flex;align-items:center;gap:var(--space-xxs)}
 .rec-row__done{flex:none;display:inline-flex;align-items:center;gap:4px;font:600 12px/18px var(--font-sans);color:var(--success-ink)}
 .rec-row__done .km1-icon{color:inherit}
-@media (max-width:479px){.rec-row{flex-wrap:wrap}.rec-row>.km1-btn,.rec-row__btns,.rec-row__done{margin-left:36px}}
+@media (max-width:479px){.rec-row--check{align-items:flex-start}.rec-row--check .rec-row__text{flex-basis:calc(100% - 36px)}.rec-row{flex-wrap:wrap}.rec-row>.km1-btn,.rec-row__btns,.rec-row__done{margin-left:36px}}
 .explore{display:flex;flex-wrap:wrap;gap:var(--space-sm);margin-top:var(--space-md)}
 .ask-form{display:flex;flex-direction:column;gap:var(--space-lg);margin-top:var(--space-md);max-width:560px}
 .ask-actions{display:flex;gap:var(--space-sm)}
@@ -1747,6 +1747,7 @@ mark{background:var(--warning-tint,#fff4ce);color:inherit;border-radius:2px;padd
 .pg__body{flex:1;min-height:0;overflow:hidden}
 .pg__foot{flex:none;padding-top:2mm;font:600 7.5pt/1 var(--font-sans-en);color:var(--ink-secondary);text-align:center}
 .blk+.blk{margin-top:2.2mm}
+.blk+.blk--gap{margin-top:7mm}
 .blk--tall{max-height:100%;overflow:hidden}
 .blk[data-kwn]+.blk{margin-top:1.5mm}
 .bk-h{display:flex;align-items:baseline;gap:3mm;margin:0;padding:2mm 0 1.2mm;font:600 13pt/1.3 var(--font-sans);border-bottom:2px solid var(--ink)}
@@ -2169,6 +2170,9 @@ section.drop-day{outline:2px dashed var(--brand);outline-offset:4px;border-radiu
 .wx-table th,.wx-table td{padding:var(--space-sm) var(--space-md);border-bottom:1px solid var(--stroke-subtle);text-align:left}
 .wx-table thead th{font:600 12px/16px var(--font-sans);color:var(--ink-secondary);border-bottom:2px solid var(--ink)}
 .wx-table tbody th{font-weight:600;white-space:nowrap}
+@media (max-width:479px){.wx-table{min-width:0;font-size:13px}.wx-table th,.wx-table td{padding:var(--space-sm) var(--space-xs,6px)}.wx-table th:last-child,.wx-table td:last-child{display:none}}
+.wx-src-m{display:none}
+@media (max-width:479px){.wx-src-m{display:inline;font-size:12px;color:var(--ink-secondary)}}
 .wx-table tbody th small{display:block;font-weight:400;color:var(--ink-secondary)}
 .wx-cell{display:inline-flex;align-items:center;gap:6px}
 .wx-cell svg{width:20px;height:20px}
@@ -2201,6 +2205,18 @@ section.drop-day{outline:2px dashed var(--brand);outline-offset:4px;border-radiu
 .bk-photos figure{margin:0;min-height:0;display:flex;flex-direction:column}
 .bk-photos img{flex:1;min-height:0;width:100%;object-fit:cover;border-radius:1mm;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 .bk-photos figcaption{font-size:7.5pt;line-height:1.3;color:var(--ink-secondary);margin-top:.8mm}
+
+/* 予定の「日・開始・終了」：日は長いので広く。スマホは日を 1 行、時刻を 2 列 */
+.frow--when{grid-template-columns:minmax(10em,1.3fr) minmax(0,1fr) minmax(0,1fr)}
+@media (max-width:479px){.frow--when{grid-template-columns:1fr 1fr}.frow--when>:first-child{grid-column:1/-1}}
+/* スマホの全画面ダイアログ：保存ボタンを下に固定して、長いフォームでも届くように */
+@media (max-width:639px){
+  .km1-dialog.dlg .dlg-actions{position:sticky;bottom:calc(-1 * var(--space-lg));margin-left:calc(-1 * var(--space-lg));margin-right:calc(-1 * var(--space-lg));padding:var(--space-sm) var(--space-lg) calc(var(--space-sm) + env(safe-area-inset-bottom));background:var(--surface,var(--bg));border-top:1px solid var(--stroke-subtle);z-index:1}
+}
+
+/* 取り返しのつかない操作の確かめの「実行」ボタン */
+.km1-btn--danger-fill.km1-btn--primary{background:var(--danger,#c50f1f);border-color:var(--danger,#c50f1f);color:#fff}
+.km1-btn--danger-fill.km1-btn--primary:hover{filter:brightness(.92)}
 </style>
 </head>
 <body>
@@ -2467,6 +2483,7 @@ var ui = {view:'list', tripId:null, tab:'schedule'};
 var focusAfter = null;
 function trip(){ for (var i = 0; i < data.trips.length; i++) if (data.trips[i].id === ui.tripId) return data.trips[i]; return null; }
 function route(){
+  $$('dialog[open]').forEach(function(d){ try { d.close(); } catch(e){} });
   var h = decodeURIComponent((location.hash || '').replace(/^#/, ''));
   if (h.indexOf('share=') === 0) { openShared(h.slice(6)); return; }
   var p = h.split('-');
@@ -2753,7 +2770,7 @@ function quickForm(d){
   return '<form class="quick" data-form="quick" data-day="' + d + '" novalidate>' +
     '<label class="sr" for="quick-' + d + '">' + d + '日目に 1 行で予定を追加</label>' +
     '<div class="quick__row"><span class="quick__icon" aria-hidden="true">' + icon('add') + '</span>' +
-    '<input class="km1-input quick__input" id="quick-' + d + '" name="q" autocomplete="off" enterkeyhint="done" placeholder="1 行で追加：時刻・名前・@場所・費用" aria-describedby="quick-pv-' + d + '">' +
+    '<input class="km1-input quick__input" id="quick-' + d + '" name="q" autocomplete="off" enterkeyhint="done" placeholder="例：13:00 兼六園 500円" aria-describedby="quick-pv-' + d + '">' +
     '<button type="submit" class="km1-btn">追加</button></div>' +
     '<p class="quick__pv" id="quick-pv-' + d + '">' + quickPreview(parseQuick('')) + '</p></form>';
 }
@@ -2830,12 +2847,6 @@ function itemDesc(it){
   }
   if (it.place) parts.push(it.place);
   return parts.join(' · ');
-}
-function itemRow(t, it){
-  return editRow({act:'edit-item', id:it.id, domId:'item-' + it.id,
-    time:(it.start ? tm(it.start) : '<span class="muted">—</span><span class="sr">時刻なし</span>') + (it.end ? '<small>〜' + tm(it.end) + '</small>' : ''),
-    mark:catMark(it.cat), title:esc(it.title), desc:esc(itemDesc(it)) + (it.memo ? ' · メモあり' : ''),
-    meta:it.cost ? esc(costLabel(t, it.cost, it.costUnit)) : ''});
 }
 function dayLabel(t, d){ var dt = dayDate(t, d); return d + '日目' + (dt ? ' ' + md(dt) : ''); }
 /* 編集画面の縦の行程: 押すと予定を開く行。時間の重なりと空き時間をあいだに出す */
@@ -2967,7 +2978,6 @@ function packGroups(t){
    参加する人が 2 人以上いるときだけ、人ごとの印になる（1 人のときは今までどおり 1 つの印）。 */
 function packPeople(t){ return t.members.filter(function(m){ return m.name; }); }
 function packPer(t){ return packPeople(t).length >= 2; }
-function packOwnerOf(t, p){ return packPeople(t).filter(function(m){ return m.name === p.owner; })[0] || null; }
 function packIsDone(t, p, m){
   if (!packPer(t) || p.share) return !!p.done;
   if (m) return !!p.doneBy[m.id];
@@ -3125,7 +3135,7 @@ function panelSettle(t){
     return '<li><span class="settle-who">' + esc(memberName(t, m.from)) + '</span>' + icon('arrow-right') + '<span class="settle-who">' + esc(memberName(t, m.to)) + '</span><span class="settle-amt num">' + esc(yen(m.v)) + '</span></li>';
   }).join('') + '</ul>' : '<p class="sec-note">いまは精算の必要はありません。</p>';
   h += '<h3 class="sub-title">一人ずつの内訳</h3><div class="settle-table" role="table" aria-label="一人ずつの内訳"><div class="settle-row settle-row--head" role="row"><span role="columnheader">名前</span><span role="columnheader">払った</span><span role="columnheader">負担</span><span role="columnheader">差</span></div>' +
-    t.members.map(function(m){ var b = Math.round(r.bal[m.id]); return '<div class="settle-row" role="row"><span role="cell">' + esc(m.name) + '</span><span role="cell" class="num">' + esc(yen(r.paid[m.id])) + '</span><span role="cell" class="num">' + esc(yen(r.owe[m.id])) + '</span><span role="cell" class="num">' + (b > 0 ? '受け取る ' + esc(yen(b)) : b < 0 ? '渡す ' + esc(yen(-b)) : '0' + NB + '円') + '</span></div>'; }).join('') + '</div>';
+    t.members.map(function(m){ var b = Math.round(r.bal[m.id]); return '<div class="settle-row" role="row"><span role="cell">' + esc(m.name) + '</span><span role="cell" class="num">' + esc(yen(r.paid[m.id])) + '</span><span role="cell" class="num">' + esc(yen(r.owe[m.id])) + '</span><span role="cell" class="num">' + (b > 0 ? '<span class="settle-dir">受け取る</span> ' + esc(yen(b)) : b < 0 ? '<span class="settle-dir">渡す</span> ' + esc(yen(-b)) : '0' + NB + '円') + '</span></div>'; }).join('') + '</div>';
   return h + '<p class="sec-note">1 円未満は四捨五入しています。立て替えの記録は、しおりには載りません。</p></section>';
 }
 
@@ -3557,8 +3567,8 @@ function packSuggestions(t){
   PACK_RULES.forEach(function(r){
     if (!r.test(c)) return;
     r.items.forEach(function(it){
-      var n = normText(it[1]).replace(/（.*?）/g, '');
-      if (seen[n] || have.some(function(h){ return h.indexOf(n) >= 0 || n.indexOf(h.replace(/（.*?）/g, '')) >= 0 && h.length > 1; })) return;
+      var n = normText(it[1]).replace(/[（(].*?[）)]/g, '');
+      if (seen[n] || have.some(function(h){ return h.indexOf(n) >= 0 || n.indexOf(h.replace(/[（(].*?[）)]/g, '')) >= 0 && h.length > 1; })) return;
       seen[n] = 1; out.push({group:it[0], name:it[1], why:typeof r.why === 'function' ? r.why(c) : r.why});
     });
   });
@@ -3636,7 +3646,7 @@ function panelRecommend(t){
   h += '<section class="sec">' + secHead('日程の見直し', {count:checks.length + NB + '件'});
   h += checks.length ? '<ul class="km1-list km1-list--dividers">' + checks.map(function(c, i){
     var ic = c.kind === 'warn' ? 'status-warning' : c.kind === 'idea' ? 'sparkle' : 'status-info';
-    return '<li class="km1-li rec-row"><span class="rec-row__icon rec-row__icon--' + c.kind + '">' + icon(ic) + '</span><span class="rec-row__text">' + esc(c.text) + '</span>' +
+    return '<li class="km1-li rec-row rec-row--check"><span class="rec-row__icon rec-row__icon--' + c.kind + '">' + icon(ic) + '</span><span class="rec-row__text">' + esc(c.text) + '</span>' +
       '<button type="button" class="km1-btn km1-btn--sm" data-act="rec-check" data-i="' + i + '" id="rec-check-' + i + '">' + esc(c.label) + '</button></li>';
   }).join('') + '</ul>' : emptyRow('いまの日程で気になるところはありません。');
   h += '</section>';
@@ -3720,7 +3730,9 @@ function lines(n){ var s = ''; for (var i = 0; i < n; i++) s += '<span class="bk
 
 function bkSections(t, paper){
   var b = t.booklet, P = PAPERS[paper], out = [];
-  var add = function(key, label, blocks){ if (!blocks.length) return; blocks[0].newPage = true; blocks.forEach(function(x){ x.sec = x.sec || label; }); out.push({key:key, label:label, blocks:blocks}); };
+  /* 短くなりやすい項目は、前の項目のページに余りがあれば続けて載せる（白いページを減らす） */
+  var FLOW = {stays:1, rules:1, wishes:1, notes:1};
+  var add = function(key, label, blocks){ if (!blocks.length) return; blocks[0].newPage = !FLOW[key]; blocks[0].secStart = true; blocks.forEach(function(x){ x.sec = x.sec || label; }); out.push({key:key, label:label, blocks:blocks}); };
 
   if (b.overview) {
     var ov = [];
@@ -3777,16 +3789,20 @@ function bkSections(t, paper){
       if (!list.length) return;
       list.sort(function(a, c){ return (c.must ? 1 : 0) - (a.must ? 1 : 0); });
       var per = packPer(t) && packPeople(t).length <= 6, ps = packPeople(t);
+      /* 1 つの分類が長いときは 12 個ずつに分けて、ページをまたげるようにする */
+      var whole = list;
+      for (var ci = 0; ci < whole.length; ci += 12) { list = whole.slice(ci, ci + 12); var gh = bkH3(esc(g) + (ci ? '（つづき）' : ''));
       if (per) {
-        pk.push(blk(bkH3(esc(g)) + '<table class="bk-pack"><thead><tr><th scope="col">持ち物</th>' + ps.map(function(m){ return '<th scope="col">' + esc(m.name.slice(0, 4)) + '</th>'; }).join('') + '</tr></thead><tbody>' + list.map(function(p){
+        pk.push(blk(gh + '<table class="bk-pack"><thead><tr><th scope="col">持ち物</th>' + ps.map(function(m){ return '<th scope="col">' + esc(m.name.slice(0, 4)) + '</th>'; }).join('') + '</tr></thead><tbody>' + list.map(function(p){
           return '<tr><th scope="row">' + (p.must ? '<b class="bk-must">★</b>' : '') + esc(p.name) + (p.share ? '<span class="bk-owner">（1 つ' + (p.owner ? '・' + esc(p.owner) : '') + '）</span>' : '') + '</th>' +
             ps.map(function(m){ var on = p.share ? (p.owner === m.name) : true; return '<td>' + (on ? '<span class="bk-box" aria-hidden="true">' + ((p.share ? p.done : p.doneBy[m.id]) ? '✓' : '') + '</span>' : '<span class="bk-na" aria-hidden="true">—</span>') + '</td>'; }).join('') + '</tr>';
         }).join('') + '</tbody></table>'));
-        return;
+        continue;
       }
-      pk.push(blk(bkH3(esc(g)) + '<ul class="bk-checks">' + list.map(function(p){
+      pk.push(blk(gh + '<ul class="bk-checks">' + list.map(function(p){
         return '<li><span class="bk-box" aria-hidden="true">' + (p.done ? '✓' : '') + '</span><span>' + (p.must ? '<b class="bk-must">★</b>' : '') + esc(p.name) + (p.owner ? '<span class="bk-owner">（' + esc(p.owner) + '）</span>' : '') + '</span></li>';
       }).join('') + '</ul>'));
+      }
     });
     pk.push(blk(bkH3('書き足す') + '<ul class="bk-checks">' + [1,2,3,4].map(function(){ return '<li><span class="bk-box" aria-hidden="true"></span><span class="bk-blank"></span></li>'; }).join('') + '</ul>'));
     pk.push(blk(bkH2('お土産リスト'), {kwn:true}));
@@ -3840,7 +3856,14 @@ function bkSections(t, paper){
 
   if (b.notes && t.notes.length) {
     var nl = [blk(bkH2('メモ'), {kwn:true})];
-    t.notes.forEach(function(n){ nl.push(blk('<div class="bk-note">' + bkH3(esc(n.title || 'メモ')) + (n.body ? '<p class="bk-pre">' + esc(n.body) + '</p>' : '') + '</div>')); });
+    /* 長いメモは 8 行ずつに分けて、ページをまたげるようにする（1 行がとても長いときは 160 文字で区切る） */
+    t.notes.forEach(function(n){
+      var lines = [], cut = [];
+      String(n.body || '').split('\n').forEach(function(l){ while (l.length > 160) { lines.push(l.slice(0, 160)); l = l.slice(160); } lines.push(l); });
+      for (var li = 0; li < lines.length; li += 8) cut.push(lines.slice(li, li + 8).join('\n'));
+      if (!cut.length || !n.body) cut = [''];
+      cut.forEach(function(c, ci){ nl.push(blk('<div class="bk-note">' + (ci ? '' : bkH3(esc(n.title || 'メモ'))) + (c ? '<p class="bk-pre">' + esc(c) + '</p>' : '') + '</div>')); });
+    });
     add('notes', 'メモ', nl);
   }
 
@@ -3943,12 +3966,13 @@ function layoutBooklet(){
     return '<li><span>' + esc(s.label) + '</span><span class="bk-toc__dots" aria-hidden="true"></span><span class="num" data-toc="' + s.key + '">0</span></li>';
   }).join('') + '</ol>';
   secs.forEach(function(s){ s.blocks.forEach(function(bl){ bl.html = bl.html.replace('<ol class="bk-toc" id="bk-toc"></ol>', tocHtml); }); });
+  var pg = null, body = null;
   secs.forEach(function(sec){
-    var pg = null, body = null;
     var start = function(label){ pg = newPg(t, P, label); stage.appendChild(pg); pages.push(pg); body = pg.querySelector('.pg__body'); };
     sec.blocks.forEach(function(bl, i){
-      if (!pg || bl.newPage) { start(sec.label); if (i === 0) tocMap[sec.key] = pages.length; }
+      if (!pg || bl.newPage) start(sec.label);
       var el = toEl(bl.html); if (bl.kwn) el.dataset.kwn = '1';
+      if (i === 0) { el.dataset.secStart = sec.key; el.dataset.secLabel = sec.label; if (body.children.length) el.classList.add('blk--gap'); }
       body.appendChild(el);
       if (!overflows(body)) return;
       body.removeChild(el);
@@ -3972,6 +3996,13 @@ function layoutBooklet(){
   }
   if (back) { stage.appendChild(back); pages.push(back); }
   pages.forEach(function(p, i){ var f = p.querySelector('.pg__foot'); if (f) f.textContent = i + 1; });
+  /* もくじのページ番号と、ページの上の見出し（2 つの項目が同じページに載るときは「宿・きまり」のように） */
+  pages.forEach(function(p, pi){
+    var bd = p.querySelector('.pg__body'), hd = p.querySelector('.pg__head span:last-child'); if (!bd) return;
+    var starts = $$('[data-sec-start]', bd); if (!starts.length) return;
+    starts.forEach(function(s){ if (!tocMap[s.dataset.secStart]) tocMap[s.dataset.secStart] = pi + 1; });
+    if (hd) { var names = bd.firstElementChild && bd.firstElementChild.dataset.secStart ? [] : [hd.textContent]; starts.forEach(function(s){ names.push(s.dataset.secLabel); }); hd.textContent = names.filter(function(x, k){ return x && names.indexOf(x) === k; }).join('・'); }
+  });
   $$('[data-toc]', box).forEach(function(el){ el.textContent = tocMap[el.dataset.toc] || ''; });
   // 中綴じ: 外側の紙から順に、おもて［最後, 1］・うら［2, 最後−1］…と並べる
   if (b.paper === 'book') {
@@ -4838,12 +4869,12 @@ function wxDay(t, d){
   var k = iso(dt), f = wx.fc && wx.fc.days[k];
   if (f && f.code) return {kind:'fc', icon:wxIcon(f.code), text:wxLabel(f.code), temp:(f.max || f.min ? r0(f.max === '' ? null : +f.max) + '℃ / ' + r0(f.min === '' ? null : +f.min) + '℃' : ''), pop:f.pop !== '' && f.pop != null ? f.pop + '%' : '', rel:f.rel};
   var c = wx.clim && wx.clim.days[d - 1];
-  if (c && c.max != null) return {kind:'clim', icon:c.snow > .3 ? 'weather-snow' : c.wet > .45 ? 'weather-rain' : 'weather-cloudy', text:'例年', temp:r0(c.max) + '℃ / ' + r0(c.min) + '℃', pop:'雨の日 ' + Math.round(c.wet * 100) + '%'};
+  if (c && c.max != null) return {kind:'clim', icon:c.snow > .3 ? 'weather-snow' : c.wet > .45 ? 'weather-rain' : c.wet < .25 ? 'weather-sunny' : 'weather-cloudy', text:c.snow > .3 ? '雪の日が多い' : c.wet > .45 ? '雨がち' : c.wet < .25 ? '雨は少なめ' : 'ときどき雨', temp:r0(c.max) + '℃ / ' + r0(c.min) + '℃', pop:'雨の日 ' + Math.round(c.wet * 100) + '%'};
   return null;
 }
 function wxChip(t, d){
   var w = wxDay(t, d); if (!w) return wx.status === 'busy' ? '<span class="wx-chip wx-chip--busy">天気を調べています</span>' : '';
-  return '<span class="wx-chip wx-chip--' + w.kind + '" title="' + (w.kind === 'fc' ? '気象庁の週間天気予報' : '過去 10 年の同じ時期の実績（予報ではありません）') + '">' + icon(w.icon) + '<span>' + esc(w.text) + '</span>' +
+  return '<span class="wx-chip wx-chip--' + w.kind + '" title="' + (w.kind === 'fc' ? '気象庁の週間天気予報' : '過去 10 年の同じ時期の実績（予報ではありません）') + '">' + icon(w.icon) + '<span>' + esc(w.kind === 'clim' ? '例年 ' + w.text : w.text) + '</span>' +
     (w.temp ? '<span class="num">' + esc(w.temp) + '</span>' : '') + (w.pop ? '<span class="num">' + (w.kind === 'fc' ? '降水 ' : '') + esc(w.pop) + '</span>' : '') + '</span>';
 }
 function weatherSection(t){
@@ -4857,7 +4888,7 @@ function weatherSection(t){
     var w = wxDay(t, d), c = wx.clim && wx.clim.days[d - 1];
     h += '<tr><th scope="row">' + d + '日目' + (dayDate(t, d) ? '<small>' + md(dayDate(t, d)) + '</small>' : '') + '</th>';
     if (!w) { h += '<td colspan="4" class="muted">分かりません</td></tr>'; continue; }
-    h += '<td><span class="wx-cell">' + icon(w.icon) + esc(w.kind === 'fc' ? w.text : '—') + '</span></td><td class="num">' + esc(w.temp || '—') + '</td><td class="num">' + esc(w.pop || '—') + '</td>' +
+    h += '<td><span class="wx-cell">' + icon(w.icon) + esc(w.text) + (w.kind === 'clim' ? '<span class="wx-src-m">（例年）</span>' : '') + '</span></td><td class="num">' + esc(w.temp || '—') + '</td><td class="num">' + esc(w.pop || '—') + '</td>' +
       '<td>' + (w.kind === 'fc' ? '気象庁の予報' + (w.rel ? '（信頼度 ' + esc(w.rel) + '）' : '') : '過去の実績' + (c && c.snow > .1 ? '・雪の日 ' + Math.round(c.snow * 100) + '%' : '')) + '</td></tr>';
   }
   h += '</tbody></table></div>';
@@ -5073,9 +5104,10 @@ function foodSection(t){
   h += '<form class="cand-filter" data-form="food-filter" aria-label="お店の絞り込み"><fieldset class="cand-filter__group"><legend>種類</legend><div class="chip-row">' +
     FOOD_KINDS.map(function(k){ return '<label class="chip"><input type="checkbox" name="kind" value="' + k.id + '"' + (ff.kinds.indexOf(k.id) >= 0 ? ' checked' : '') + '><span>' + k.label + '</span></label>'; }).join('') + '</div></fieldset>' +
     '<div class="cand-filter__row"><label class="cand-filter__sel"><span>どこの近く</span><select class="km1-select km1-select--sm" name="base">' + bases.map(function(b){ return '<option value="' + esc(b.id) + '"' + (ff.base === b.id ? ' selected' : '') + '>' + esc(b.label) + '</option>'; }).join('') + '</select></label>' +
-    '<label class="cand-filter__sel"><span>範囲</span><select class="km1-select km1-select--sm" name="radius">' + [['0.5','500 m'],['1','1 km'],['2','2 km']].map(function(o){ return '<option value="' + o[0] + '"' + (ff.radius === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
-    '<label class="chip"><input type="checkbox" name="lunch"' + (ff.lunch ? ' checked' : '') + '><span>' + (pd(t.start) ? '旅の日の' : '') + '昼に開いている</span></label>' +
-    '<label class="chip"><input type="checkbox" name="dinner"' + (ff.dinner ? ' checked' : '') + '><span>' + (pd(t.start) ? '旅の日の' : '') + '夜に開いている</span></label></div></form>';
+    '<label class="cand-filter__sel"><span>範囲</span><select class="km1-select km1-select--sm" name="radius">' + [['0.5','500 m'],['1','1 km'],['2','2 km']].map(function(o){ return '<option value="' + o[0] + '"' + (ff.radius === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label></div>' +
+    '<fieldset class="cand-filter__group"><legend>' + (pd(t.start) ? '旅の日に開いている' : '開いている') + '</legend><div class="chip-row">' +
+    '<label class="chip"><input type="checkbox" name="lunch"' + (ff.lunch ? ' checked' : '') + '><span>昼（12 時）</span></label>' +
+    '<label class="chip"><input type="checkbox" name="dinner"' + (ff.dinner ? ' checked' : '') + '><span>夜（18 時半）</span></label></div></fieldset></form>';
   if (st.status === 'busy') return h + candBusy(st.step, '位置を調べる → お店 → カフェの順に探す。地図データの決まりで 1 秒ずつ空けるので、3 秒ほどかかります。') + '</section>';
   if (st.status === 'error') return h + candError(st.error, 'foods-retry') + '</section>';
   if (st.status !== 'ok') return h + '<p class="cand-go"><button type="button" class="km1-btn km1-btn--primary" data-act="foods-go" id="foods-go">' + icon('search') + 'お店を集める</button><span class="sec-note">地図データ（OpenStreetMap）から、選んだ場所の近くのお店とカフェを集めます。宿や予定の位置が分かっていれば、その近くでも探せます。</span></p></section>';
@@ -5094,7 +5126,7 @@ function foodSection(t){
       '<span class="cand-row__acts">' + mapLink(mapSearchUrl(x.name + ' ' + cityOf(t.destination)), '「' + x.name + '」を地図で開く') +
       (x.web ? '<a class="km1-btn km1-btn--sm km1-btn--subtle" href="' + esc(x.web) + '" target="_blank" rel="noopener">' + icon('globe') + '<span>公式<span class="sr">サイト（' + esc(x.name) + '）</span></span></a>' : '') +
       '<a class="km1-btn km1-btn--sm" href="' + esc(tb) + '" target="_blank" rel="noopener">' + icon('open-external') + '<span>食べログ<span class="sr">で「' + esc(x.name) + '」を探す</span></span></a>' +
-      (have[x.name] ? '<span class="km1-badge km1-badge--success row-badge">行きたい所に入れた</span>' : '<button type="button" class="km1-btn km1-btn--sm" data-act="food-wish" data-i="' + st.list.indexOf(x) + '" id="food-wish-' + i + '">' + icon('add') + '<span>行きたい所<span class="sr">に「' + esc(x.name) + '」を入れる</span></span></button>') + '</span></li>';
+      (have[x.name] ? '<span class="km1-badge km1-badge--success row-badge">行きたい所に入れた</span>' : '<button type="button" class="km1-btn km1-btn--sm" data-act="food-wish" data-i="' + st.list.indexOf(x) + '" id="food-wish-' + i + '">' + icon('add') + '<span>行きたい所に入れる<span class="sr">（' + esc(x.name) + '）</span></span></button>') + '</span></li>';
   }).join('') + '</ul>' + (list.length > shown.length ? '<button type="button" class="km1-btn cand-more" data-act="food-more">あと ' + Math.min(65, list.length - shown.length) + NB + '軒を見る</button>' : '')
     : emptyRow('この条件に合うお店は見つかりませんでした。種類を増やすか、範囲を広げます。' + (ff.lunch || ff.dinner ? '営業時間が地図データにないお店は、昼・夜の絞り込みでは出ません。' : ''));
   return h + '<p class="sec-note">お店の名前と位置は <a class="km1-link" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> から集めています。登録のないお店も多く、料金や評判はこの画面では分かりません。昼（12 時）・夜（18 時半）に開いているかは地図データの営業時間から出した目安で、祝日や臨時休業は分かりません。「食べログ」を押すと、そのお店を日にちと人数を入れて探します。このサイトは食べログと提携していません。</p></section>';
@@ -5270,7 +5302,7 @@ function eventSection(t){
     return '<li class="km1-li cand-row"><span class="cand-row__img cand-row__img--none" aria-hidden="true">' + icon('flag') + '</span>' +
       '<span class="cand-row__text"><span class="cand-row__name">' + esc(e.name) + b + '</span><span class="cand-row__info">' + esc(info) + '</span>' +
       '<span class="cand-src">出典：<a class="km1-link" href="' + esc(e.url) + '" target="_blank" rel="noopener">Wikipedia</a>' + (e.web ? ' → <a class="km1-link" href="' + esc(e.web) + '" target="_blank" rel="noopener">公式サイト<span class="sr">（' + esc(e.name) + '）</span></a>' : '') + '</span></span>' +
-      '<span class="cand-row__acts">' + (have[e.name] ? '<span class="km1-badge km1-badge--success row-badge">行きたい所に入れた</span>' : '<button type="button" class="km1-btn km1-btn--sm" data-act="ev-wish" data-i="' + ev.list.indexOf(e) + '" id="ev-wish-' + i + '">' + icon('add') + '<span>行きたい所<span class="sr">に「' + esc(e.name) + '」を入れる</span></span></button>') + '</span></li>';
+      '<span class="cand-row__acts">' + (have[e.name] ? '<span class="km1-badge km1-badge--success row-badge">行きたい所に入れた</span>' : '<button type="button" class="km1-btn km1-btn--sm" data-act="ev-wish" data-i="' + ev.list.indexOf(e) + '" id="ev-wish-' + i + '">' + icon('add') + '<span>行きたい所に入れる<span class="sr">（' + esc(e.name) + '）</span></span></button>') + '</span></li>';
   }).join('') + '</ul>';
   if (tr) h += '<p class="cand-go"><button type="button" class="km1-btn km1-btn--sm km1-btn--subtle" data-act="events-all" id="events-all">' + (ev.all ? '旅の日程に近いものだけにする' : 'ほかの時期の祭り・行事も見る') + '</button></p>';
   return h + '<p class="sec-note">' + esc(evPref(t) || '都道府県') + 'の祭りの記事（Wikipedia の分類）を集め、記事の冒頭の書き方から例年の時期を読み取っています。日にちは年によって変わり、中止や変更もあるので、行く前に公式サイトや観光協会で今年の日程を確かめます。祭りの日は混み合い、宿も取りにくくなります。</p></section>';
@@ -5449,7 +5481,7 @@ function openDialog(o){
     '<div class="km1-dialog__body form-body">' + o.body + '</div>' +
     '<div class="dlg-actions">' + (o.extra ? '<button type="button" class="km1-btn' + (o.onDelete ? '' : ' push') + '" data-dlg="extra">' + (o.extra.icon ? icon(o.extra.icon) : '') + esc(o.extra.label) + '</button>' : '') + (o.onDelete ? '<button type="button" class="km1-btn km1-btn--danger push" data-dlg="delete">' + icon('delete') + esc(o.deleteLabel || '削除') + '</button>' : '') +
     '<button type="button" class="km1-btn" data-dlg="cancel">' + esc(o.cancelLabel || 'キャンセル') + '</button>' +
-    (o.submitLabel !== null ? '<button type="submit" class="km1-btn ' + (o.danger ? 'km1-btn--primary' : 'km1-btn--primary') + '">' + esc(o.submitLabel || '保存') + '</button>' : '') + '</div></form>';
+    (o.submitLabel !== null ? '<button type="submit" class="km1-btn ' + (o.danger ? 'km1-btn--danger-fill km1-btn--primary' : 'km1-btn--primary') + '">' + esc(o.submitLabel || '保存') + '</button>' : '') + '</div></form>';
   if (o.onOpen) o.onOpen(dlg);
   if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
   var first = $(o.initialFocus || 'input:not([type=radio]):not([type=checkbox]),textarea,select', dlg) || $('[data-dlg="cancel"]', dlg);
@@ -5506,7 +5538,7 @@ function itemDialog(t, it, day, prefill, onAdded){
     '<fieldset class="cat-pick"><legend>種類</legend><div class="cat-pick__opts">' + CATS.map(function(c){
       return '<label class="cat-pick__opt"><input type="radio" name="cat" value="' + c.id + '"' + (it.cat === c.id ? ' checked' : '') + '>' + catMark(c.id) + c.label + '</label>';
     }).join('') + '</div></fieldset>' +
-    '<div class="frow">' +
+    '<div class="frow frow--when">' +
       field('f-day', '日', '<select class="km1-select" id="f-day" name="day">' + days + '</select>') +
       field('f-start', '開始', '<input type="time" class="km1-input" id="f-start" name="start" value="' + esc(it.start || '') + '">') +
       field('f-end', '終了', '<input type="time" class="km1-input" id="f-end" name="end" value="' + esc(it.end || '') + '" aria-describedby="f-end-hint">') +
@@ -6229,7 +6261,7 @@ document.addEventListener('click', function(e){
 function find(arr, id){ for (var i = 0; i < arr.length; i++) if (arr[i].id === id) return arr[i]; return null; }
 function confirmDeleteTrip(t){
   openDialog({
-    title: '「' + (t.title || '名前のない旅') + '」を削除しますか？', submitLabel: '削除',
+    title: '「' + (t.title || '名前のない旅') + '」を削除しますか？', submitLabel: 'この旅を削除', cancelLabel: '削除しない', danger: true,
     body: '<p style="margin:0">日程 ' + t.items.length + NB + '件、持ち物 ' + t.packing.length + NB + '個、メモと連絡先もいっしょに消えます。</p>',
     initialFocus: '[data-dlg="cancel"]',
     onSubmit: function(){

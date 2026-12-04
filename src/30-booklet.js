@@ -33,7 +33,9 @@ function lines(n){ var s = ''; for (var i = 0; i < n; i++) s += '<span class="bk
 
 function bkSections(t, paper){
   var b = t.booklet, P = PAPERS[paper], out = [];
-  var add = function(key, label, blocks){ if (!blocks.length) return; blocks[0].newPage = true; blocks.forEach(function(x){ x.sec = x.sec || label; }); out.push({key:key, label:label, blocks:blocks}); };
+  /* 短くなりやすい項目は、前の項目のページに余りがあれば続けて載せる（白いページを減らす） */
+  var FLOW = {stays:1, rules:1, wishes:1, notes:1};
+  var add = function(key, label, blocks){ if (!blocks.length) return; blocks[0].newPage = !FLOW[key]; blocks[0].secStart = true; blocks.forEach(function(x){ x.sec = x.sec || label; }); out.push({key:key, label:label, blocks:blocks}); };
 
   if (b.overview) {
     var ov = [];
@@ -90,16 +92,20 @@ function bkSections(t, paper){
       if (!list.length) return;
       list.sort(function(a, c){ return (c.must ? 1 : 0) - (a.must ? 1 : 0); });
       var per = packPer(t) && packPeople(t).length <= 6, ps = packPeople(t);
+      /* 1 つの分類が長いときは 12 個ずつに分けて、ページをまたげるようにする */
+      var whole = list;
+      for (var ci = 0; ci < whole.length; ci += 12) { list = whole.slice(ci, ci + 12); var gh = bkH3(esc(g) + (ci ? '（つづき）' : ''));
       if (per) {
-        pk.push(blk(bkH3(esc(g)) + '<table class="bk-pack"><thead><tr><th scope="col">持ち物</th>' + ps.map(function(m){ return '<th scope="col">' + esc(m.name.slice(0, 4)) + '</th>'; }).join('') + '</tr></thead><tbody>' + list.map(function(p){
+        pk.push(blk(gh + '<table class="bk-pack"><thead><tr><th scope="col">持ち物</th>' + ps.map(function(m){ return '<th scope="col">' + esc(m.name.slice(0, 4)) + '</th>'; }).join('') + '</tr></thead><tbody>' + list.map(function(p){
           return '<tr><th scope="row">' + (p.must ? '<b class="bk-must">★</b>' : '') + esc(p.name) + (p.share ? '<span class="bk-owner">（1 つ' + (p.owner ? '・' + esc(p.owner) : '') + '）</span>' : '') + '</th>' +
             ps.map(function(m){ var on = p.share ? (p.owner === m.name) : true; return '<td>' + (on ? '<span class="bk-box" aria-hidden="true">' + ((p.share ? p.done : p.doneBy[m.id]) ? '✓' : '') + '</span>' : '<span class="bk-na" aria-hidden="true">—</span>') + '</td>'; }).join('') + '</tr>';
         }).join('') + '</tbody></table>'));
-        return;
+        continue;
       }
-      pk.push(blk(bkH3(esc(g)) + '<ul class="bk-checks">' + list.map(function(p){
+      pk.push(blk(gh + '<ul class="bk-checks">' + list.map(function(p){
         return '<li><span class="bk-box" aria-hidden="true">' + (p.done ? '✓' : '') + '</span><span>' + (p.must ? '<b class="bk-must">★</b>' : '') + esc(p.name) + (p.owner ? '<span class="bk-owner">（' + esc(p.owner) + '）</span>' : '') + '</span></li>';
       }).join('') + '</ul>'));
+      }
     });
     pk.push(blk(bkH3('書き足す') + '<ul class="bk-checks">' + [1,2,3,4].map(function(){ return '<li><span class="bk-box" aria-hidden="true"></span><span class="bk-blank"></span></li>'; }).join('') + '</ul>'));
     pk.push(blk(bkH2('お土産リスト'), {kwn:true}));
@@ -153,7 +159,14 @@ function bkSections(t, paper){
 
   if (b.notes && t.notes.length) {
     var nl = [blk(bkH2('メモ'), {kwn:true})];
-    t.notes.forEach(function(n){ nl.push(blk('<div class="bk-note">' + bkH3(esc(n.title || 'メモ')) + (n.body ? '<p class="bk-pre">' + esc(n.body) + '</p>' : '') + '</div>')); });
+    /* 長いメモは 8 行ずつに分けて、ページをまたげるようにする（1 行がとても長いときは 160 文字で区切る） */
+    t.notes.forEach(function(n){
+      var lines = [], cut = [];
+      String(n.body || '').split('\n').forEach(function(l){ while (l.length > 160) { lines.push(l.slice(0, 160)); l = l.slice(160); } lines.push(l); });
+      for (var li = 0; li < lines.length; li += 8) cut.push(lines.slice(li, li + 8).join('\n'));
+      if (!cut.length || !n.body) cut = [''];
+      cut.forEach(function(c, ci){ nl.push(blk('<div class="bk-note">' + (ci ? '' : bkH3(esc(n.title || 'メモ'))) + (c ? '<p class="bk-pre">' + esc(c) + '</p>' : '') + '</div>')); });
+    });
     add('notes', 'メモ', nl);
   }
 
@@ -256,12 +269,13 @@ function layoutBooklet(){
     return '<li><span>' + esc(s.label) + '</span><span class="bk-toc__dots" aria-hidden="true"></span><span class="num" data-toc="' + s.key + '">0</span></li>';
   }).join('') + '</ol>';
   secs.forEach(function(s){ s.blocks.forEach(function(bl){ bl.html = bl.html.replace('<ol class="bk-toc" id="bk-toc"></ol>', tocHtml); }); });
+  var pg = null, body = null;
   secs.forEach(function(sec){
-    var pg = null, body = null;
     var start = function(label){ pg = newPg(t, P, label); stage.appendChild(pg); pages.push(pg); body = pg.querySelector('.pg__body'); };
     sec.blocks.forEach(function(bl, i){
-      if (!pg || bl.newPage) { start(sec.label); if (i === 0) tocMap[sec.key] = pages.length; }
+      if (!pg || bl.newPage) start(sec.label);
       var el = toEl(bl.html); if (bl.kwn) el.dataset.kwn = '1';
+      if (i === 0) { el.dataset.secStart = sec.key; el.dataset.secLabel = sec.label; if (body.children.length) el.classList.add('blk--gap'); }
       body.appendChild(el);
       if (!overflows(body)) return;
       body.removeChild(el);
@@ -285,6 +299,13 @@ function layoutBooklet(){
   }
   if (back) { stage.appendChild(back); pages.push(back); }
   pages.forEach(function(p, i){ var f = p.querySelector('.pg__foot'); if (f) f.textContent = i + 1; });
+  /* もくじのページ番号と、ページの上の見出し（2 つの項目が同じページに載るときは「宿・きまり」のように） */
+  pages.forEach(function(p, pi){
+    var bd = p.querySelector('.pg__body'), hd = p.querySelector('.pg__head span:last-child'); if (!bd) return;
+    var starts = $$('[data-sec-start]', bd); if (!starts.length) return;
+    starts.forEach(function(s){ if (!tocMap[s.dataset.secStart]) tocMap[s.dataset.secStart] = pi + 1; });
+    if (hd) { var names = bd.firstElementChild && bd.firstElementChild.dataset.secStart ? [] : [hd.textContent]; starts.forEach(function(s){ names.push(s.dataset.secLabel); }); hd.textContent = names.filter(function(x, k){ return x && names.indexOf(x) === k; }).join('・'); }
+  });
   $$('[data-toc]', box).forEach(function(el){ el.textContent = tocMap[el.dataset.toc] || ''; });
   // 中綴じ: 外側の紙から順に、おもて［最後, 1］・うら［2, 最後−1］…と並べる
   if (b.paper === 'book') {

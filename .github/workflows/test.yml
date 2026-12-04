@@ -34,5 +34,7 @@ jobs:
           git diff --exit-code -- index.html
       - name: 動作のテスト
         run: python tests/e2e.py
+      - name: 端のケースと往復のテスト（狭い画面・長い旅・書き出しと読み込み・共有リンク）
+        run: python tests/edge.py
       - name: アクセシビリティの点検
         run: python tests/a11y.py node_modules/axe-core/axe.min.js

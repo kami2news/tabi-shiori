@@ -52,12 +52,6 @@ function itemDesc(it){
   if (it.place) parts.push(it.place);
   return parts.join(' · ');
 }
-function itemRow(t, it){
-  return editRow({act:'edit-item', id:it.id, domId:'item-' + it.id,
-    time:(it.start ? tm(it.start) : '<span class="muted">—</span><span class="sr">時刻なし</span>') + (it.end ? '<small>〜' + tm(it.end) + '</small>' : ''),
-    mark:catMark(it.cat), title:esc(it.title), desc:esc(itemDesc(it)) + (it.memo ? ' · メモあり' : ''),
-    meta:it.cost ? esc(costLabel(t, it.cost, it.costUnit)) : ''});
-}
 function dayLabel(t, d){ var dt = dayDate(t, d); return d + '日目' + (dt ? ' ' + md(dt) : ''); }
 /* 編集画面の縦の行程: 押すと予定を開く行。時間の重なりと空き時間をあいだに出す */
 function moveBtns(it, list){
@@ -188,7 +182,6 @@ function packGroups(t){
    参加する人が 2 人以上いるときだけ、人ごとの印になる（1 人のときは今までどおり 1 つの印）。 */
 function packPeople(t){ return t.members.filter(function(m){ return m.name; }); }
 function packPer(t){ return packPeople(t).length >= 2; }
-function packOwnerOf(t, p){ return packPeople(t).filter(function(m){ return m.name === p.owner; })[0] || null; }
 function packIsDone(t, p, m){
   if (!packPer(t) || p.share) return !!p.done;
   if (m) return !!p.doneBy[m.id];
@@ -346,7 +339,7 @@ function panelSettle(t){
     return '<li><span class="settle-who">' + esc(memberName(t, m.from)) + '</span>' + icon('arrow-right') + '<span class="settle-who">' + esc(memberName(t, m.to)) + '</span><span class="settle-amt num">' + esc(yen(m.v)) + '</span></li>';
   }).join('') + '</ul>' : '<p class="sec-note">いまは精算の必要はありません。</p>';
   h += '<h3 class="sub-title">一人ずつの内訳</h3><div class="settle-table" role="table" aria-label="一人ずつの内訳"><div class="settle-row settle-row--head" role="row"><span role="columnheader">名前</span><span role="columnheader">払った</span><span role="columnheader">負担</span><span role="columnheader">差</span></div>' +
-    t.members.map(function(m){ var b = Math.round(r.bal[m.id]); return '<div class="settle-row" role="row"><span role="cell">' + esc(m.name) + '</span><span role="cell" class="num">' + esc(yen(r.paid[m.id])) + '</span><span role="cell" class="num">' + esc(yen(r.owe[m.id])) + '</span><span role="cell" class="num">' + (b > 0 ? '受け取る ' + esc(yen(b)) : b < 0 ? '渡す ' + esc(yen(-b)) : '0' + NB + '円') + '</span></div>'; }).join('') + '</div>';
+    t.members.map(function(m){ var b = Math.round(r.bal[m.id]); return '<div class="settle-row" role="row"><span role="cell">' + esc(m.name) + '</span><span role="cell" class="num">' + esc(yen(r.paid[m.id])) + '</span><span role="cell" class="num">' + esc(yen(r.owe[m.id])) + '</span><span role="cell" class="num">' + (b > 0 ? '<span class="settle-dir">受け取る</span> ' + esc(yen(b)) : b < 0 ? '<span class="settle-dir">渡す</span> ' + esc(yen(-b)) : '0' + NB + '円') + '</span></div>'; }).join('') + '</div>';
   return h + '<p class="sec-note">1 円未満は四捨五入しています。立て替えの記録は、しおりには載りません。</p></section>';
 }
 

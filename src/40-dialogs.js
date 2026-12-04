@@ -10,7 +10,7 @@ function openDialog(o){
     '<div class="km1-dialog__body form-body">' + o.body + '</div>' +
     '<div class="dlg-actions">' + (o.extra ? '<button type="button" class="km1-btn' + (o.onDelete ? '' : ' push') + '" data-dlg="extra">' + (o.extra.icon ? icon(o.extra.icon) : '') + esc(o.extra.label) + '</button>' : '') + (o.onDelete ? '<button type="button" class="km1-btn km1-btn--danger push" data-dlg="delete">' + icon('delete') + esc(o.deleteLabel || '削除') + '</button>' : '') +
     '<button type="button" class="km1-btn" data-dlg="cancel">' + esc(o.cancelLabel || 'キャンセル') + '</button>' +
-    (o.submitLabel !== null ? '<button type="submit" class="km1-btn ' + (o.danger ? 'km1-btn--primary' : 'km1-btn--primary') + '">' + esc(o.submitLabel || '保存') + '</button>' : '') + '</div></form>';
+    (o.submitLabel !== null ? '<button type="submit" class="km1-btn ' + (o.danger ? 'km1-btn--danger-fill km1-btn--primary' : 'km1-btn--primary') + '">' + esc(o.submitLabel || '保存') + '</button>' : '') + '</div></form>';
   if (o.onOpen) o.onOpen(dlg);
   if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
   var first = $(o.initialFocus || 'input:not([type=radio]):not([type=checkbox]),textarea,select', dlg) || $('[data-dlg="cancel"]', dlg);
@@ -67,7 +67,7 @@ function itemDialog(t, it, day, prefill, onAdded){
     '<fieldset class="cat-pick"><legend>種類</legend><div class="cat-pick__opts">' + CATS.map(function(c){
       return '<label class="cat-pick__opt"><input type="radio" name="cat" value="' + c.id + '"' + (it.cat === c.id ? ' checked' : '') + '>' + catMark(c.id) + c.label + '</label>';
     }).join('') + '</div></fieldset>' +
-    '<div class="frow">' +
+    '<div class="frow frow--when">' +
       field('f-day', '日', '<select class="km1-select" id="f-day" name="day">' + days + '</select>') +
       field('f-start', '開始', '<input type="time" class="km1-input" id="f-start" name="start" value="' + esc(it.start || '') + '">') +
       field('f-end', '終了', '<input type="time" class="km1-input" id="f-end" name="end" value="' + esc(it.end || '') + '" aria-describedby="f-end-hint">') +

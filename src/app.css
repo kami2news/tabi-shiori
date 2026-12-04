@@ -236,7 +236,7 @@ button.etl-main:active{background:var(--surface-pressed)}
 .settle-row .num{text-align:right;font-family:var(--font-sans-en);white-space:nowrap}
 .settle-row--head{font:600 12px/18px var(--font-sans);color:var(--ink-secondary);border-bottom-color:var(--ink)}
 .settle-row--head span:not(:first-child){text-align:right}
-@media (max-width:479px){.settle-row{grid-template-columns:minmax(0,1fr) 6em 6em;}.settle-row span:nth-child(3){display:none}}
+@media (max-width:479px){.settle-row{grid-template-columns:minmax(0,1fr) auto auto;}.settle-row span:nth-child(3){display:none}.settle-dir{display:block;font:400 12px/16px var(--font-sans);color:var(--ink-secondary)}}
 
 /* 地図のリンクと「今日」 */
 .etl-row{display:flex;align-items:flex-start}
@@ -296,7 +296,7 @@ mark{background:var(--warning-tint,#fff4ce);color:inherit;border-radius:2px;padd
 .rec-row__btns{display:flex;align-items:center;gap:var(--space-xxs)}
 .rec-row__done{flex:none;display:inline-flex;align-items:center;gap:4px;font:600 12px/18px var(--font-sans);color:var(--success-ink)}
 .rec-row__done .km1-icon{color:inherit}
-@media (max-width:479px){.rec-row{flex-wrap:wrap}.rec-row>.km1-btn,.rec-row__btns,.rec-row__done{margin-left:36px}}
+@media (max-width:479px){.rec-row--check{align-items:flex-start}.rec-row--check .rec-row__text{flex-basis:calc(100% - 36px)}.rec-row{flex-wrap:wrap}.rec-row>.km1-btn,.rec-row__btns,.rec-row__done{margin-left:36px}}
 .explore{display:flex;flex-wrap:wrap;gap:var(--space-sm);margin-top:var(--space-md)}
 .ask-form{display:flex;flex-direction:column;gap:var(--space-lg);margin-top:var(--space-md);max-width:560px}
 .ask-actions{display:flex;gap:var(--space-sm)}
@@ -365,6 +365,7 @@ mark{background:var(--warning-tint,#fff4ce);color:inherit;border-radius:2px;padd
 .pg__body{flex:1;min-height:0;overflow:hidden}
 .pg__foot{flex:none;padding-top:2mm;font:600 7.5pt/1 var(--font-sans-en);color:var(--ink-secondary);text-align:center}
 .blk+.blk{margin-top:2.2mm}
+.blk+.blk--gap{margin-top:7mm}
 .blk--tall{max-height:100%;overflow:hidden}
 .blk[data-kwn]+.blk{margin-top:1.5mm}
 .bk-h{display:flex;align-items:baseline;gap:3mm;margin:0;padding:2mm 0 1.2mm;font:600 13pt/1.3 var(--font-sans);border-bottom:2px solid var(--ink)}
@@ -787,6 +788,9 @@ section.drop-day{outline:2px dashed var(--brand);outline-offset:4px;border-radiu
 .wx-table th,.wx-table td{padding:var(--space-sm) var(--space-md);border-bottom:1px solid var(--stroke-subtle);text-align:left}
 .wx-table thead th{font:600 12px/16px var(--font-sans);color:var(--ink-secondary);border-bottom:2px solid var(--ink)}
 .wx-table tbody th{font-weight:600;white-space:nowrap}
+@media (max-width:479px){.wx-table{min-width:0;font-size:13px}.wx-table th,.wx-table td{padding:var(--space-sm) var(--space-xs,6px)}.wx-table th:last-child,.wx-table td:last-child{display:none}}
+.wx-src-m{display:none}
+@media (max-width:479px){.wx-src-m{display:inline;font-size:12px;color:var(--ink-secondary)}}
 .wx-table tbody th small{display:block;font-weight:400;color:var(--ink-secondary)}
 .wx-cell{display:inline-flex;align-items:center;gap:6px}
 .wx-cell svg{width:20px;height:20px}
@@ -819,3 +823,15 @@ section.drop-day{outline:2px dashed var(--brand);outline-offset:4px;border-radiu
 .bk-photos figure{margin:0;min-height:0;display:flex;flex-direction:column}
 .bk-photos img{flex:1;min-height:0;width:100%;object-fit:cover;border-radius:1mm;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 .bk-photos figcaption{font-size:7.5pt;line-height:1.3;color:var(--ink-secondary);margin-top:.8mm}
+
+/* 予定の「日・開始・終了」：日は長いので広く。スマホは日を 1 行、時刻を 2 列 */
+.frow--when{grid-template-columns:minmax(10em,1.3fr) minmax(0,1fr) minmax(0,1fr)}
+@media (max-width:479px){.frow--when{grid-template-columns:1fr 1fr}.frow--when>:first-child{grid-column:1/-1}}
+/* スマホの全画面ダイアログ：保存ボタンを下に固定して、長いフォームでも届くように */
+@media (max-width:639px){
+  .km1-dialog.dlg .dlg-actions{position:sticky;bottom:calc(-1 * var(--space-lg));margin-left:calc(-1 * var(--space-lg));margin-right:calc(-1 * var(--space-lg));padding:var(--space-sm) var(--space-lg) calc(var(--space-sm) + env(safe-area-inset-bottom));background:var(--surface,var(--bg));border-top:1px solid var(--stroke-subtle);z-index:1}
+}
+
+/* 取り返しのつかない操作の確かめの「実行」ボタン */
+.km1-btn--danger-fill.km1-btn--primary{background:var(--danger,#c50f1f);border-color:var(--danger,#c50f1f);color:#fff}
+.km1-btn--danger-fill.km1-btn--primary:hover{filter:brightness(.92)}

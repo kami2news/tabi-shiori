@@ -92,7 +92,7 @@ function quickForm(d){
   return '<form class="quick" data-form="quick" data-day="' + d + '" novalidate>' +
     '<label class="sr" for="quick-' + d + '">' + d + '日目に 1 行で予定を追加</label>' +
     '<div class="quick__row"><span class="quick__icon" aria-hidden="true">' + icon('add') + '</span>' +
-    '<input class="km1-input quick__input" id="quick-' + d + '" name="q" autocomplete="off" enterkeyhint="done" placeholder="1 行で追加：時刻・名前・@場所・費用" aria-describedby="quick-pv-' + d + '">' +
+    '<input class="km1-input quick__input" id="quick-' + d + '" name="q" autocomplete="off" enterkeyhint="done" placeholder="例：13:00 兼六園 500円" aria-describedby="quick-pv-' + d + '">' +
     '<button type="submit" class="km1-btn">追加</button></div>' +
     '<p class="quick__pv" id="quick-pv-' + d + '">' + quickPreview(parseQuick('')) + '</p></form>';
 }

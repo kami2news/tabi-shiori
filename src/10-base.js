@@ -256,6 +256,7 @@ var ui = {view:'list', tripId:null, tab:'schedule'};
 var focusAfter = null;
 function trip(){ for (var i = 0; i < data.trips.length; i++) if (data.trips[i].id === ui.tripId) return data.trips[i]; return null; }
 function route(){
+  $$('dialog[open]').forEach(function(d){ try { d.close(); } catch(e){} });
   var h = decodeURIComponent((location.hash || '').replace(/^#/, ''));
   if (h.indexOf('share=') === 0) { openShared(h.slice(6)); return; }
   var p = h.split('-');

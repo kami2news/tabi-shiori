@@ -92,12 +92,12 @@ function wxDay(t, d){
   var k = iso(dt), f = wx.fc && wx.fc.days[k];
   if (f && f.code) return {kind:'fc', icon:wxIcon(f.code), text:wxLabel(f.code), temp:(f.max || f.min ? r0(f.max === '' ? null : +f.max) + '℃ / ' + r0(f.min === '' ? null : +f.min) + '℃' : ''), pop:f.pop !== '' && f.pop != null ? f.pop + '%' : '', rel:f.rel};
   var c = wx.clim && wx.clim.days[d - 1];
-  if (c && c.max != null) return {kind:'clim', icon:c.snow > .3 ? 'weather-snow' : c.wet > .45 ? 'weather-rain' : 'weather-cloudy', text:'例年', temp:r0(c.max) + '℃ / ' + r0(c.min) + '℃', pop:'雨の日 ' + Math.round(c.wet * 100) + '%'};
+  if (c && c.max != null) return {kind:'clim', icon:c.snow > .3 ? 'weather-snow' : c.wet > .45 ? 'weather-rain' : c.wet < .25 ? 'weather-sunny' : 'weather-cloudy', text:c.snow > .3 ? '雪の日が多い' : c.wet > .45 ? '雨がち' : c.wet < .25 ? '雨は少なめ' : 'ときどき雨', temp:r0(c.max) + '℃ / ' + r0(c.min) + '℃', pop:'雨の日 ' + Math.round(c.wet * 100) + '%'};
   return null;
 }
 function wxChip(t, d){
   var w = wxDay(t, d); if (!w) return wx.status === 'busy' ? '<span class="wx-chip wx-chip--busy">天気を調べています</span>' : '';
-  return '<span class="wx-chip wx-chip--' + w.kind + '" title="' + (w.kind === 'fc' ? '気象庁の週間天気予報' : '過去 10 年の同じ時期の実績（予報ではありません）') + '">' + icon(w.icon) + '<span>' + esc(w.text) + '</span>' +
+  return '<span class="wx-chip wx-chip--' + w.kind + '" title="' + (w.kind === 'fc' ? '気象庁の週間天気予報' : '過去 10 年の同じ時期の実績（予報ではありません）') + '">' + icon(w.icon) + '<span>' + esc(w.kind === 'clim' ? '例年 ' + w.text : w.text) + '</span>' +
     (w.temp ? '<span class="num">' + esc(w.temp) + '</span>' : '') + (w.pop ? '<span class="num">' + (w.kind === 'fc' ? '降水 ' : '') + esc(w.pop) + '</span>' : '') + '</span>';
 }
 function weatherSection(t){
@@ -111,7 +111,7 @@ function weatherSection(t){
     var w = wxDay(t, d), c = wx.clim && wx.clim.days[d - 1];
     h += '<tr><th scope="row">' + d + '日目' + (dayDate(t, d) ? '<small>' + md(dayDate(t, d)) + '</small>' : '') + '</th>';
     if (!w) { h += '<td colspan="4" class="muted">分かりません</td></tr>'; continue; }
-    h += '<td><span class="wx-cell">' + icon(w.icon) + esc(w.kind === 'fc' ? w.text : '—') + '</span></td><td class="num">' + esc(w.temp || '—') + '</td><td class="num">' + esc(w.pop || '—') + '</td>' +
+    h += '<td><span class="wx-cell">' + icon(w.icon) + esc(w.text) + (w.kind === 'clim' ? '<span class="wx-src-m">（例年）</span>' : '') + '</span></td><td class="num">' + esc(w.temp || '—') + '</td><td class="num">' + esc(w.pop || '—') + '</td>' +
       '<td>' + (w.kind === 'fc' ? '気象庁の予報' + (w.rel ? '（信頼度 ' + esc(w.rel) + '）' : '') : '過去の実績' + (c && c.snow > .1 ? '・雪の日 ' + Math.round(c.snow * 100) + '%' : '')) + '</td></tr>';
   }
   h += '</tbody></table></div>';

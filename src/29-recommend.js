@@ -69,8 +69,8 @@ function packSuggestions(t){
   PACK_RULES.forEach(function(r){
     if (!r.test(c)) return;
     r.items.forEach(function(it){
-      var n = normText(it[1]).replace(/（.*?）/g, '');
-      if (seen[n] || have.some(function(h){ return h.indexOf(n) >= 0 || n.indexOf(h.replace(/（.*?）/g, '')) >= 0 && h.length > 1; })) return;
+      var n = normText(it[1]).replace(/[（(].*?[）)]/g, '');
+      if (seen[n] || have.some(function(h){ return h.indexOf(n) >= 0 || n.indexOf(h.replace(/[（(].*?[）)]/g, '')) >= 0 && h.length > 1; })) return;
       seen[n] = 1; out.push({group:it[0], name:it[1], why:typeof r.why === 'function' ? r.why(c) : r.why});
     });
   });
@@ -148,7 +148,7 @@ function panelRecommend(t){
   h += '<section class="sec">' + secHead('日程の見直し', {count:checks.length + NB + '件'});
   h += checks.length ? '<ul class="km1-list km1-list--dividers">' + checks.map(function(c, i){
     var ic = c.kind === 'warn' ? 'status-warning' : c.kind === 'idea' ? 'sparkle' : 'status-info';
-    return '<li class="km1-li rec-row"><span class="rec-row__icon rec-row__icon--' + c.kind + '">' + icon(ic) + '</span><span class="rec-row__text">' + esc(c.text) + '</span>' +
+    return '<li class="km1-li rec-row rec-row--check"><span class="rec-row__icon rec-row__icon--' + c.kind + '">' + icon(ic) + '</span><span class="rec-row__text">' + esc(c.text) + '</span>' +
       '<button type="button" class="km1-btn km1-btn--sm" data-act="rec-check" data-i="' + i + '" id="rec-check-' + i + '">' + esc(c.label) + '</button></li>';
   }).join('') + '</ul>' : emptyRow('いまの日程で気になるところはありません。');
   h += '</section>';

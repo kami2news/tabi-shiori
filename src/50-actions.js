@@ -163,7 +163,7 @@ document.addEventListener('click', function(e){
 function find(arr, id){ for (var i = 0; i < arr.length; i++) if (arr[i].id === id) return arr[i]; return null; }
 function confirmDeleteTrip(t){
   openDialog({
-    title: '「' + (t.title || '名前のない旅') + '」を削除しますか？', submitLabel: '削除',
+    title: '「' + (t.title || '名前のない旅') + '」を削除しますか？', submitLabel: 'この旅を削除', cancelLabel: '削除しない', danger: true,
     body: '<p style="margin:0">日程 ' + t.items.length + NB + '件、持ち物 ' + t.packing.length + NB + '個、メモと連絡先もいっしょに消えます。</p>',
     initialFocus: '[data-dlg="cancel"]',
     onSubmit: function(){
