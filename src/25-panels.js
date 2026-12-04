@@ -110,7 +110,7 @@ function panelSchedule(t){
   var view = ui.schedView || 'day';
   var h = progressStrip(t) + '<div class="sched-tools"><div class="km1-seg" role="radiogroup" aria-label="日程の見せ方">' +
     [['day','日ごと'],['map','地図'],['table','行程表']].map(function(v){ var on = view === v[0]; return '<button type="button" role="radio" aria-checked="' + on + '" class="km1-seg__opt' + (on ? ' km1-seg__opt--on' : '') + '" data-act="sched-view" data-view="' + v[0] + '" tabindex="' + (on ? 0 : -1) + '">' + v[1] + '</button>'; }).join('') +
-    '</div></div>';
+    '</div><a class="km1-btn km1-btn--sm' + (todayDay(t) ? ' km1-btn--primary' : '') + ' today-link" href="#today-' + esc(t.id) + '">' + icon('clock') + '今日のモード</a></div>';
   if (view === 'map') return h + mapView(t);
   if (view === 'table') {
     var pts = pointCards(t);
@@ -344,7 +344,7 @@ function panelStay(t){
     return withMap(editRow({act:'edit-stay', id:s.id, domId:'stay-' + s.id, lead:icon('building'), title:esc(s.name) + bookBadge(s),
       desc:esc([stayNights(t, s), s.checkin ? 'チェックイン ' + tm(s.checkin) : '', s.checkout ? 'チェックアウト ' + tm(s.checkout) : '', s.address].filter(Boolean).join(' · ')) + (s.rooms ? ' · 部屋割りあり' : '')}), mapSearchUrl(s.address || s.name), '「' + s.name + '」を地図で開く');
   }).join('') + '</ul>' : emptyRow('泊まる宿の名前・住所・電話番号・チェックインの時刻・部屋割りを入れておくと、しおりに宿のページができます。');
-  h += '</section><section class="sec">' + secHead('連絡先', {count:t.contacts.length + NB + '件', end:addBtn('add-contact', '連絡先を追加', 'add-contact')});
+  h += '</section><section class="sec">' + secHead('連絡先', {count:t.contacts.length + NB + '件', end:'<a class="km1-btn km1-btn--sm" href="#sos-' + esc(t.id) + '">' + icon('status-warning') + 'もしものとき</a>' + addBtn('add-contact', '連絡先を追加', 'add-contact')});
   h += t.contacts.length ? '<ul class="km1-list km1-list--dividers">' + t.contacts.map(function(c){
     return editRow({act:'edit-contact', id:c.id, domId:'contact-' + c.id, lead:icon('phone'), title:esc(c.name), desc:esc([c.phone, c.note].filter(Boolean).join(' · '))});
   }).join('') + '</ul>' : emptyRow('幹事や宿、家族の連絡先を入れておくと、しおりの「困ったとき」のページと裏表紙に載ります。');

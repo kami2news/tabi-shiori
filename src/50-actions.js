@@ -34,6 +34,7 @@ document.addEventListener('click', function(e){
   switch (act) {
     case 'save': save(); break;
     case 'new-trip': newTripDialog(); break;
+    case 'quick-pay': quickPayDialog(t); break;
     case 'mail-import': mailDialog(t); break;
     case 'prep-add': prepDialog(t); break;
     case 'prep-edit': prepDialog(t, find(prepState(t).custom, el.dataset.id)); break;

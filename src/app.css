@@ -1223,3 +1223,48 @@ section.drop-day{outline:2px dashed var(--brand);outline-offset:4px;border-radiu
 .vote__opt span{display:inline-flex;align-items:center;min-height:var(--control-height);padding:0 var(--space-md);border:1px solid var(--stroke);border-radius:var(--radius-md);background:var(--surface);cursor:pointer}
 .vote__opt input:checked+span{border-color:var(--brand);background:var(--brand);color:var(--on-brand);font-weight:600}
 .vote__opt input:focus-visible+span{outline:2px solid var(--brand);outline-offset:2px}
+.today-link{margin-left:auto}
+/* 今日のモード */
+.today__head{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--space-xs) var(--space-md);margin:var(--space-sm) 0}
+.today__kicker{width:100%;margin:0;font:600 12px/16px var(--font-sans);color:var(--brand-ink)}
+.today__title{margin:0;font:600 28px/36px var(--font-sans)}
+.today__title small{margin-left:var(--space-sm);font:400 16px/24px var(--font-sans);color:var(--ink-secondary)}
+.today__note,.today__now{display:flex;align-items:center;gap:6px;margin:var(--space-sm) 0;color:var(--ink-secondary)}
+.today__now{color:var(--ink-primary)}
+.today__days{display:flex;flex-wrap:wrap;gap:var(--space-xs);margin:var(--space-sm) 0 var(--space-lg)}
+.next-card{margin:0 0 var(--space-lg);padding:var(--space-lg);border:2px solid var(--brand);border-radius:var(--radius-md);background:var(--surface)}
+.next-card__label{display:flex;justify-content:space-between;gap:var(--space-sm);margin:0 0 var(--space-xs);font:600 13px/20px var(--font-sans);color:var(--brand-ink)}
+.next-card__until{padding:0 8px;border-radius:999px;background:var(--brand);color:var(--on-brand)}
+.next-card__title{margin:0;font:600 24px/32px var(--font-sans)}
+.next-card__place{margin:var(--space-xs) 0 var(--space-md);color:var(--ink-secondary)}
+.next-card__acts{display:flex;flex-wrap:wrap;gap:var(--space-sm)}
+.today-list{margin:0;padding:0;list-style:none}
+.today-list__row{display:flex;align-items:center;gap:var(--space-sm);min-height:44px;border-bottom:1px solid var(--stroke-subtle)}
+.today-list__t{width:3.4em;font-weight:600}
+.today-list__title{flex:1;min-width:0}
+.today-list__row.is-past{color:var(--ink-secondary)}
+.today-list__row.is-past .today-list__title{text-decoration:line-through}
+.today-list__row.is-now{background:var(--surface-subtle);font-weight:600}
+.today-stay{display:flex;flex-direction:column;gap:2px;margin:0 0 var(--space-sm)}
+.today-stay span{color:var(--ink-secondary);font-size:13px}
+.today-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:var(--space-sm);margin:var(--space-lg) 0}
+.today-tools .km1-btn{justify-content:center}
+/* 気象警報・運行情報 */
+.warn-box__area{display:flex;align-items:center;gap:4px;margin:0 0 var(--space-xs);font-weight:600}
+.warn-box__none{display:flex;align-items:center;gap:6px;margin:0;color:var(--success-ink)}
+.warn-list{display:flex;flex-direction:column;gap:4px;margin:0 0 var(--space-sm);padding:0;list-style:none}
+.warn-list li{display:flex;align-items:flex-start;gap:6px}
+.warn-list li.is-warn{color:var(--warning-ink);font-weight:600}
+.warn-list .km1-icon{flex:none;margin-top:2px}
+.warn-box__head{margin:0 0 var(--space-xs);padding:var(--space-sm) var(--space-md);border-left:3px solid var(--stroke-strong);background:var(--surface-subtle);font-size:14px}
+.ops-links{display:flex;flex-wrap:wrap;gap:var(--space-sm)}
+/* もしものとき */
+.sos__title{margin:var(--space-sm) 0 var(--space-lg);font:600 28px/36px var(--font-sans)}
+.sos-tels{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:var(--space-sm)}
+.sos-tel{display:flex;flex-direction:column;gap:2px;padding:var(--space-md);border:1px solid var(--stroke);border-radius:var(--radius-md);background:var(--surface);color:var(--ink-primary);text-decoration:none}
+.sos-tel:hover{background:var(--surface-hover)}
+.sos-tel__n{font:700 28px/36px var(--font-sans-en, var(--font-sans));color:var(--danger-ink)}
+.sos-tel__l{font-weight:600}
+.sos-tel__s{font-size:12px;color:var(--ink-secondary)}
+.sos-near{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:var(--space-sm)}
+.sos-btn{justify-content:center}

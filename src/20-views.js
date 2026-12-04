@@ -76,9 +76,9 @@ function renderSide(){
   var ongoing = list.filter(function(x){ return todayDay(x); })[0];
   if (ongoing) {
     var od = todayDay(ongoing);
-    h += '<a class="today-card" href="#trip-' + esc(ongoing.id) + '-schedule" data-act="go-today" data-id="' + esc(ongoing.id) + '">' +
+    h += '<a class="today-card" href="#today-' + esc(ongoing.id) + '">' +
       '<span class="today-card__label">旅行中 · ' + od + '日目</span><span class="today-card__title">' + esc(ongoing.title || '名前のない旅') + '</span>' +
-      '<span class="today-card__go">今日の日程を開く' + icon('chevron-right') + '</span></a>';
+      '<span class="today-card__go">今日のモードを開く' + icon('chevron-right') + '</span></a>';
   }
   if (!list.length) {
     h += '<div class="km1-empty"><span class="km1-empty__icon">' + icon('map', {size:24}) + '</span><p class="km1-empty__title">旅はまだありません</p>' +
@@ -109,6 +109,8 @@ function renderMain(){
   if (ui.view === 'about') return renderAbout();
   if (ui.view === 'find') return renderFind();
   if (ui.view === 'vote') return renderVote();
+  if (ui.view === 'today') return renderToday();
+  if (ui.view === 'sos') return renderSos();
   if (ui.view === 'shared') return renderShared();
   if (!t && !data.trips.length) return renderWelcome();
   if (!t) {

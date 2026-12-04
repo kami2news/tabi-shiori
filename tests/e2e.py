@@ -62,7 +62,9 @@ async def route(r):
     if 'archive-api.open-meteo' in u:
         return await r.fulfill(status=200, content_type='application/json', body=ARCH, headers=CORS)
     if 'jma.go.jp/bosai/common/const/area.json' in u:
-        return await r.fulfill(status=200, content_type='application/json', body=json.dumps({"offices": {"170000": {"name": "石川県"}, "130000": {"name": "東京都"}}}), headers=CORS)
+        return await r.fulfill(status=200, content_type='application/json', body=json.dumps({"offices": {"170000": {"name": "石川県"}, "130000": {"name": "東京都"}}, "class10s": {"170010": {"name": "加賀", "parent": "170000"}}, "class15s": {"170011": {"name": "加賀北部", "parent": "170010"}}, "class20s": {"1720100": {"name": "金沢市", "parent": "170011"}}}), headers=CORS)
+    if 'jma.go.jp/bosai/warning/data/r8/170000.json' in u:
+        return await r.fulfill(status=200, content_type='application/json', body=json.dumps([{"reportDatetime": "2026-12-04T04:06:00+09:00", "publishingOffice": "金沢地方気象台", "headlineText": "加賀では、空気の乾燥した状態が続くため、火の取り扱いに注意してください。", "warning": {"class20Items": [{"areaCode": "1720100", "kinds": [{"code": "21", "status": "発表", "properties": [{"type": "乾燥"}]}, {"code": "41", "status": "発表"}]}]}}, {"reportDatetime": "2026-12-03T20:03:00+09:00", "headlineText": "注意報を解除します。", "warning": {"class20Items": [{"areaCode": "1720100", "kinds": [{"code": "16", "status": "解除"}]}]}}]), headers=CORS)
     if 'jma.go.jp/bosai/forecast' in u:
         return await r.fulfill(status=200, content_type='application/json', body=json.dumps(jma_fc()), headers=CORS)
     if 'nominatim' in u:
@@ -371,6 +373,24 @@ async def main():
         check('答えを集計（○△× と、いちばん集まりやすい日）', '人が答えた' in pt and 'あや' in pt and 'いちばん集まりやすい' in pt, pt[:400].replace('\n', ' '))
         lk = await pg.evaluate("JSON.parse(localStorage.getItem('tabi-shiori:draft')).data.trips.filter(function(x){return x.id==='rt000001'})[0].wishes[0].likes")
         check('答えの ♡ が行きたい所に入る', lk.get('v:あや') is True, lk)
+
+        # 今日のモード・立て替え・警報・運行情報・もしものとき
+        await pg.goto(URL + '#trip-rt000001-schedule'); await pg.wait_for_timeout(300)
+        await pg.click('.today-link'); await pg.wait_for_timeout(1200)
+        tdy = await pg.inner_text('.today')
+        check('今日のモード：旅の日でなければ 1 日目を見本に、最初の予定と道順', '今日のモード' in tdy and '最初の予定' in tdy and await pg.locator('.next-card a[href*="google.com/maps/dir"]').count() == 1, tdy[:300])
+        wb = await pg.inner_text('#warn-box')
+        check('気象警報：気象庁の発表をそのまま（名前の変わった種類は名前を付けない）', '乾燥注意報（発表）' in wb and '大雨・土砂災害・河川氾濫・高潮' in wb and '火の取り扱い' in wb and '金沢地方気象台' in wb and '解除' not in wb.split('出典')[0].replace('注意報を解除', ''), wb)
+        check('運行情報：Yahoo!路線情報と JR 西日本', await pg.locator('#ops-box a[href*="transit.yahoo.co.jp/diainfo"]').count() == 1 and await pg.locator('#ops-box a[href*="westjr"]').count() == 1)
+        await pg.evaluate("""(()=>{var d=JSON.parse(localStorage.getItem('tabi-shiori:draft'));var t=d.data.trips.filter(function(x){return x.id==='rt000001'})[0];t.members=[{id:'mma1',name:'あや'},{id:'mmb2',name:'けい'}];localStorage.setItem('tabi-shiori:draft',JSON.stringify(d));})()""")
+        await pg.reload(); await pg.wait_for_timeout(600)
+        await pg.click('#quick-pay'); await pg.wait_for_timeout(150)
+        await pg.fill('#qp-amt', '1200'); await pg.click('.dlg .cat-pick__opt:has-text("けい")'); await pg.click('.dlg button[type=submit]'); await pg.wait_for_timeout(300)
+        py = await pg.evaluate("JSON.parse(localStorage.getItem('tabi-shiori:draft')).data.trips.filter(function(x){return x.id==='rt000001'})[0].payments.map(function(p){return p.title+':'+p.amount+':'+p.payer}).join('|')")
+        check('立て替えをすばやく記録（精算の仕組みに入る）', '食事（1日目）:1200:mmb2' in py, py)
+        await pg.click('.today-tools a[href^="#sos-"]'); await pg.wait_for_timeout(500)
+        so = await pg.inner_text('.sos')
+        check('もしものとき：119・110・近くの病院・ハザードマップ・警報', '119' in so and '110' in so and await pg.locator('.sos a[href*="disaportal.gsi.go.jp"]').count() == 1 and await pg.locator('.sos a[href*="query=%E6%95%91%E6%80%A5%E7%97%85%E9%99%A2"]').count() == 1 and '乾燥注意報' in so, so[:300])
 
         # 行き先から探す
         await pg.goto(URL + '#find'); await pg.wait_for_timeout(300)

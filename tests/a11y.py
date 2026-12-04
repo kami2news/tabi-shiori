@@ -35,6 +35,9 @@ async def main():
             await scan(pg, theme + ':itinerary', out)
             await pg.goto((ROOT/'index.html').as_uri() + '#shiori-' + tid); await pg.wait_for_timeout(1200)
             await scan(pg, theme + ':booklet', out)
+            for v2 in ('today', 'sos'):
+                await pg.goto((ROOT/'index.html').as_uri() + '#%s-%s' % (v2, tid)); await pg.wait_for_timeout(400)
+                await scan(pg, theme + ':' + v2, out)
             await pg.goto((ROOT/'index.html').as_uri() + '#about'); await pg.wait_for_timeout(300)
             await scan(pg, theme + ':about', out)
             await pg.goto((ROOT/'index.html').as_uri() + '#find'); await pg.wait_for_timeout(300)

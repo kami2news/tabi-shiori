@@ -7,7 +7,7 @@ function prepAuto(t){
   var L = [], at = function(n){ return addDays(s, -n); };
   sortByDay(t.items).concat(t.stays).forEach(function(r){
     var name = r.name || r.title, isStay = !!r.name && !r.title;
-    if (r.book === 'need') L.push({key:'book-' + r.id, title:'「' + name + '」を予約する', due:at(isStay ? 30 : 30), why:'まだ予約していません。連休や人気の宿は早く埋まります', act:'book', id:r.id});
+    if (r.book === 'need') L.push({key:'book-' + r.id, title:'「' + name + '」を予約する', due:diffDays(today(), at(30)) < 0 ? today() : at(30), why:'まだ予約していません。連休や人気の宿は早く埋まります', act:'book', id:r.id});
     if (r.book === 'done' && (isStay || r.cat === 'stay')) L.push({key:'cancel-' + r.id, title:'「' + name + '」のキャンセル料がかかり始める日を確かめる', due:at(14), why:'予約の控えやメールに書いてあります。宿によって 30 日前・7 日前・前日などさまざまです'});
   });
   sortByDay(t.items).forEach(function(it){
