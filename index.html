@@ -4864,6 +4864,15 @@ function refreshWx(){
   var s = document.getElementById('wx-sec'); if (s) s.outerHTML = weatherSection(t);
   if (ui.tab === 'recommend' && wx.status === 'ok' && !wx.rendered) { wx.rendered = true; render(); }
 }
+/* 過去の実績からの言葉（予報ではない）。雨の日・雪の日の割合だけから決める */
+function climText(c){
+  if (c.snow > .5) return '雪の日が多い';
+  if (c.snow > .25) return c.wet > .6 ? '雨や雪の日が多い' : '雪の日もある';
+  if (c.wet > .6) return '雨の日が多い';
+  if (c.wet > .45) return '雨がち';
+  return c.wet < .25 ? '雨は少なめ' : 'ときどき雨';
+}
+function climIcon(c){ return c.snow > .25 ? 'weather-snow' : c.wet > .45 ? 'weather-rain' : c.wet < .25 ? 'weather-sunny' : 'weather-cloudy'; }
 function r0(n){ return n == null ? '—' : String(Math.round(n)); }
 /* 日ごとの見出しの横に出す 1 行 */
 function wxDay(t, d){
@@ -4871,7 +4880,7 @@ function wxDay(t, d){
   var k = iso(dt), f = wx.fc && wx.fc.days[k];
   if (f && f.code) return {kind:'fc', icon:wxIcon(f.code), text:wxLabel(f.code), temp:(f.max || f.min ? r0(f.max === '' ? null : +f.max) + '℃ / ' + r0(f.min === '' ? null : +f.min) + '℃' : ''), pop:f.pop !== '' && f.pop != null ? f.pop + '%' : '', rel:f.rel};
   var c = wx.clim && wx.clim.days[d - 1];
-  if (c && c.max != null) return {kind:'clim', icon:c.snow > .3 ? 'weather-snow' : c.wet > .45 ? 'weather-rain' : c.wet < .25 ? 'weather-sunny' : 'weather-cloudy', text:c.snow > .3 ? '雪の日が多い' : c.wet > .45 ? '雨がち' : c.wet < .25 ? '雨は少なめ' : 'ときどき雨', temp:r0(c.max) + '℃ / ' + r0(c.min) + '℃', pop:'雨の日 ' + Math.round(c.wet * 100) + '%'};
+  if (c && c.max != null) return {kind:'clim', icon:climIcon(c), text:climText(c), temp:r0(c.max) + '℃ / ' + r0(c.min) + '℃', pop:'雨の日 ' + Math.round(c.wet * 100) + '%'};
   return null;
 }
 function wxChip(t, d){
