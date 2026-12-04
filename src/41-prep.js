@@ -7,7 +7,7 @@ function prepAuto(t){
   var L = [], at = function(n){ return addDays(s, -n); };
   sortByDay(t.items).concat(t.stays).forEach(function(r){
     var name = r.name || r.title, isStay = !!r.name && !r.title;
-    if (r.book === 'need') L.push({key:'book-' + r.id, title:'「' + name + '」を予約する', due:diffDays(today(), at(30)) < 0 ? today() : at(30), why:'まだ予約していません。連休や人気の宿は早く埋まります', act:'book', id:r.id});
+    if (r.book === 'need') L.push({key:'book-' + r.id, title:'「' + name + '」を予約する', due:diffDays(today(), at(30)) < 0 ? today() : at(30), why:isStay || r.cat === 'stay' ? 'まだ予約していません。連休や人気の宿は早く埋まります' : 'まだ予約していません。連休や混む時期は、指定席が早く埋まります', act:'book', id:r.id});
     if (r.book === 'done' && (isStay || r.cat === 'stay')) L.push({key:'cancel-' + r.id, title:'「' + name + '」のキャンセル料がかかり始める日を確かめる', due:at(14), why:'予約の控えやメールに書いてあります。宿によって 30 日前・7 日前・前日などさまざまです'});
   });
   sortByDay(t.items).forEach(function(it){
@@ -76,7 +76,7 @@ function saveFile(name, text, mime){
 }
 
 /* ===== 予約メールの読み取り（この端末の中だけで読む。送らない・残さない） ===== */
-var MAIL_TRAIN = /(のぞみ|ひかり|こだま|かがやき|はくたか|つるぎ|あさま|はやぶさ|はやて|やまびこ|なすの|こまち|つばさ|とき|たにがわ|みずほ|さくら|つばめ|かもめ|サンダーバード|しらさぎ|ひだ|しなの|あずさ|かいじ|ひたち|ときわ|踊り子|サフィール踊り子|成田エクスプレス|はるか|くろしお|やくも|南風|しおかぜ|ソニック|いなほ|スーパーおおぞら|北斗|ライラック|カムイ|すずらん)\s*(\d{1,4})\s*号/g;
+var MAIL_TRAIN = /(のぞみ|ひかり|こだま|かがやき|はくたか|つるぎ|あさま|はやぶさ|はやて|やまびこ|なすの|こまち|つばさ|とき|たにがわ|みずほ|さくら|つばめ|かもめ|サンダーバード|しらさぎ|ひだ|しなの|あずさ|かいじ|ひたち|ときわ|踊り子|サフィール踊り子|成田エクスプレス|はるか|くろしお|やくも|南風|しおかぜ|ソニック|いなほ|スーパーおおぞら|北斗|ライラック|カムイ|すずらん|富士回遊|はちおうじ|おうめ|湘南|わかしお|さざなみ|しおさい|鎌倉|あかぎ|草津・四万|信州|スーパーつがる|つがる|宗谷|オホーツク|イブニングウェイ|スペーシアX|けごん|きぬがわ|ロマンスカー|スカイライナー|ひのとり|アーバンライナー|しまかぜ|ラピート|はるか|うずしお|いしづち|あしずり|しまんと|ゆふいんの森|ハウステンボス|リレーかもめ|きりしま|にちりん|やくも|やまぐち)\s*(\d{1,4})\s*号/g;
 var MAIL_FLIGHT = /\b(JAL|JL|ANA|NH|SKY|BC|ADO|HD|SNA|6J|SFJ|7G|IBX|FW|APJ|MM|JJP|GK|SJO|IJ)\s*0*(\d{1,4})\s*便?/gi;
 var MAIL_SITE = [['えきねっと', /えきねっと|eki-net/i], ['スマートEX', /スマートEX|EX予約|エクスプレス予約/i], ['e5489', /e5489|JRおでかけネット/i], ['JAL', /\bJAL\b|日本航空/], ['ANA', /\bANA\b|全日空|全日本空輸/], ['楽天トラベル', /楽天トラベル/], ['じゃらん', /じゃらん/], ['一休.com', /一休/], ['Booking.com', /Booking\.com/i], ['エクスペディア', /エクスペディア|Expedia/i], ['るるぶトラベル', /るるぶトラベル/], ['Yahoo!トラベル', /Yahoo!?トラベル/i]];
 var JP_WORD = '[一-龥ぁ-んァ-ヶー々]+';
@@ -103,6 +103,10 @@ function mailTimes(seg){
   var dep = new RegExp('(' + JP_WORD + ')(?:駅|空港)?\\s*[（(]?\\s*(\\d{1,2})[:：時](\\d{2})\\s*分?\\s*[)）]?\\s*発').exec(seg);
   var arr = new RegExp('(' + JP_WORD + ')(?:駅|空港)?\\s*[（(]?\\s*(\\d{1,2})[:：時](\\d{2})\\s*分?\\s*[)）]?\\s*着').exec(seg);
   var from = dep ? dep[1] : '', to = arr ? arr[1] : '';
+  if (!from || !to) {
+    var pt = new RegExp('(' + JP_WORD + ')(?:駅|空港)?\\s*[（(]\\s*(\\d{1,2}[:：]\\d{2})\\s*[)）]\\s*(?:→|⇒|➡|－|―|〜|～|-)\\s*(' + JP_WORD + ')(?:駅|空港)?\\s*[（(]\\s*(\\d{1,2}[:：]\\d{2})').exec(seg);
+    if (pt) { from = from || pt[1]; to = to || pt[3]; }
+  }
   if (!from || !to) {
     var r = new RegExp('(' + JP_WORD + ')(?:駅|空港)?\\s*(?:→|⇒|➡|－|―|〜|～|-|から)\\s*(' + JP_WORD + ')').exec(seg);
     if (r) { from = from || r[1]; to = to || r[2].replace(/まで$/, ''); }
@@ -131,11 +135,11 @@ function parseMail(t, text){
     var nm = /(?:宿泊施設名?|施設名|ホテル名|宿名|宿泊先|お宿|ご宿泊施設)\s*[：:]\s*(.+)/.exec(text);
     if (nm || /チェックイン|ご宿泊|宿泊日/.test(text)) {
       var ci = /(?:チェックイン日|宿泊日|ご宿泊日|到着日|チェックイン)\s*[：:]?\s*((?:\d{4}\s*[年\/.\-]\s*)?\d{1,2}\s*[月\/.\-]\s*\d{1,2}\s*日?)/.exec(text);
-      var nights = /(\d{1,2})\s*泊/.exec(text), cit = /チェックイン(?:時刻|予定時刻|時間|予定)?\s*[：:]?\s*(\d{1,2}:\d{2})/.exec(text);
+      var nights = /泊数\s*[：:]?\s*(\d{1,2})/.exec(text) || /(\d{1,2})\s*泊(?!\s*[0-9０-９]*\s*(?:朝食|夕食|食|2食|二食))/.exec(text), cit = /チェックイン(?:時刻|予定時刻|時間|予定)?\s*[：:]?\s*(\d{1,2}:\d{2})/.exec(text);
       var co = /(?:チェックアウト日|出発日)\s*[：:]?\s*((?:\d{4}\s*[年\/.\-]\s*)?\d{1,2}\s*[月\/.\-]\s*\d{1,2}\s*日?)/.exec(text);
       var d0 = ci ? mailDate(ci[1], t) : mailDate(text, t), d1 = co ? mailDate(co[1], t) : null;
       var addr = /(?:住所|所在地)\s*[：:]\s*(.+)/.exec(text), tel = /(?:電話番号|TEL|電話)\s*[：:]?\s*(0\d{1,4}-?\d{1,4}-?\d{3,4})/i.exec(text);
-      out.push({kind:'stay', name:nm ? nm[1].trim().slice(0, 60) : '', date:d0, nights:nights ? +nights[1] : d0 && d1 ? Math.max(1, diffDays(d0, d1)) : 1, checkin:cit ? cit[1].padStart(5, '0') : '',
+      out.push({kind:'stay', name:nm ? nm[1].trim().slice(0, 60) : '', date:d0, nights:d0 && d1 && diffDays(d0, d1) > 0 ? diffDays(d0, d1) : nights ? +nights[1] : 1, checkin:cit ? cit[1].padStart(5, '0') : '',
         address:addr ? addr[1].trim().slice(0, 100) : '', phone:tel ? tel[1] : '', breakfast:/朝食(つき|付き|付|あり)|1泊朝食|2食付|二食付/.test(text), dinner:/夕食(つき|付き|付|あり)|2食付|二食付/.test(text), bookNo:mailNo(text), bookSite:site});
     }
   }

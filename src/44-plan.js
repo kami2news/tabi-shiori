@@ -99,14 +99,15 @@ function destPosQuick(t){
   var pf = /^(北海道|東京都|京都府|大阪府|.{2,3}県)/.exec(dest); if (pf && PREF_POS[pf[1]]) return {lat:PREF_POS[pf[1]][0], lng:PREF_POS[pf[1]][1]};
   return null;
 }
-/* 片道の運賃の目安：直線距離 × 1.25 を道のりとみて、近い所は在来線、遠い所は新幹線・特急、とても遠い所は飛行機の運賃に近い額 */
+/* 片道の運賃の目安：都道府県庁どうしの直線距離から、実際の運賃（普通車指定席・通常期、2026 年）に合わせた表で読む。
+   合わせた区間：東京→金沢 14,600 円・新大阪 14,720 円（2026 年の公表値で確認）、小田原（在来線）・静岡・名古屋・仙台・博多（おおよその値）。
+   北陸新幹線のように回り道の多い区間は 2 割ほど安く出る。
+   900 km を超える所は飛行機の運賃の目安。 */
+var FARE_TABLE = [[0, 0], [60, 1700], [150, 6500], [300, 12000], [400, 14800], [900, 23500], [1500, 32000]];
 function fareGuess(km){
   if (km == null) return null;
-  var road = km * 1.25, y;
-  if (road <= 60) y = road * 22;
-  else if (road <= 120) y = road * 26;
-  else if (road <= 900) y = 1000 + road * 30;
-  else y = 25000 + (road - 900) * 8;
+  var T = FARE_TABLE, y = T[T.length - 1][1];
+  for (var i = 1; i < T.length; i++) if (km <= T[i][0]) { var a = T[i - 1], b = T[i]; y = a[1] + (b[1] - a[1]) * (km - a[0]) / (b[0] - a[0]); break; }
   return Math.max(0, Math.round(y / 500) * 500);
 }
 /* 出発地の都道府県：見積もりで選んだもの → 集合場所や最初の移動の出発地にある大きな駅・都市の名前 → 行き先から探すで選んだもの */
@@ -150,7 +151,7 @@ function estimateSection(t){
     '<table class="est-table"><tbody>' + E.rows.map(function(r){ return '<tr><th scope="row">' + esc(r.label) + '<small>' + esc(r.note) + '</small></th><td class="num">' + (r.none ? '—' : esc(yen(Math.max(0, r.v)))) + '</td></tr>'; }).join('') +
     '</tbody><tfoot><tr><th scope="row">合計（1 人あたり）' + (E.rows[0].none ? '<small>行き帰りの交通は入っていません</small>' : '') + '</th><td class="num"><b>' + esc(yen(E.total)) + '</b></td></tr></tfoot></table>' +
     (store.readOnly ? '' : '<div class="est-acts"><button type="button" class="km1-btn" data-act="est-limit">' + icon('wallet') + '約 ' + esc(yen(Math.ceil(E.total / 1000) * 1000)) + ' を予算の上限にする</button></div>') +
-    '<p class="sec-note"><b>実際の料金ではありません。</b>運賃は直線距離から出した目安、宿と食事は種類ごとのおおよその額です。時期（連休・休みの前の夜）や予約の早さで大きく変わります。決まった費用は予定や「そのほかの費用」に入れると、上の合計に入ります。</p></section>';
+    '<p class="sec-note"><b>実際の料金ではありません。</b>運賃は直線距離から出した目安で、区間によっては 2 割ほど違います。宿と食事は種類ごとのおおよその額です。時期（連休・休みの前の夜）や予約の早さで大きく変わります。決まった費用は予定や「そのほかの費用」に入れると、上の合計に入ります。</p></section>';
   return h;
 }
 document.addEventListener('change', function(e){

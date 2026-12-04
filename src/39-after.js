@@ -102,9 +102,13 @@ function renderPhotobook(){
     '<div class="pb pb--' + paper + '">' + P.join('') + '</div></div>';
   return h;
 }
-function pbPrint(){
+/* 紙の大きさは、フォトブックを開いているあいだずっと入れておく（ブラウザの印刷から直接印刷しても合うように） */
+function pbPageStyle(){
   var el = document.getElementById('page-style');
   if (!el) { el = document.createElement('style'); el.id = 'page-style'; document.head.appendChild(el); }
   el.textContent = '@page{size:' + ((ui.pbPaper || 'a5') === 'a4' ? 'A4' : 'A5') + ' portrait;margin:0}';
+}
+function pbPrint(){
+  pbPageStyle();
   try { window.print(); } catch(err){ toast('印刷画面を開けませんでした。このページを新しいタブで開いてから押してください。', {kind:'warning'}); }
 }

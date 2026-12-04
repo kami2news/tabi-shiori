@@ -36,5 +36,12 @@ jobs:
         run: python tests/e2e.py
       - name: 端のケースと往復のテスト（狭い画面・長い旅・書き出しと読み込み・共有リンク）
         run: python tests/edge.py
+      - name: 時刻に関わる動き（時計を固定して、旅の当日の今日のモード）
+        run: python tests/clock.py
+      - name: 予約メールの読み取り（書き方の違う見本）
+        run: python tests/mail.py
+      - name: 祝日の計算を内閣府の一覧と突き合わせる（内閣府のサイトにつながらないときは止めない）
+        continue-on-error: true
+        run: python tests/holidays.py
       - name: アクセシビリティの点検
         run: python tests/a11y.py node_modules/axe-core/axe.min.js

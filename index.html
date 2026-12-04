@@ -3052,6 +3052,8 @@ function render(){
     '</div>';
   renderBar(); renderBanner(); fitTabs(); setTimeout(kickCand, 0);
   if (ui.view === 'booklet') layoutBooklet();
+  else if (ui.view === 'photobook') pbPageStyle();
+  else { var ps = document.getElementById('page-style'); if (ps) ps.remove(); }
   hydratePhotos(root);
   var hi = $('.hero__img', root); if (hi) hi.addEventListener('error', function(){ var h = hi.closest('.hero'); hi.remove(); if (h) { h.classList.remove('hero--photo'); var c = $('.hero__credit', h); if (c) c.remove(); } });
   if (ui.view === 'trip' && ui.tab === 'schedule' && ui.schedView === 'map') mountMap();
@@ -6405,10 +6407,14 @@ function renderPhotobook(){
     '<div class="pb pb--' + paper + '">' + P.join('') + '</div></div>';
   return h;
 }
-function pbPrint(){
+/* 紙の大きさは、フォトブックを開いているあいだずっと入れておく（ブラウザの印刷から直接印刷しても合うように） */
+function pbPageStyle(){
   var el = document.getElementById('page-style');
   if (!el) { el = document.createElement('style'); el.id = 'page-style'; document.head.appendChild(el); }
   el.textContent = '@page{size:' + ((ui.pbPaper || 'a5') === 'a4' ? 'A4' : 'A5') + ' portrait;margin:0}';
+}
+function pbPrint(){
+  pbPageStyle();
   try { window.print(); } catch(err){ toast('印刷画面を開けませんでした。このページを新しいタブで開いてから押してください。', {kind:'warning'}); }
 }
 
@@ -6838,7 +6844,7 @@ function prepAuto(t){
   var L = [], at = function(n){ return addDays(s, -n); };
   sortByDay(t.items).concat(t.stays).forEach(function(r){
     var name = r.name || r.title, isStay = !!r.name && !r.title;
-    if (r.book === 'need') L.push({key:'book-' + r.id, title:'「' + name + '」を予約する', due:diffDays(today(), at(30)) < 0 ? today() : at(30), why:'まだ予約していません。連休や人気の宿は早く埋まります', act:'book', id:r.id});
+    if (r.book === 'need') L.push({key:'book-' + r.id, title:'「' + name + '」を予約する', due:diffDays(today(), at(30)) < 0 ? today() : at(30), why:isStay || r.cat === 'stay' ? 'まだ予約していません。連休や人気の宿は早く埋まります' : 'まだ予約していません。連休や混む時期は、指定席が早く埋まります', act:'book', id:r.id});
     if (r.book === 'done' && (isStay || r.cat === 'stay')) L.push({key:'cancel-' + r.id, title:'「' + name + '」のキャンセル料がかかり始める日を確かめる', due:at(14), why:'予約の控えやメールに書いてあります。宿によって 30 日前・7 日前・前日などさまざまです'});
   });
   sortByDay(t.items).forEach(function(it){
@@ -6907,7 +6913,7 @@ function saveFile(name, text, mime){
 }
 
 /* ===== 予約メールの読み取り（この端末の中だけで読む。送らない・残さない） ===== */
-var MAIL_TRAIN = /(のぞみ|ひかり|こだま|かがやき|はくたか|つるぎ|あさま|はやぶさ|はやて|やまびこ|なすの|こまち|つばさ|とき|たにがわ|みずほ|さくら|つばめ|かもめ|サンダーバード|しらさぎ|ひだ|しなの|あずさ|かいじ|ひたち|ときわ|踊り子|サフィール踊り子|成田エクスプレス|はるか|くろしお|やくも|南風|しおかぜ|ソニック|いなほ|スーパーおおぞら|北斗|ライラック|カムイ|すずらん)\s*(\d{1,4})\s*号/g;
+var MAIL_TRAIN = /(のぞみ|ひかり|こだま|かがやき|はくたか|つるぎ|あさま|はやぶさ|はやて|やまびこ|なすの|こまち|つばさ|とき|たにがわ|みずほ|さくら|つばめ|かもめ|サンダーバード|しらさぎ|ひだ|しなの|あずさ|かいじ|ひたち|ときわ|踊り子|サフィール踊り子|成田エクスプレス|はるか|くろしお|やくも|南風|しおかぜ|ソニック|いなほ|スーパーおおぞら|北斗|ライラック|カムイ|すずらん|富士回遊|はちおうじ|おうめ|湘南|わかしお|さざなみ|しおさい|鎌倉|あかぎ|草津・四万|信州|スーパーつがる|つがる|宗谷|オホーツク|イブニングウェイ|スペーシアX|けごん|きぬがわ|ロマンスカー|スカイライナー|ひのとり|アーバンライナー|しまかぜ|ラピート|はるか|うずしお|いしづち|あしずり|しまんと|ゆふいんの森|ハウステンボス|リレーかもめ|きりしま|にちりん|やくも|やまぐち)\s*(\d{1,4})\s*号/g;
 var MAIL_FLIGHT = /\b(JAL|JL|ANA|NH|SKY|BC|ADO|HD|SNA|6J|SFJ|7G|IBX|FW|APJ|MM|JJP|GK|SJO|IJ)\s*0*(\d{1,4})\s*便?/gi;
 var MAIL_SITE = [['えきねっと', /えきねっと|eki-net/i], ['スマートEX', /スマートEX|EX予約|エクスプレス予約/i], ['e5489', /e5489|JRおでかけネット/i], ['JAL', /\bJAL\b|日本航空/], ['ANA', /\bANA\b|全日空|全日本空輸/], ['楽天トラベル', /楽天トラベル/], ['じゃらん', /じゃらん/], ['一休.com', /一休/], ['Booking.com', /Booking\.com/i], ['エクスペディア', /エクスペディア|Expedia/i], ['るるぶトラベル', /るるぶトラベル/], ['Yahoo!トラベル', /Yahoo!?トラベル/i]];
 var JP_WORD = '[一-龥ぁ-んァ-ヶー々]+';
@@ -6934,6 +6940,10 @@ function mailTimes(seg){
   var dep = new RegExp('(' + JP_WORD + ')(?:駅|空港)?\\s*[（(]?\\s*(\\d{1,2})[:：時](\\d{2})\\s*分?\\s*[)）]?\\s*発').exec(seg);
   var arr = new RegExp('(' + JP_WORD + ')(?:駅|空港)?\\s*[（(]?\\s*(\\d{1,2})[:：時](\\d{2})\\s*分?\\s*[)）]?\\s*着').exec(seg);
   var from = dep ? dep[1] : '', to = arr ? arr[1] : '';
+  if (!from || !to) {
+    var pt = new RegExp('(' + JP_WORD + ')(?:駅|空港)?\\s*[（(]\\s*(\\d{1,2}[:：]\\d{2})\\s*[)）]\\s*(?:→|⇒|➡|－|―|〜|～|-)\\s*(' + JP_WORD + ')(?:駅|空港)?\\s*[（(]\\s*(\\d{1,2}[:：]\\d{2})').exec(seg);
+    if (pt) { from = from || pt[1]; to = to || pt[3]; }
+  }
   if (!from || !to) {
     var r = new RegExp('(' + JP_WORD + ')(?:駅|空港)?\\s*(?:→|⇒|➡|－|―|〜|～|-|から)\\s*(' + JP_WORD + ')').exec(seg);
     if (r) { from = from || r[1]; to = to || r[2].replace(/まで$/, ''); }
@@ -6962,11 +6972,11 @@ function parseMail(t, text){
     var nm = /(?:宿泊施設名?|施設名|ホテル名|宿名|宿泊先|お宿|ご宿泊施設)\s*[：:]\s*(.+)/.exec(text);
     if (nm || /チェックイン|ご宿泊|宿泊日/.test(text)) {
       var ci = /(?:チェックイン日|宿泊日|ご宿泊日|到着日|チェックイン)\s*[：:]?\s*((?:\d{4}\s*[年\/.\-]\s*)?\d{1,2}\s*[月\/.\-]\s*\d{1,2}\s*日?)/.exec(text);
-      var nights = /(\d{1,2})\s*泊/.exec(text), cit = /チェックイン(?:時刻|予定時刻|時間|予定)?\s*[：:]?\s*(\d{1,2}:\d{2})/.exec(text);
+      var nights = /泊数\s*[：:]?\s*(\d{1,2})/.exec(text) || /(\d{1,2})\s*泊(?!\s*[0-9０-９]*\s*(?:朝食|夕食|食|2食|二食))/.exec(text), cit = /チェックイン(?:時刻|予定時刻|時間|予定)?\s*[：:]?\s*(\d{1,2}:\d{2})/.exec(text);
       var co = /(?:チェックアウト日|出発日)\s*[：:]?\s*((?:\d{4}\s*[年\/.\-]\s*)?\d{1,2}\s*[月\/.\-]\s*\d{1,2}\s*日?)/.exec(text);
       var d0 = ci ? mailDate(ci[1], t) : mailDate(text, t), d1 = co ? mailDate(co[1], t) : null;
       var addr = /(?:住所|所在地)\s*[：:]\s*(.+)/.exec(text), tel = /(?:電話番号|TEL|電話)\s*[：:]?\s*(0\d{1,4}-?\d{1,4}-?\d{3,4})/i.exec(text);
-      out.push({kind:'stay', name:nm ? nm[1].trim().slice(0, 60) : '', date:d0, nights:nights ? +nights[1] : d0 && d1 ? Math.max(1, diffDays(d0, d1)) : 1, checkin:cit ? cit[1].padStart(5, '0') : '',
+      out.push({kind:'stay', name:nm ? nm[1].trim().slice(0, 60) : '', date:d0, nights:d0 && d1 && diffDays(d0, d1) > 0 ? diffDays(d0, d1) : nights ? +nights[1] : 1, checkin:cit ? cit[1].padStart(5, '0') : '',
         address:addr ? addr[1].trim().slice(0, 100) : '', phone:tel ? tel[1] : '', breakfast:/朝食(つき|付き|付|あり)|1泊朝食|2食付|二食付/.test(text), dinner:/夕食(つき|付き|付|あり)|2食付|二食付/.test(text), bookNo:mailNo(text), bookSite:site});
     }
   }
@@ -7465,14 +7475,15 @@ function destPosQuick(t){
   var pf = /^(北海道|東京都|京都府|大阪府|.{2,3}県)/.exec(dest); if (pf && PREF_POS[pf[1]]) return {lat:PREF_POS[pf[1]][0], lng:PREF_POS[pf[1]][1]};
   return null;
 }
-/* 片道の運賃の目安：直線距離 × 1.25 を道のりとみて、近い所は在来線、遠い所は新幹線・特急、とても遠い所は飛行機の運賃に近い額 */
+/* 片道の運賃の目安：都道府県庁どうしの直線距離から、実際の運賃（普通車指定席・通常期、2026 年）に合わせた表で読む。
+   合わせた区間：東京→金沢 14,600 円・新大阪 14,720 円（2026 年の公表値で確認）、小田原（在来線）・静岡・名古屋・仙台・博多（おおよその値）。
+   北陸新幹線のように回り道の多い区間は 2 割ほど安く出る。
+   900 km を超える所は飛行機の運賃の目安。 */
+var FARE_TABLE = [[0, 0], [60, 1700], [150, 6500], [300, 12000], [400, 14800], [900, 23500], [1500, 32000]];
 function fareGuess(km){
   if (km == null) return null;
-  var road = km * 1.25, y;
-  if (road <= 60) y = road * 22;
-  else if (road <= 120) y = road * 26;
-  else if (road <= 900) y = 1000 + road * 30;
-  else y = 25000 + (road - 900) * 8;
+  var T = FARE_TABLE, y = T[T.length - 1][1];
+  for (var i = 1; i < T.length; i++) if (km <= T[i][0]) { var a = T[i - 1], b = T[i]; y = a[1] + (b[1] - a[1]) * (km - a[0]) / (b[0] - a[0]); break; }
   return Math.max(0, Math.round(y / 500) * 500);
 }
 /* 出発地の都道府県：見積もりで選んだもの → 集合場所や最初の移動の出発地にある大きな駅・都市の名前 → 行き先から探すで選んだもの */
@@ -7516,7 +7527,7 @@ function estimateSection(t){
     '<table class="est-table"><tbody>' + E.rows.map(function(r){ return '<tr><th scope="row">' + esc(r.label) + '<small>' + esc(r.note) + '</small></th><td class="num">' + (r.none ? '—' : esc(yen(Math.max(0, r.v)))) + '</td></tr>'; }).join('') +
     '</tbody><tfoot><tr><th scope="row">合計（1 人あたり）' + (E.rows[0].none ? '<small>行き帰りの交通は入っていません</small>' : '') + '</th><td class="num"><b>' + esc(yen(E.total)) + '</b></td></tr></tfoot></table>' +
     (store.readOnly ? '' : '<div class="est-acts"><button type="button" class="km1-btn" data-act="est-limit">' + icon('wallet') + '約 ' + esc(yen(Math.ceil(E.total / 1000) * 1000)) + ' を予算の上限にする</button></div>') +
-    '<p class="sec-note"><b>実際の料金ではありません。</b>運賃は直線距離から出した目安、宿と食事は種類ごとのおおよその額です。時期（連休・休みの前の夜）や予約の早さで大きく変わります。決まった費用は予定や「そのほかの費用」に入れると、上の合計に入ります。</p></section>';
+    '<p class="sec-note"><b>実際の料金ではありません。</b>運賃は直線距離から出した目安で、区間によっては 2 割ほど違います。宿と食事は種類ごとのおおよその額です。時期（連休・休みの前の夜）や予約の早さで大きく変わります。決まった費用は予定や「そのほかの費用」に入れると、上の合計に入ります。</p></section>';
   return h;
 }
 document.addEventListener('change', function(e){

@@ -14,6 +14,8 @@ function render(){
     '</div>';
   renderBar(); renderBanner(); fitTabs(); setTimeout(kickCand, 0);
   if (ui.view === 'booklet') layoutBooklet();
+  else if (ui.view === 'photobook') pbPageStyle();
+  else { var ps = document.getElementById('page-style'); if (ps) ps.remove(); }
   hydratePhotos(root);
   var hi = $('.hero__img', root); if (hi) hi.addEventListener('error', function(){ var h = hi.closest('.hero'); hi.remove(); if (h) { h.classList.remove('hero--photo'); var c = $('.hero__credit', h); if (c) c.remove(); } });
   if (ui.view === 'trip' && ui.tab === 'schedule' && ui.schedView === 'map') mountMap();

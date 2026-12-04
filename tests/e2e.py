@@ -416,7 +416,9 @@ async def main():
         pbn = await pg.locator('.pb-page').count(); pbt = await pg.inner_text('.pb')
         check('フォトブック：表紙・日ごと・ふりかえりのページ', pbn == 3 and '去年の京都' in pbt and '紅葉がきれい' in pbt and '嵐山' in pbt, (pbn, pbt[:200]))
         await pg.click('[data-act=pb-paper][data-paper=a4]'); await pg.wait_for_timeout(200)
-        check('フォトブック：A4 に切り替え', await pg.locator('.pb--a4').count() == 1)
+        check('フォトブック：A4 に切り替え、ブラウザの印刷でも A4 になる', await pg.locator('.pb--a4').count() == 1 and 'A4' in await pg.evaluate("(document.getElementById('page-style')||{}).textContent||''"))
+        await pg.goto(URL + '#trip-past0001-record'); await pg.wait_for_timeout(200)
+        check('フォトブックを閉じたら紙の大きさの指定を外す', await pg.evaluate("!document.getElementById('page-style')"))
 
         # 行き先から探す
         await pg.goto(URL + '#find'); await pg.wait_for_timeout(300)
