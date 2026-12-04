@@ -2217,6 +2217,8 @@ section.drop-day{outline:2px dashed var(--brand);outline-offset:4px;border-radiu
 /* 取り返しのつかない操作の確かめの「実行」ボタン */
 .km1-btn--danger-fill.km1-btn--primary{background:var(--danger,#c50f1f);border-color:var(--danger,#c50f1f);color:#fff}
 .km1-btn--danger-fill.km1-btn--primary:hover{filter:brightness(.92)}
+/* 広い画面：タブが 1 行に収まるよう本文の幅を広げる（説明の文は読みやすい長さのまま） */
+@media (min-width:1240px){.main__inner{max-width:880px}.sec-note,.sec>p{max-width:46em}}
 </style>
 </head>
 <body>
@@ -2772,7 +2774,7 @@ function quickForm(d){
     '<div class="quick__row"><span class="quick__icon" aria-hidden="true">' + icon('add') + '</span>' +
     '<input class="km1-input quick__input" id="quick-' + d + '" name="q" autocomplete="off" enterkeyhint="done" placeholder="例：13:00 兼六園 500円" aria-describedby="quick-pv-' + d + '">' +
     '<button type="submit" class="km1-btn">追加</button></div>' +
-    '<p class="quick__pv" id="quick-pv-' + d + '">' + quickPreview(parseQuick('')) + '</p></form>';
+    '<p class="quick__pv" id="quick-pv-' + d + '">' + (d === 1 ? quickPreview(parseQuick('')) : '') + '</p></form>';
 }
 
 /* その日のその時刻より前にいた場所（移動の出発地に使う） */

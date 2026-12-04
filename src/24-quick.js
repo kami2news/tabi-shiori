@@ -94,7 +94,7 @@ function quickForm(d){
     '<div class="quick__row"><span class="quick__icon" aria-hidden="true">' + icon('add') + '</span>' +
     '<input class="km1-input quick__input" id="quick-' + d + '" name="q" autocomplete="off" enterkeyhint="done" placeholder="例：13:00 兼六園 500円" aria-describedby="quick-pv-' + d + '">' +
     '<button type="submit" class="km1-btn">追加</button></div>' +
-    '<p class="quick__pv" id="quick-pv-' + d + '">' + quickPreview(parseQuick('')) + '</p></form>';
+    '<p class="quick__pv" id="quick-pv-' + d + '">' + (d === 1 ? quickPreview(parseQuick('')) : '') + '</p></form>';
 }
 
 /* その日のその時刻より前にいた場所（移動の出発地に使う） */

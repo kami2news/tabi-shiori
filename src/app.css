@@ -835,3 +835,5 @@ section.drop-day{outline:2px dashed var(--brand);outline-offset:4px;border-radiu
 /* 取り返しのつかない操作の確かめの「実行」ボタン */
 .km1-btn--danger-fill.km1-btn--primary{background:var(--danger,#c50f1f);border-color:var(--danger,#c50f1f);color:#fff}
 .km1-btn--danger-fill.km1-btn--primary:hover{filter:brightness(.92)}
+/* 広い画面：タブが 1 行に収まるよう本文の幅を広げる（説明の文は読みやすい長さのまま） */
+@media (min-width:1240px){.main__inner{max-width:880px}.sec-note,.sec>p{max-width:46em}}
