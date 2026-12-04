@@ -154,7 +154,7 @@ function bookRows(t){
 function panelBooking(t){
   var rows = bookRows(t);
   var need = rows.filter(function(x){ return x.r.book === 'need'; }).length, done = rows.filter(function(x){ return x.r.book === 'done'; }).length;
-  var h = '<section class="sec">' + secHead('予約', {count:done + NB + '件済み' + (need ? '・' + need + NB + '件まだ' : ''), end:store.readOnly ? '' : '<button type="button" class="km1-btn km1-btn--sm" data-act="mail-import" id="mail-import">' + icon('note') + '予約メールから入れる</button>'});
+  var h = '<section class="sec">' + secHead('予約', {count:done + NB + '件済み' + (need ? '・' + need + NB + '件まだ' : ''), end:store.readOnly ? '' : '<button type="button" class="km1-btn km1-btn--sm" data-act="mail-import" id="mail-import">' + icon('mail') + '予約メールから入れる</button>'});
   h += rows.length ? '<ul class="km1-list km1-list--dividers">' + rows.map(function(x){
     var st = x.r.book === 'done' ? '予約済み' + (x.r.bookSite ? '・' + x.r.bookSite : '') + (x.r.bookNo ? '・番号あり' : '') : x.r.book === 'need' ? 'まだ予約していません' : '予約が要るか決めていません';
     return editRow({act:'book', id:x.r.id, domId:'book-' + x.r.id, lead:icon(x.stay || x.r.cat === 'stay' ? 'building' : 'ticket'), title:esc(x.name) + bookBadge(x.r),
