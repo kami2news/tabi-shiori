@@ -73,7 +73,7 @@ function opsLinks(t){
   var L = [{label:'Yahoo!路線情報（全国の運行情報）', url:'https://transit.yahoo.co.jp/diainfo'}], seen = {};
   var add = function(k){ if (k && !seen[k] && JR_INFO[k]) { seen[k] = 1; L.push(JR_INFO[k]); } };
   var pf = /^(北海道|東京都|京都府|大阪府|.{2,3}県)/.exec(t.destination || ''); add(pf && PREF_JR[pf[1]]);
-  var from = (t.est && t.est.from) || findState().from; add(PREF_JR[from]);
+  add(PREF_JR[originOf(t).pref]);
   if (t.items.some(function(it){ return it.mode === 'shinkansen' && /のぞみ|ひかり|こだま/.test(it.title + (it.service || '')); })) add('c');
   t.items.filter(function(it){ return it.mode === 'plane' && it.service; }).forEach(function(it){ var s = it.service.replace(/\s|便/g, ''); L.push({label:it.service + ' の運航状況', url:'https://www.google.com/search?q=' + encodeURIComponent(s + ' 運航状況')}); });
   return L;
@@ -176,4 +176,5 @@ function renderSos(){
   h += warnBox(t) + '<p class="sec-note">このページの電話番号は、日本国内のものです。</p></div>';
   return h;
 }
-setInterval(function(){ if (ui.view === 'today' && !document.querySelector('dialog[open]') && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) render(); }, 60000);
+/* 1 分ごとに「あと何分」を新しくする。キーボードで操作中（どこかにフォーカスがある）ときは、フォーカスを奪わないよう描き直さない */
+setInterval(function(){ var a = document.activeElement; if (ui.view === 'today' && !document.querySelector('dialog[open]') && (!a || a === document.body)) render(); }, 60000);

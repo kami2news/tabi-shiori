@@ -81,9 +81,9 @@ function bkSections(t, paper){
     var mw = Math.round((P.w - P.pad[1] - P.pad[3]) * 3.7795), mh = Math.round(Math.min(P.fill * 0.62, (P.w - P.pad[1] - P.pad[3]) * 0.85) * 3.7795), sm = staticMap(t, mw, mh);
     if (sm) {
       var days = []; for (var md0 = 1; md0 <= t.days; md0++) if (mapPoints(t).some(function(p){ return p.d === md0; })) days.push(md0);
-      var lg = '<ul class="bk-map__legend">' + days.map(function(d){ var st = dayStyle(d); return '<li><svg width="26" height="8" aria-hidden="true"><line x1="1" y1="4" x2="25" y2="4" stroke="' + st.c + '" stroke-width="3" stroke-linecap="round" stroke-dasharray="' + st.dash + '"/></svg>' + d + '日目（' + st.name + '）</li>'; }).join('') + '</ul>';
+      var mapLg = '<ul class="bk-map__legend">' + days.map(function(d){ var st = dayStyle(d); return '<li><svg width="26" height="8" aria-hidden="true"><line x1="1" y1="4" x2="25" y2="4" stroke="' + st.c + '" stroke-width="3" stroke-linecap="round" stroke-dasharray="' + st.dash + '"/></svg>' + d + '日目（' + st.name + '）</li>'; }).join('') + '</ul>';
       var pl = '<ol class="bk-map__list">' + days.map(function(d){ return '<li><b>' + d + '日目</b> ' + mapPoints(t).filter(function(p){ return p.d === d; }).map(function(p, i){ return '<span class="num">' + (i + 1) + '</span> ' + esc(p.title); }).join('　') + '</li>'; }).join('') + '</ol>';
-      add('map', '旅の地図', [blk(bkH2('旅の地図', '番号は日程の順。線は直線でつないだ目安'), {kwn:true}), blk(sm + lg), blk(pl)]);
+      add('map', '旅の地図', [blk(bkH2('旅の地図', '番号は日程の順。線は直線でつないだ目安'), {kwn:true}), blk(sm + mapLg), blk(pl)]);
     }
   }
 

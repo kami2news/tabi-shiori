@@ -1325,3 +1325,5 @@ section.drop-day{outline:2px dashed var(--brand);outline-offset:4px;border-radiu
   .pb-cover__text,.pb-day__n,.pb-cover__ph{print-color-adjust:exact;-webkit-print-color-adjust:exact}
 }
 @media (max-width:640px){.pb{zoom:.6}}
+@media (max-width:599px){.visited__map{overflow-x:auto}.visited__map svg{min-width:560px}}
+.est-table tfoot th small{display:block;font-weight:400;font-size:12px;color:var(--ink-secondary)}

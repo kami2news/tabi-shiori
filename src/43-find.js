@@ -168,7 +168,7 @@ function findCard(r, from){
   if (r.ss) why.push('<li class="fwhy--season">' + icon('calendar') + '<span>例年 ' + esc(findState().month) + ' 月：' + esc(r.ss) + '</span></li>');
   if (r.rc) why.push('<li class="' + (r.fit === false ? 'fwhy--far' : '') + '">' + icon('train') + '<span>' + esc(r.rc.text) + '・直線 ' + Math.round(r.km) + NB + 'km' + (r.fit === false ? '。この日数だと移動が長め' : '') + '</span></li>');
   return '<li class="fcard">' + findPhoto(x.w) +
-    '<div class="fcard__body"><h3 class="fcard__name">' + esc(x.n) + '<small>' + esc(x.q.replace(/^(.+?[都道府県]).*$/, '$1')) + '</small></h3>' +
+    '<div class="fcard__body"><h3 class="fcard__name">' + esc(x.n) + '<small>' + esc(prefOf(x.q)) + '</small></h3>' +
     '<p class="fcard__hl">' + esc(x.h) + '</p><p class="fcard__tags">' + tags + '</p>' + (why.length ? '<ul class="fcard__why">' + why.join('') + '</ul>' : '') +
     '<div class="fcard__acts">' + (store.readOnly ? '' : '<button type="button" class="km1-btn km1-btn--sm km1-btn--primary" data-act="find-pick" data-i="' + r.i + '">' + (t ? 'この旅の行き先にする' : 'ここで旅をつくる') + '<span class="sr">（' + esc(x.n) + '）</span></button>') +
       '<a class="km1-btn km1-btn--sm km1-btn--subtle" href="https://ja.wikipedia.org/wiki/' + encodeURIComponent(x.w) + '" target="_blank" rel="noopener">' + icon('open-external') + 'Wikipedia<span class="sr">で「' + esc(x.n) + '」を読む</span></a>' +

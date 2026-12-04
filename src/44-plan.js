@@ -109,15 +109,28 @@ function fareGuess(km){
   else y = 25000 + (road - 900) * 8;
   return Math.max(0, Math.round(y / 500) * 500);
 }
+/* 出発地の都道府県：見積もりで選んだもの → 集合場所や最初の移動の出発地にある大きな駅・都市の名前 → 行き先から探すで選んだもの */
+var CITY_PREF = [['札幌','北海道'],['函館','北海道'],['青森','青森県'],['盛岡','岩手県'],['仙台','宮城県'],['秋田','秋田県'],['山形','山形県'],['郡山','福島県'],['福島','福島県'],['水戸','茨城県'],['宇都宮','栃木県'],['高崎','群馬県'],['前橋','群馬県'],['大宮','埼玉県'],['さいたま','埼玉県'],['千葉','千葉県'],['成田','千葉県'],['船橋','千葉県'],
+  ['新横浜','神奈川県'],['横浜','神奈川県'],['川崎','神奈川県'],['小田原','神奈川県'],['羽田','東京都'],['東京','東京都'],['品川','東京都'],['新宿','東京都'],['上野','東京都'],['池袋','東京都'],['渋谷','東京都'],['新潟','新潟県'],['富山','富山県'],['金沢','石川県'],['福井','福井県'],['甲府','山梨県'],['長野','長野県'],['松本','長野県'],['岐阜','岐阜県'],['静岡','静岡県'],['浜松','静岡県'],
+  ['名古屋','愛知県'],['中部国際','愛知県'],['津','三重県'],['大津','滋賀県'],['京都','京都府'],['新大阪','大阪府'],['大阪','大阪府'],['梅田','大阪府'],['難波','大阪府'],['伊丹','大阪府'],['関西空港','大阪府'],['神戸','兵庫県'],['三ノ宮','兵庫県'],['姫路','兵庫県'],['奈良','奈良県'],['和歌山','和歌山県'],['鳥取','鳥取県'],['松江','島根県'],['岡山','岡山県'],['広島','広島県'],['山口','山口県'],
+  ['徳島','徳島県'],['高松','香川県'],['松山','愛媛県'],['高知','高知県'],['博多','福岡県'],['福岡','福岡県'],['小倉','福岡県'],['佐賀','佐賀県'],['長崎','長崎県'],['熊本','熊本県'],['大分','大分県'],['宮崎','宮崎県'],['鹿児島','鹿児島県'],['那覇','沖縄県']];
+function prefFromPlace(s){ s = String(s || ''); var p = prefOf(s); if (p && PREF_POS[p]) return p; for (var i = 0; i < CITY_PREF.length; i++) if (s.indexOf(CITY_PREF[i][0]) === 0) return CITY_PREF[i][1]; return ''; }
+function originOf(t){
+  if (t.est && t.est.from !== undefined) return {pref:t.est.from, how:''};
+  var mv = sortByDay(t.items).filter(function(x){ return x.cat === 'move' && x.day === 1; })[0];
+  var p = prefFromPlace(t.meet && t.meet.place) || (mv ? prefFromPlace(mv.from) : '');
+  if (p && p !== prefOf(t.destination)) return {pref:p, how:'集合場所・最初の移動から'};
+  return {pref:findState().from || '', how:findState().from ? '行き先から探すで選んだ出発地' : ''};
+}
 function estimate(t){
-  var e = t.est || {}, from = e.from || findState().from || '', pos = destPosQuick(t), o = PREF_POS[from];
+  var e = t.est || {}, O = originOf(t), from = O.pref, pos = destPosQuick(t), o = PREF_POS[from];
   var km = o && pos ? distKm(o[0], o[1], pos.lat, pos.lng) : null;
   var nights = Math.max(0, t.days - 1), st = EST_STAY.filter(function(x){ return x[0] === (e.stay || 'biz'); })[0] || EST_STAY[0];
   var fare = e.fare !== undefined && e.fare !== '' ? Number(e.fare) || 0 : (fareGuess(km) || 0) * 2;
   var n = memberCount(t), sights = 0;
   t.items.forEach(function(it){ if (it.cat === 'sight' || it.cat === 'activity') sights += itemCostTotal(t, it) / n; });
   var rows = [
-    {k:'fare', label:'行き帰りの交通', v:fare, note:e.fare !== undefined && e.fare !== '' ? '入れた額' : km != null ? from + 'から直線 ' + Math.round(km) + NB + 'km をもとにした往復の目安' : '出発地を選ぶと目安が出ます'},
+    {k:'fare', label:'行き帰りの交通', v:fare, none:!(e.fare !== undefined && e.fare !== '') && km == null, note:e.fare !== undefined && e.fare !== '' ? '入れた額' : km != null ? from + 'から直線 ' + Math.round(km) + NB + 'km をもとにした往復の目安' + (O.how ? '（出発地は' + O.how + '）' : '') : '出発地を選ぶと目安が出ます（合計に入っていません）'},
     {k:'stay', label:'宿', v:st[2] * nights, note:nights ? st[1] + '・' + nights + NB + '泊（1 人 1 泊 ' + yen(st[2]) + ' の目安）' : '日帰り'},
     {k:'food', label:'食事', v:(st[0] === 'ryokan' ? EST_FOOD * t.days - 4000 * nights : EST_FOOD * t.days), note:'1 日 ' + yen(EST_FOOD) + '（朝 800・昼 1,500・夜 3,000 円くらい）' + (st[0] === 'ryokan' && nights ? '。旅館の朝夕食の分は引いています' : '')},
     {k:'local', label:'現地の交通', v:EST_LOCAL * t.days, note:'1 日 ' + yen(EST_LOCAL) + '（バス・電車の目安）'},
@@ -134,8 +147,8 @@ function estimateSection(t){
       field('est-stay', '泊まる所', '<select class="km1-select" id="est-stay" name="stay"' + ro + '>' + EST_STAY.map(function(x){ return opt(x[0], x[1], e.stay || 'biz'); }).join('') + '</select>') +
       field('est-fare', '行き帰りの交通（分かっていれば）', '<input class="km1-input num" id="est-fare" name="fare" inputmode="numeric" value="' + esc(e.fare === undefined ? '' : e.fare) + '" placeholder="' + esc(String(E.rows[0].v || '')) + '"' + ro + ' aria-describedby="est-fare-hint">', '空なら距離からの目安') +
     '</div></form>' +
-    '<table class="est-table"><tbody>' + E.rows.map(function(r){ return '<tr><th scope="row">' + esc(r.label) + '<small>' + esc(r.note) + '</small></th><td class="num">' + esc(yen(Math.max(0, r.v))) + '</td></tr>'; }).join('') +
-    '</tbody><tfoot><tr><th scope="row">合計（1 人あたり）</th><td class="num"><b>' + esc(yen(E.total)) + '</b></td></tr></tfoot></table>' +
+    '<table class="est-table"><tbody>' + E.rows.map(function(r){ return '<tr><th scope="row">' + esc(r.label) + '<small>' + esc(r.note) + '</small></th><td class="num">' + (r.none ? '—' : esc(yen(Math.max(0, r.v)))) + '</td></tr>'; }).join('') +
+    '</tbody><tfoot><tr><th scope="row">合計（1 人あたり）' + (E.rows[0].none ? '<small>行き帰りの交通は入っていません</small>' : '') + '</th><td class="num"><b>' + esc(yen(E.total)) + '</b></td></tr></tfoot></table>' +
     (store.readOnly ? '' : '<div class="est-acts"><button type="button" class="km1-btn" data-act="est-limit">' + icon('wallet') + '約 ' + esc(yen(Math.ceil(E.total / 1000) * 1000)) + ' を予算の上限にする</button></div>') +
     '<p class="sec-note"><b>実際の料金ではありません。</b>運賃は直線距離から出した目安、宿と食事は種類ごとのおおよその額です。時期（連休・休みの前の夜）や予約の早さで大きく変わります。決まった費用は予定や「そのほかの費用」に入れると、上の合計に入ります。</p></section>';
   return h;

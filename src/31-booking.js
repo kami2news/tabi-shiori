@@ -12,7 +12,9 @@ function bookBadge(r){
 
 function ymdParts(d){ return {y:String(d.getFullYear()), m:String(d.getMonth() + 1), d:String(d.getDate()), iso:iso(d), compact:iso(d).replace(/-/g, '')}; }
 /* 行き先の「石川県金沢市」から「金沢市」を取り出す（地域の欄に県名まで入るとうまく探せないサイト向け） */
-function cityOf(dest){ var m = /^(?:.+?[都道府県])(.+)$/.exec(String(dest || '').trim()); return m ? m[1] : String(dest || '').trim(); }
+var PREF_HEAD = /^(北海道|東京都|京都府|大阪府|.{2,3}?県)(.+)$/;
+function cityOf(dest){ var m = PREF_HEAD.exec(String(dest || '').trim()); return m ? m[2] : String(dest || '').trim(); }
+function prefOf(dest){ var m = /^(北海道|東京都|京都府|大阪府|.{2,3}?県)/.exec(String(dest || '').trim()); return m ? m[1] : ''; }
 
 /* 予約の種類を決める */
 function bookKind(r, isStay){

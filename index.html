@@ -2712,6 +2712,8 @@ section.drop-day{outline:2px dashed var(--brand);outline-offset:4px;border-radiu
   .pb-cover__text,.pb-day__n,.pb-cover__ph{print-color-adjust:exact;-webkit-print-color-adjust:exact}
 }
 @media (max-width:640px){.pb{zoom:.6}}
+@media (max-width:599px){.visited__map{overflow-x:auto}.visited__map svg{min-width:560px}}
+.est-table tfoot th small{display:block;font-weight:400;font-size:12px;color:var(--ink-secondary)}
 </style>
 </head>
 <body>
@@ -4311,9 +4313,9 @@ function bkSections(t, paper){
     var mw = Math.round((P.w - P.pad[1] - P.pad[3]) * 3.7795), mh = Math.round(Math.min(P.fill * 0.62, (P.w - P.pad[1] - P.pad[3]) * 0.85) * 3.7795), sm = staticMap(t, mw, mh);
     if (sm) {
       var days = []; for (var md0 = 1; md0 <= t.days; md0++) if (mapPoints(t).some(function(p){ return p.d === md0; })) days.push(md0);
-      var lg = '<ul class="bk-map__legend">' + days.map(function(d){ var st = dayStyle(d); return '<li><svg width="26" height="8" aria-hidden="true"><line x1="1" y1="4" x2="25" y2="4" stroke="' + st.c + '" stroke-width="3" stroke-linecap="round" stroke-dasharray="' + st.dash + '"/></svg>' + d + '日目（' + st.name + '）</li>'; }).join('') + '</ul>';
+      var mapLg = '<ul class="bk-map__legend">' + days.map(function(d){ var st = dayStyle(d); return '<li><svg width="26" height="8" aria-hidden="true"><line x1="1" y1="4" x2="25" y2="4" stroke="' + st.c + '" stroke-width="3" stroke-linecap="round" stroke-dasharray="' + st.dash + '"/></svg>' + d + '日目（' + st.name + '）</li>'; }).join('') + '</ul>';
       var pl = '<ol class="bk-map__list">' + days.map(function(d){ return '<li><b>' + d + '日目</b> ' + mapPoints(t).filter(function(p){ return p.d === d; }).map(function(p, i){ return '<span class="num">' + (i + 1) + '</span> ' + esc(p.title); }).join('　') + '</li>'; }).join('') + '</ol>';
-      add('map', '旅の地図', [blk(bkH2('旅の地図', '番号は日程の順。線は直線でつないだ目安'), {kwn:true}), blk(sm + lg), blk(pl)]);
+      add('map', '旅の地図', [blk(bkH2('旅の地図', '番号は日程の順。線は直線でつないだ目安'), {kwn:true}), blk(sm + mapLg), blk(pl)]);
     }
   }
 
@@ -4657,7 +4659,9 @@ function bookBadge(r){
 
 function ymdParts(d){ return {y:String(d.getFullYear()), m:String(d.getMonth() + 1), d:String(d.getDate()), iso:iso(d), compact:iso(d).replace(/-/g, '')}; }
 /* 行き先の「石川県金沢市」から「金沢市」を取り出す（地域の欄に県名まで入るとうまく探せないサイト向け） */
-function cityOf(dest){ var m = /^(?:.+?[都道府県])(.+)$/.exec(String(dest || '').trim()); return m ? m[1] : String(dest || '').trim(); }
+var PREF_HEAD = /^(北海道|東京都|京都府|大阪府|.{2,3}?県)(.+)$/;
+function cityOf(dest){ var m = PREF_HEAD.exec(String(dest || '').trim()); return m ? m[2] : String(dest || '').trim(); }
+function prefOf(dest){ var m = /^(北海道|東京都|京都府|大阪府|.{2,3}?県)/.exec(String(dest || '').trim()); return m ? m[1] : ''; }
 
 /* 予約の種類を決める */
 function bookKind(r, isStay){
@@ -6162,7 +6166,7 @@ function opsLinks(t){
   var L = [{label:'Yahoo!路線情報（全国の運行情報）', url:'https://transit.yahoo.co.jp/diainfo'}], seen = {};
   var add = function(k){ if (k && !seen[k] && JR_INFO[k]) { seen[k] = 1; L.push(JR_INFO[k]); } };
   var pf = /^(北海道|東京都|京都府|大阪府|.{2,3}県)/.exec(t.destination || ''); add(pf && PREF_JR[pf[1]]);
-  var from = (t.est && t.est.from) || findState().from; add(PREF_JR[from]);
+  add(PREF_JR[originOf(t).pref]);
   if (t.items.some(function(it){ return it.mode === 'shinkansen' && /のぞみ|ひかり|こだま/.test(it.title + (it.service || '')); })) add('c');
   t.items.filter(function(it){ return it.mode === 'plane' && it.service; }).forEach(function(it){ var s = it.service.replace(/\s|便/g, ''); L.push({label:it.service + ' の運航状況', url:'https://www.google.com/search?q=' + encodeURIComponent(s + ' 運航状況')}); });
   return L;
@@ -6265,7 +6269,8 @@ function renderSos(){
   h += warnBox(t) + '<p class="sec-note">このページの電話番号は、日本国内のものです。</p></div>';
   return h;
 }
-setInterval(function(){ if (ui.view === 'today' && !document.querySelector('dialog[open]') && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) render(); }, 60000);
+/* 1 分ごとに「あと何分」を新しくする。キーボードで操作中（どこかにフォーカスがある）ときは、フォーカスを奪わないよう描き直さない */
+setInterval(function(){ var a = document.activeElement; if (ui.view === 'today' && !document.querySelector('dialog[open]') && (!a || a === document.body)) render(); }, 60000);
 
 /* ---------- 旅のあと：行った場所の地図、次の旅への引き継ぎ、フォトブック ---------- */
 
@@ -6302,7 +6307,7 @@ function renderVisited(){
   var h = '<div class="main__inner main__inner--wide visited"><a class="km1-btn km1-btn--subtle back" href="#">' + icon('chevron-left') + '旅の一覧</a>' +
     '<h1 class="find__title">行った場所の地図</h1><p class="find__lead">これまでの旅で行った都道府県です。行き先・宿の住所・予定の場所に書かれた都道府県から数えています。</p>' +
     '<p class="visited__count"><span class="num">' + n + '</span> / 47 都道府県</p>' +
-    '<div class="visited__map"><svg viewBox="-2 -2 ' + (W + 4) + ' ' + (H + 4) + '" role="img" aria-label="行った都道府県の地図。行った所 ' + n + '、これから行く所 ' + Object.keys(V.plan).filter(function(p){ return !V.went[p]; }).length + '"><defs><pattern id="vt-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="rgba(255,255,255,.35)" stroke-width="2"/></pattern></defs>' + tiles + '</svg></div>' +
+    '<div class="visited__map" tabindex="0" role="region" aria-label="都道府県の地図（横にスクロールできます）"><svg viewBox="-2 -2 ' + (W + 4) + ' ' + (H + 4) + '" role="img" aria-label="行った都道府県の地図。行った所 ' + n + '、これから行く所 ' + Object.keys(V.plan).filter(function(p){ return !V.went[p]; }).length + '"><defs><pattern id="vt-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="rgba(255,255,255,.35)" stroke-width="2"/></pattern></defs>' + tiles + '</svg></div>' +
     '<p class="visited__legend"><span class="vl vl--went"></span>行った（塗りと斜線）<span class="vl vl--plan"></span>これから行く（点線）<span class="vl"></span>まだ</p>';
   h += '<section class="sec">' + secHead('都道府県ごとの旅', {count:rows.length + NB + 'か所'}) + (rows.length ? '<ul class="km1-list km1-list--dividers">' + rows.map(function(p){
     var ts = (V.went[p] || []).concat(V.plan[p] || []);
@@ -7276,7 +7281,7 @@ function findCard(r, from){
   if (r.ss) why.push('<li class="fwhy--season">' + icon('calendar') + '<span>例年 ' + esc(findState().month) + ' 月：' + esc(r.ss) + '</span></li>');
   if (r.rc) why.push('<li class="' + (r.fit === false ? 'fwhy--far' : '') + '">' + icon('train') + '<span>' + esc(r.rc.text) + '・直線 ' + Math.round(r.km) + NB + 'km' + (r.fit === false ? '。この日数だと移動が長め' : '') + '</span></li>');
   return '<li class="fcard">' + findPhoto(x.w) +
-    '<div class="fcard__body"><h3 class="fcard__name">' + esc(x.n) + '<small>' + esc(x.q.replace(/^(.+?[都道府県]).*$/, '$1')) + '</small></h3>' +
+    '<div class="fcard__body"><h3 class="fcard__name">' + esc(x.n) + '<small>' + esc(prefOf(x.q)) + '</small></h3>' +
     '<p class="fcard__hl">' + esc(x.h) + '</p><p class="fcard__tags">' + tags + '</p>' + (why.length ? '<ul class="fcard__why">' + why.join('') + '</ul>' : '') +
     '<div class="fcard__acts">' + (store.readOnly ? '' : '<button type="button" class="km1-btn km1-btn--sm km1-btn--primary" data-act="find-pick" data-i="' + r.i + '">' + (t ? 'この旅の行き先にする' : 'ここで旅をつくる') + '<span class="sr">（' + esc(x.n) + '）</span></button>') +
       '<a class="km1-btn km1-btn--sm km1-btn--subtle" href="https://ja.wikipedia.org/wiki/' + encodeURIComponent(x.w) + '" target="_blank" rel="noopener">' + icon('open-external') + 'Wikipedia<span class="sr">で「' + esc(x.n) + '」を読む</span></a>' +
@@ -7441,15 +7446,28 @@ function fareGuess(km){
   else y = 25000 + (road - 900) * 8;
   return Math.max(0, Math.round(y / 500) * 500);
 }
+/* 出発地の都道府県：見積もりで選んだもの → 集合場所や最初の移動の出発地にある大きな駅・都市の名前 → 行き先から探すで選んだもの */
+var CITY_PREF = [['札幌','北海道'],['函館','北海道'],['青森','青森県'],['盛岡','岩手県'],['仙台','宮城県'],['秋田','秋田県'],['山形','山形県'],['郡山','福島県'],['福島','福島県'],['水戸','茨城県'],['宇都宮','栃木県'],['高崎','群馬県'],['前橋','群馬県'],['大宮','埼玉県'],['さいたま','埼玉県'],['千葉','千葉県'],['成田','千葉県'],['船橋','千葉県'],
+  ['新横浜','神奈川県'],['横浜','神奈川県'],['川崎','神奈川県'],['小田原','神奈川県'],['羽田','東京都'],['東京','東京都'],['品川','東京都'],['新宿','東京都'],['上野','東京都'],['池袋','東京都'],['渋谷','東京都'],['新潟','新潟県'],['富山','富山県'],['金沢','石川県'],['福井','福井県'],['甲府','山梨県'],['長野','長野県'],['松本','長野県'],['岐阜','岐阜県'],['静岡','静岡県'],['浜松','静岡県'],
+  ['名古屋','愛知県'],['中部国際','愛知県'],['津','三重県'],['大津','滋賀県'],['京都','京都府'],['新大阪','大阪府'],['大阪','大阪府'],['梅田','大阪府'],['難波','大阪府'],['伊丹','大阪府'],['関西空港','大阪府'],['神戸','兵庫県'],['三ノ宮','兵庫県'],['姫路','兵庫県'],['奈良','奈良県'],['和歌山','和歌山県'],['鳥取','鳥取県'],['松江','島根県'],['岡山','岡山県'],['広島','広島県'],['山口','山口県'],
+  ['徳島','徳島県'],['高松','香川県'],['松山','愛媛県'],['高知','高知県'],['博多','福岡県'],['福岡','福岡県'],['小倉','福岡県'],['佐賀','佐賀県'],['長崎','長崎県'],['熊本','熊本県'],['大分','大分県'],['宮崎','宮崎県'],['鹿児島','鹿児島県'],['那覇','沖縄県']];
+function prefFromPlace(s){ s = String(s || ''); var p = prefOf(s); if (p && PREF_POS[p]) return p; for (var i = 0; i < CITY_PREF.length; i++) if (s.indexOf(CITY_PREF[i][0]) === 0) return CITY_PREF[i][1]; return ''; }
+function originOf(t){
+  if (t.est && t.est.from !== undefined) return {pref:t.est.from, how:''};
+  var mv = sortByDay(t.items).filter(function(x){ return x.cat === 'move' && x.day === 1; })[0];
+  var p = prefFromPlace(t.meet && t.meet.place) || (mv ? prefFromPlace(mv.from) : '');
+  if (p && p !== prefOf(t.destination)) return {pref:p, how:'集合場所・最初の移動から'};
+  return {pref:findState().from || '', how:findState().from ? '行き先から探すで選んだ出発地' : ''};
+}
 function estimate(t){
-  var e = t.est || {}, from = e.from || findState().from || '', pos = destPosQuick(t), o = PREF_POS[from];
+  var e = t.est || {}, O = originOf(t), from = O.pref, pos = destPosQuick(t), o = PREF_POS[from];
   var km = o && pos ? distKm(o[0], o[1], pos.lat, pos.lng) : null;
   var nights = Math.max(0, t.days - 1), st = EST_STAY.filter(function(x){ return x[0] === (e.stay || 'biz'); })[0] || EST_STAY[0];
   var fare = e.fare !== undefined && e.fare !== '' ? Number(e.fare) || 0 : (fareGuess(km) || 0) * 2;
   var n = memberCount(t), sights = 0;
   t.items.forEach(function(it){ if (it.cat === 'sight' || it.cat === 'activity') sights += itemCostTotal(t, it) / n; });
   var rows = [
-    {k:'fare', label:'行き帰りの交通', v:fare, note:e.fare !== undefined && e.fare !== '' ? '入れた額' : km != null ? from + 'から直線 ' + Math.round(km) + NB + 'km をもとにした往復の目安' : '出発地を選ぶと目安が出ます'},
+    {k:'fare', label:'行き帰りの交通', v:fare, none:!(e.fare !== undefined && e.fare !== '') && km == null, note:e.fare !== undefined && e.fare !== '' ? '入れた額' : km != null ? from + 'から直線 ' + Math.round(km) + NB + 'km をもとにした往復の目安' + (O.how ? '（出発地は' + O.how + '）' : '') : '出発地を選ぶと目安が出ます（合計に入っていません）'},
     {k:'stay', label:'宿', v:st[2] * nights, note:nights ? st[1] + '・' + nights + NB + '泊（1 人 1 泊 ' + yen(st[2]) + ' の目安）' : '日帰り'},
     {k:'food', label:'食事', v:(st[0] === 'ryokan' ? EST_FOOD * t.days - 4000 * nights : EST_FOOD * t.days), note:'1 日 ' + yen(EST_FOOD) + '（朝 800・昼 1,500・夜 3,000 円くらい）' + (st[0] === 'ryokan' && nights ? '。旅館の朝夕食の分は引いています' : '')},
     {k:'local', label:'現地の交通', v:EST_LOCAL * t.days, note:'1 日 ' + yen(EST_LOCAL) + '（バス・電車の目安）'},
@@ -7466,8 +7484,8 @@ function estimateSection(t){
       field('est-stay', '泊まる所', '<select class="km1-select" id="est-stay" name="stay"' + ro + '>' + EST_STAY.map(function(x){ return opt(x[0], x[1], e.stay || 'biz'); }).join('') + '</select>') +
       field('est-fare', '行き帰りの交通（分かっていれば）', '<input class="km1-input num" id="est-fare" name="fare" inputmode="numeric" value="' + esc(e.fare === undefined ? '' : e.fare) + '" placeholder="' + esc(String(E.rows[0].v || '')) + '"' + ro + ' aria-describedby="est-fare-hint">', '空なら距離からの目安') +
     '</div></form>' +
-    '<table class="est-table"><tbody>' + E.rows.map(function(r){ return '<tr><th scope="row">' + esc(r.label) + '<small>' + esc(r.note) + '</small></th><td class="num">' + esc(yen(Math.max(0, r.v))) + '</td></tr>'; }).join('') +
-    '</tbody><tfoot><tr><th scope="row">合計（1 人あたり）</th><td class="num"><b>' + esc(yen(E.total)) + '</b></td></tr></tfoot></table>' +
+    '<table class="est-table"><tbody>' + E.rows.map(function(r){ return '<tr><th scope="row">' + esc(r.label) + '<small>' + esc(r.note) + '</small></th><td class="num">' + (r.none ? '—' : esc(yen(Math.max(0, r.v)))) + '</td></tr>'; }).join('') +
+    '</tbody><tfoot><tr><th scope="row">合計（1 人あたり）' + (E.rows[0].none ? '<small>行き帰りの交通は入っていません</small>' : '') + '</th><td class="num"><b>' + esc(yen(E.total)) + '</b></td></tr></tfoot></table>' +
     (store.readOnly ? '' : '<div class="est-acts"><button type="button" class="km1-btn" data-act="est-limit">' + icon('wallet') + '約 ' + esc(yen(Math.ceil(E.total / 1000) * 1000)) + ' を予算の上限にする</button></div>') +
     '<p class="sec-note"><b>実際の料金ではありません。</b>運賃は直線距離から出した目安、宿と食事は種類ごとのおおよその額です。時期（連休・休みの前の夜）や予約の早さで大きく変わります。決まった費用は予定や「そのほかの費用」に入れると、上の合計に入ります。</p></section>';
   return h;

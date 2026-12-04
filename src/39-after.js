@@ -33,7 +33,7 @@ function renderVisited(){
   var h = '<div class="main__inner main__inner--wide visited"><a class="km1-btn km1-btn--subtle back" href="#">' + icon('chevron-left') + '旅の一覧</a>' +
     '<h1 class="find__title">行った場所の地図</h1><p class="find__lead">これまでの旅で行った都道府県です。行き先・宿の住所・予定の場所に書かれた都道府県から数えています。</p>' +
     '<p class="visited__count"><span class="num">' + n + '</span> / 47 都道府県</p>' +
-    '<div class="visited__map"><svg viewBox="-2 -2 ' + (W + 4) + ' ' + (H + 4) + '" role="img" aria-label="行った都道府県の地図。行った所 ' + n + '、これから行く所 ' + Object.keys(V.plan).filter(function(p){ return !V.went[p]; }).length + '"><defs><pattern id="vt-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="rgba(255,255,255,.35)" stroke-width="2"/></pattern></defs>' + tiles + '</svg></div>' +
+    '<div class="visited__map" tabindex="0" role="region" aria-label="都道府県の地図（横にスクロールできます）"><svg viewBox="-2 -2 ' + (W + 4) + ' ' + (H + 4) + '" role="img" aria-label="行った都道府県の地図。行った所 ' + n + '、これから行く所 ' + Object.keys(V.plan).filter(function(p){ return !V.went[p]; }).length + '"><defs><pattern id="vt-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="rgba(255,255,255,.35)" stroke-width="2"/></pattern></defs>' + tiles + '</svg></div>' +
     '<p class="visited__legend"><span class="vl vl--went"></span>行った（塗りと斜線）<span class="vl vl--plan"></span>これから行く（点線）<span class="vl"></span>まだ</p>';
   h += '<section class="sec">' + secHead('都道府県ごとの旅', {count:rows.length + NB + 'か所'}) + (rows.length ? '<ul class="km1-list km1-list--dividers">' + rows.map(function(p){
     var ts = (V.went[p] || []).concat(V.plan[p] || []);
