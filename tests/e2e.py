@@ -50,8 +50,11 @@ EVX = {"query": {"pages": [
     {"title": "金沢百万石まつり", "extract": "金沢百万石まつりは、石川県金沢市で毎年6月第1土曜日を中心に開催される。", "pageprops": {"wikibase_item": "Q11"}},
     {"title": "アエノコト", "extract": "アエノコトは、奥能登で古くから行われている農耕儀礼。毎年12月と翌年2月に行われる。"},
     {"title": "能登の祭", "extract": "能登の祭は能登地方の祭りの総称である。"}]}}
+TILE = bytes.fromhex('89504e470d0a1a0a0000000d4948445200000001000000010806000000'+'1f15c4890000000d49444154789c63f8cfc0f01f0005000201a2c3b0f20000000049454e44ae426082')
 async def route(r):
     u = r.request.url
+    if 'tile.openstreetmap.org' in u:
+        return await r.fulfill(status=200, content_type='image/png', body=TILE)
     if 'wikipedia' in u and 'list=search' in u:
         return await r.fulfill(status=200, content_type='application/json', body=json.dumps(EVS), headers=CORS)
     if 'wikipedia' in u and 'prop=extracts' in u:
@@ -193,6 +196,16 @@ async def main():
         check('場所の位置を調べて移動の目安を出す', any('次まで 約' in n and '分' in n for n in notes), notes)
         it = await pg.evaluate("(()=>{var d=JSON.parse(localStorage.getItem('tabi-shiori:draft')).data.trips[0];return d.items.filter(function(x){return x.day===1&&x.lat!=null;}).length})()")
         check('位置は保存される', it >= 2, it)
+
+        # 地図で見る：日ごとの道のりと印
+        await pg.click('[data-act="sched-view"][data-view="map"]'); await pg.wait_for_timeout(500)
+        pins = await pg.locator('.tpin').count(); lines = await pg.locator('#tmap-lines polyline').count(); tiles = await pg.locator('#tmap-tiles img').count()
+        check('地図：位置の分かる予定に印と線が出る', pins >= 2 and lines >= 2 and tiles >= 1, (pins, lines, tiles))
+        await pg.locator('.tpin').first.click(); await pg.wait_for_timeout(200)
+        check('地図：印を押すとその予定が出る', '1日目' in await pg.inner_text('#map-sel'))
+        await pg.click('[data-act="map-day"][data-day="2"]'); await pg.wait_for_timeout(300)
+        check('地図：日を選ぶとその日だけ', await pg.locator('.tpin').count() <= pins)
+        await pg.click('[data-act="sched-view"][data-view="day"]'); await pg.wait_for_timeout(300)
 
         # 確かめた営業時間・料金
         await pg.locator('#sec-day-1 .etl-main[data-act=edit-item]').nth(1).click(); await pg.wait_for_timeout(200)

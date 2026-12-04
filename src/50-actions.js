@@ -81,6 +81,11 @@ document.addEventListener('click', function(e){
       var ew = ev.list[parseInt(el.dataset.i, 10)]; if (!ew) break;
       t.wishes.push({id:uid(), cat:'sight', likes:{}, name:ew.name, place:t.destination || '', note:evWhenText(ew) + '。今年の日程は公式で確かめる', url:ew.web || ew.url, rainy:false, source:'wikipedia', refs:{wiki:ew.url, official:ew.web || ''}, lat:ew.lat, lng:ew.lng});
       commit(); render(); toast('「' + ew.name + '」を行きたい所に入れました。', {kind:'success'}); break;
+    case 'map-day': mapSt.day = +el.dataset.day; mapSt.refit = true; focusAfter = '[data-act="map-day"][data-day="' + el.dataset.day + '"]'; render(); break;
+    case 'map-zoom': mapZoom(+el.dataset.dz); break;
+    case 'map-fit': mapSt.refit = true; focusAfter = '[data-act="map-fit"]'; render(); break;
+    case 'map-pin': mapSt.sel = el.dataset.id; drawMap(t); var ms = document.getElementById('map-sel'); if (ms) ms.innerHTML = mapSelCard(t); var pb = $('.tpin[data-id="' + el.dataset.id + '"]'); if (pb) pb.focus(); break;
+    case 'map-locate': mapLocateAll(t); break;
     case 'prog-next': progNext(t, el.dataset.step); break;
     case 'locate': locateDay(t, parseInt(el.dataset.day, 10)); break;
     case 'foods-go': loadFoods(t); break;
@@ -432,3 +437,5 @@ function recCheck(t, c){
 if (!inFrame && 'serviceWorker' in navigator && /github\.io$/.test(location.hostname)) {
   try { navigator.serviceWorker.register('sw.js').then(function(){ store.offline = true; if (ui.view === 'list' || !ui.view) render(); }, function(){}); } catch(e){}
 }
+
+window.addEventListener('resize', function(){ if (document.getElementById('tmap')) { var t = trip(); if (t) drawMap(t); } });

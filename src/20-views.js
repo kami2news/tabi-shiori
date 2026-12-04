@@ -15,6 +15,7 @@ function render(){
   renderBar(); renderBanner(); fitTabs(); setTimeout(kickCand, 0);
   if (ui.view === 'booklet') layoutBooklet();
   hydratePhotos(root);
+  if (ui.view === 'trip' && ui.tab === 'schedule' && ui.schedView === 'map') mountMap();
   if (ui.scrollToday) {
     var tt = trip(), sd = tt && todayDay(tt), sec = sd && document.getElementById('sec-day-' + sd);
     ui.scrollToday = false;

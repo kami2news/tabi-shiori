@@ -21,9 +21,9 @@ function hopNote(h, gapMin){
 /* その日の、位置が分からない予定 */
 function unlocated(t, d){ return t.items.filter(function(it){ return it.day === d && it.cat !== 'move' && geoQuery(t, it) && !itemPos(t, it); }); }
 var locating = {};
-function locateDay(t, d){
+function locateDay(t, d, next){
   var dest = (t.destination || '').trim();
-  var list = unlocated(t, d); if (!list.length || locating[d]) return;
+  var list = unlocated(t, d); if (!list.length || locating[d]) { if (next) next(0, 0); return; }
   locating[d] = {n:list.length, i:0};
   refreshLocate(t, d);
   var go1 = function(center){
@@ -44,12 +44,14 @@ function locateDay(t, d){
   var finish = function(){
     var found = list.filter(function(it){ return itemPos(t, it); }).length;
     delete locating[d];
+    if (next) { commit(); next(found, list.length); return; }
     histBreak(); commit(); render();
     toast(d + '日目の ' + list.length + NB + '件のうち ' + found + NB + '件の位置が分かりました。' + (found < list.length ? '分からなかった予定は「場所」に施設の名前や住所を入れると見つかりやすくなります。' : ''), {kind:found ? 'success' : 'warning'});
   };
   if (dest) geoFor(dest, function(g){ go1(g); }, function(){ go1(null); }); else go1(null);
 }
 function refreshLocate(t, d){
+  var mp = document.getElementById('map-locate'); if (mp) mp.outerHTML = mapLocateNote(t);
   var el = document.getElementById('locate-' + d); if (!el) return;
   var s = locating[d];
   el.outerHTML = locateBtn(t, d);

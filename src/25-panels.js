@@ -119,8 +119,9 @@ function dayEditor(t, d){
 function panelSchedule(t){
   var view = ui.schedView || 'day';
   var h = progressStrip(t) + '<div class="sched-tools"><div class="km1-seg" role="radiogroup" aria-label="日程の見せ方">' +
-    [['day','日ごと'],['table','行程表']].map(function(v){ var on = view === v[0]; return '<button type="button" role="radio" aria-checked="' + on + '" class="km1-seg__opt' + (on ? ' km1-seg__opt--on' : '') + '" data-act="sched-view" data-view="' + v[0] + '" tabindex="' + (on ? 0 : -1) + '">' + v[1] + '</button>'; }).join('') +
+    [['day','日ごと'],['map','地図'],['table','行程表']].map(function(v){ var on = view === v[0]; return '<button type="button" role="radio" aria-checked="' + on + '" class="km1-seg__opt' + (on ? ' km1-seg__opt--on' : '') + '" data-act="sched-view" data-view="' + v[0] + '" tabindex="' + (on ? 0 : -1) + '">' + v[1] + '</button>'; }).join('') +
     '</div></div>';
+  if (view === 'map') return h + mapView(t);
   if (view === 'table') {
     var it = itineraryTable(t);
     h += '<section class="sec">' + secHead('行程表', {count:t.days + NB + '日', end:'<span class="sec-hint">行を押すとその日を開きます</span>'}) + '<div class="rt-screen">' + it.head +

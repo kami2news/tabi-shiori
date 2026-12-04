@@ -26,6 +26,11 @@ async def main():
             for v in VIEWS[1:]:
                 await pg.goto((ROOT/'index.html').as_uri() + '#trip-%s-%s' % (tid, v)); await pg.wait_for_timeout(300)
                 await scan(pg, theme + ':' + v, out)
+            # 地図（位置を入れた見本で、印と線が出た状態を見る）
+            await pg.evaluate("""(()=>{var d=JSON.parse(localStorage.getItem('tabi-shiori:draft'));d.data.trips[0].items.forEach(function(x,i){if(x.cat!=='move'){x.lat=36.56+i*0.002;x.lng=136.65+i*0.002;x.geoQ=x.place||x.title;}});localStorage.setItem('tabi-shiori:draft',JSON.stringify(d));})()""")
+            await pg.goto((ROOT/'index.html').as_uri() + '#trip-%s-schedule' % tid); await pg.reload(); await pg.wait_for_timeout(300)
+            await pg.click('[data-act="sched-view"][data-view="map"]'); await pg.wait_for_timeout(400)
+            await scan(pg, theme + ':map', out)
             await pg.goto((ROOT/'index.html').as_uri() + '#shiori-' + tid); await pg.wait_for_timeout(1200)
             await scan(pg, theme + ':booklet', out)
             await pg.goto((ROOT/'index.html').as_uri() + '#about'); await pg.wait_for_timeout(300)
