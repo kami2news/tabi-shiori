@@ -46,7 +46,7 @@ function locateDay(t, d, next){
     delete locating[d];
     if (next) { commit(); next(found, list.length); return; }
     histBreak(); commit(); render();
-    toast(d + '日目の ' + list.length + NB + '件のうち ' + found + NB + '件の位置が分かりました。' + (found < list.length ? '分からなかった予定は「場所」に施設の名前や住所を入れると見つかりやすくなります。' : ''), {kind:found ? 'success' : 'warning'});
+    toast(d + NB + '日目の ' + list.length + NB + '件のうち ' + found + NB + '件の位置が分かりました。' + (found < list.length ? '分からなかった予定は「場所」に施設の名前や住所を入れると見つかりやすくなります。' : ''), {kind:found ? 'success' : 'warning'});
   };
   if (dest) geoFor(dest, function(g){ go1(g); }, function(){ go1(null); }); else go1(null);
 }
@@ -61,7 +61,7 @@ function locateBtn(t, d){
   var s = locating[d], n = unlocated(t, d).length;
   if (s) return '<p class="locate" id="locate-' + d + '" tabindex="-1" role="status">' + icon('sync') + '場所の位置を調べています（' + s.i + ' / ' + s.n + '）。地図データの決まりで 1 件ずつ 1 秒空けます。</p>';
   if (!n) return '';
-  return '<p class="locate" id="locate-' + d + '"><button type="button" class="km1-btn km1-btn--sm km1-btn--subtle" data-act="locate" data-day="' + d + '">' + icon('walk') + '場所の位置を調べて、移動時間の目安を出す<span class="sr">（' + d + '日目、' + n + NB + '件）</span></button><span class="sec-note">' + n + NB + '件・約 ' + Math.max(1, Math.round(n * 1.1)) + NB + '秒</span></p>';
+  return '<p class="locate" id="locate-' + d + '"><button type="button" class="km1-btn km1-btn--sm km1-btn--subtle" data-act="locate" data-day="' + d + '">' + icon('walk') + '場所の位置を調べて、移動時間の目安を出す<span class="sr">（' + d + NB + '日目、' + n + NB + '件）</span></button><span class="sec-note">' + n + NB + '件・約 ' + Math.max(1, Math.round(n * 1.1)) + NB + '秒</span></p>';
 }
 
 /* OpenStreetMap の営業時間（Mo-Fr 11:00-21:00; Su off）を日本語の書き方に */
@@ -140,7 +140,7 @@ function foodKind(x){
 function foodBases(t){
   var out = [{id:'', label:(t.destination || '行き先') + 'の中心'}];
   t.stays.forEach(function(s){ if (s.lat != null) out.push({id:'stay:' + s.id, label:s.name + 'の近く', lat:+s.lat, lng:+s.lng}); });
-  t.items.forEach(function(it){ var p = itemPos(t, it); if (p && it.cat !== 'stay') out.push({id:'item:' + it.id, label:it.title + 'の近く（' + it.day + '日目）', lat:p.lat, lng:p.lng}); });
+  t.items.forEach(function(it){ var p = itemPos(t, it); if (p && it.cat !== 'stay') out.push({id:'item:' + it.id, label:it.title + 'の近く（' + it.day + NB + '日目）', lat:p.lat, lng:p.lng}); });
   return out;
 }
 function loadFoods(t, force){
@@ -191,8 +191,8 @@ function foodSection(t){
   var bases = foodBases(t), st = foods;
   h += '<form class="cand-filter" data-form="food-filter" aria-label="お店の絞り込み"><fieldset class="cand-filter__group"><legend>種類</legend><div class="chip-row">' +
     FOOD_KINDS.map(function(k){ return '<label class="chip"><input type="checkbox" name="kind" value="' + k.id + '"' + (ff.kinds.indexOf(k.id) >= 0 ? ' checked' : '') + '><span>' + k.label + '</span></label>'; }).join('') + '</div></fieldset>' +
-    '<div class="cand-filter__row"><label class="cand-filter__sel"><span>どこの近く</span><select class="km1-select km1-select--sm" name="base">' + bases.map(function(b){ return '<option value="' + esc(b.id) + '"' + (ff.base === b.id ? ' selected' : '') + '>' + esc(b.label) + '</option>'; }).join('') + '</select></label>' +
-    '<label class="cand-filter__sel"><span>範囲</span><select class="km1-select km1-select--sm" name="radius">' + [['0.5','500 m'],['1','1 km'],['2','2 km']].map(function(o){ return '<option value="' + o[0] + '"' + (ff.radius === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label></div>' +
+    '<div class="cand-filter__row"><label class="cand-filter__sel"><span>どこの近く</span><select class="km1-select" name="base">' + bases.map(function(b){ return '<option value="' + esc(b.id) + '"' + (ff.base === b.id ? ' selected' : '') + '>' + esc(b.label) + '</option>'; }).join('') + '</select></label>' +
+    '<label class="cand-filter__sel"><span>範囲</span><select class="km1-select" name="radius">' + [['0.5','500 m'],['1','1 km'],['2','2 km']].map(function(o){ return '<option value="' + o[0] + '"' + (ff.radius === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label></div>' +
     '<fieldset class="cand-filter__group"><legend>' + (pd(t.start) ? '旅の日に開いている' : '開いている') + '</legend><div class="chip-row">' +
     '<label class="chip"><input type="checkbox" name="lunch"' + (ff.lunch ? ' checked' : '') + '><span>昼（12 時）</span></label>' +
     '<label class="chip"><input type="checkbox" name="dinner"' + (ff.dinner ? ' checked' : '') + '><span>夜（18 時半）</span></label></div></fieldset></form>';

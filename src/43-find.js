@@ -74,7 +74,7 @@ var PREF_POS = {'北海道':[43.064,141.347],'青森県':[40.824,140.740],'岩�
   '鳥取県':[35.504,134.238],'島根県':[35.472,133.051],'岡山県':[34.662,133.935],'広島県':[34.397,132.460],'山口県':[34.186,131.471],
   '徳島県':[34.066,134.559],'香川県':[34.340,134.043],'愛媛県':[33.842,132.766],'高知県':[33.560,133.531],
   '福岡県':[33.607,130.418],'佐賀県':[33.249,130.299],'長崎県':[32.745,129.874],'熊本県':[32.790,130.742],'大分県':[33.238,131.613],'宮崎県':[31.911,131.424],'鹿児島県':[31.560,130.558],'沖縄県':[26.212,127.681]};
-var FIND_DAYS = [['', '決めていない'], ['1', '日帰り'], ['2', '1泊2日'], ['3', '2泊3日'], ['4', '3泊以上']];
+var FIND_DAYS = [['', '決めていない'], ['1', '日帰り'], ['2', '1\u00a0泊\u00a02\u00a0日'], ['3', '2\u00a0泊\u00a03\u00a0日'], ['4', '3\u00a0泊以上']];
 var findSt = null;
 function findState(){
   if (findSt) return findSt;
@@ -157,8 +157,8 @@ function loadFindImgs(list){
 }
 function findPhoto(w){
   var v = findImg[w];
-  if (v && v.status === 'ok') return '<span class="fcard__ph" data-find-img="' + esc(w) + '"><img src="' + esc(v.src) + '" alt="" loading="lazy" decoding="async"><a class="fcard__cr" href="' + esc(v.credit.page) + '" target="_blank" rel="noopener">写真：' + esc(String(v.credit.artist).slice(0, 24)) + '（' + esc(v.credit.license) + '）</a></span>';
-  return '<span class="fcard__ph fcard__ph--none' + (v && v.status === 'busy' ? ' fcard__ph--busy' : '') + '" data-find-img="' + esc(w) + '" aria-hidden="true">' + icon('image', {size:24}) + '</span>';
+  if (v && v.status === 'ok') return '<span class="fcard__phw" data-find-img="' + esc(w) + '"><span class="fcard__ph"><img src="' + esc(v.src) + '" alt="" loading="lazy" decoding="async"></span><a class="fcard__cr" href="' + esc(v.credit.page) + '" target="_blank" rel="noopener">写真：' + esc(String(v.credit.artist).slice(0, 24)) + '（' + esc(v.credit.license) + '）</a></span>';
+  return '<span class="fcard__phw" data-find-img="' + esc(w) + '"><span class="fcard__ph fcard__ph--none' + (v && v.status === 'busy' ? ' fcard__ph--busy' : '') + '" aria-hidden="true">' + icon('image', {size:24}) + '</span></span>';
 }
 function findCard(r, from){
   var x = r.x, t = from;
@@ -193,6 +193,7 @@ function renderFind(){
         field('find-days', '日数', '<select class="km1-select" id="find-days" name="days">' + FIND_DAYS.map(function(d){ return opt(d[0], d[1], f.days); }).join('') + '</select>') +
         field('find-from', '出発地', '<select class="km1-select" id="find-from" name="from">' + opt('', '選ばない', f.from) + Object.keys(PREF_POS).map(function(p){ return opt(p, p, f.from); }).join('') + '</select>') +
       '</div></form>' +
+    secHead('合う行き先') +
     '<p class="find__count" role="status">' + (list.length ? list.length + NB + 'か所' + (f.th.length ? '（選んだことのどれかができる所）' : '') : '選んだことができる行き先が、この一覧にはありません。選ぶ数を減らしてみてください。') + '</p>' +
     '<ul class="fgrid">' + shown.map(function(r){ return findCard(r, from); }).join('') + '</ul>' +
     (list.length > shown.length ? '<p class="find__more"><button type="button" class="km1-btn" data-act="find-more">もっと見る（あと ' + (list.length - shown.length) + NB + 'か所）</button></p>' : '') +

@@ -33,23 +33,29 @@ function loadDestImg(t){
       if (ui.view === 'booklet' && trip() === t && v.status === 'ok' && t.booklet.photos && !t.coverPhoto) render();
     });
 }
-var AVATAR_C = ['#10218B', '#C4314B', '#0F7B6C', '#B35C00', '#6B3FA0', '#2F6F9F', '#6B6400', '#8A3B12'];
+/* 人の頭文字の丸：KM1 の色のうち、白い字で 4.5:1 を満たすもの（brand-700・cat-cranberry・cat-grape・cat-blue・cat-brown・gray-38） */
+var AVATAR_C = ['var(--brand-700)', 'var(--cat-cranberry)', 'var(--cat-grape)', 'var(--cat-blue)', 'var(--cat-brown)', 'var(--gray-38)'];
 function avatar(name, i, cls){ return '<span class="avatar ' + (cls || '') + '" style="--av:' + AVATAR_C[i % AVATAR_C.length] + '" aria-hidden="true">' + esc(String(name || '?').slice(0, 1)) + '</span>'; }
 function tripHero(t){
   var dest = (t.destination || '').trim(), di = destImg[dest], cd = countdown(t);
   var src = t.coverPhoto && /^data:image\//.test(t.coverPhoto) ? t.coverPhoto : di && di.status === 'ok' ? di.src : '';
   var ms = t.members.filter(function(m){ return m.name; });
+  /* 主役の帯（KM1）：開いた人がまず知りたい「出発まであと何日か」を大きな数字に。写真があれば帯の上に置く */
+  var count = !cd ? '' : cd.kind === 'future' && cd.n > 1
+    ? '<p class="hero__count"><span class="hero__count-label">出発まで</span><span class="hero__count-num">' + cd.n + '<span class="hero__count-unit">' + NB + '日</span></span></p>'
+    : '<p class="hero__count"><span class="hero__count-text">' + esc(cd.text) + '</span></p>';
   return '<header class="hero' + (src ? ' hero--photo' : '') + '" id="hero">' +
-    (src ? '<img class="hero__img" src="' + esc(src) + '" alt="" decoding="async">' : '<span class="hero__pat" aria-hidden="true"></span>') +
-    '<div class="hero__inner">' +
-      '<p class="hero__dates">' + esc(tripRange(t, true)) + NB + NB + esc(nightsLabel(t.days)) + '</p>' +
-      '<h1 class="hero__title">' + esc(t.title || '名前のない旅') + '</h1>' +
-      '<p class="hero__sub">' + (dest ? icon('location') + '<span>' + esc(dest) + '</span>' : '<span>行き先と参加する人は「基本情報」で入れられます</span>') + '</p>' +
-      '<div class="hero__row">' + (ms.length ? '<span class="avatars" title="' + esc(memberNames(t).join('、')) + '">' + ms.slice(0, 6).map(function(m, i){ return avatar(m.name, i); }).join('') + (ms.length > 6 ? '<span class="avatar avatar--more" aria-hidden="true">+' + (ms.length - 6) + '</span>' : '') + '<span class="hero__who">' + esc(ms.length + NB + '人（' + memberNames(t).join('、') + '）') + '</span></span>' : '') +
-        (cd ? '<span class="hero__count">' + esc(cd.text) + '</span>' : '') + '</div>' +
+    (src ? '<figure class="hero__ph"><img class="hero__img" src="' + esc(src) + '" alt="" decoding="async"></figure>' : '') +
+    '<div class="hero__band">' +
+      '<div class="hero__main">' +
+        '<p class="hero__dates">' + esc(tripRange(t, true)) + NB + NB + esc(nightsLabel(t.days)) + '</p>' +
+        '<h1 class="hero__title">' + esc(t.title || '名前のない旅') + '</h1>' +
+        '<p class="hero__sub">' + (dest ? icon('location') + '<span>' + esc(dest) + '</span>' : '<span>行き先と参加する人は「基本情報」で入れられます</span>') + '</p>' +
+        (ms.length ? '<div class="hero__row"><span class="avatars" title="' + esc(memberNames(t).join('、')) + '">' + ms.slice(0, 6).map(function(m, i){ return avatar(m.name, i); }).join('') + (ms.length > 6 ? '<span class="avatar avatar--more" aria-hidden="true">+' + (ms.length - 6) + '</span>' : '') + '<span class="hero__who">' + esc(ms.length + NB + '人（' + memberNames(t).join('、') + '）') + '</span></span></div>' : '') +
+      '</div>' + count +
+      '<div class="hero__actions"><a class="km1-btn hero__btn hero__btn--main" href="#shiori-' + esc(t.id) + '">' + icon('book') + 'しおりを表示</a><button type="button" class="km1-btn hero__btn" data-act="share-open" id="share-open">' + icon('share') + '共有リンク</button></div>' +
     '</div>' +
-    '<div class="hero__actions"><button type="button" class="km1-btn hero__btn" data-act="share-open" id="share-open">' + icon('share') + '共有リンク</button><a class="km1-btn hero__btn hero__btn--main" href="#shiori-' + esc(t.id) + '">' + icon('book') + 'しおりを表示</a></div>' +
-    (src && !t.coverPhoto && di && di.credit ? '<p class="hero__credit">写真：<a href="' + esc(di.credit.page) + '" target="_blank" rel="noopener">' + esc(String(di.credit.artist).slice(0, 30)) + '</a>（' + esc(di.credit.license) + '）</p>' : '') +
+    (src && !t.coverPhoto && di && di.credit ? '<p class="hero__credit">表紙の写真：<a class="km1-link" href="' + esc(di.credit.page) + '" target="_blank" rel="noopener">' + esc(String(di.credit.artist).slice(0, 30)) + '</a>（' + esc(di.credit.license) + '、Wikimedia Commons）</p>' : '') +
   '</header>';
 }
 var TAB_ICON = {schedule:'calendar', wish:'heart', recommend:'sparkle', packing:'task-list', budget:'wallet', stay:'building', notes:'note', record:'camera', info:'status-info'};

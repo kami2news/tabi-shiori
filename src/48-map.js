@@ -28,7 +28,7 @@ function mapFit(t, w, h){
 function mapLocateNote(t){
   var miss = 0; for (var d = 1; d <= t.days; d++) miss += unlocated(t, d).length;
   var busy = Object.keys(locating).length;
-  if (busy) { var k = Object.keys(locating)[0], s = locating[k]; return '<p class="map-note" id="map-locate" role="status">' + icon('sync') + k + '日目の場所の位置を調べています（' + s.i + ' / ' + s.n + '）。地図データの決まりで 1 件ずつ 1 秒空けます。</p>'; }
+  if (busy) { var k = Object.keys(locating)[0], s = locating[k]; return '<p class="map-note" id="map-locate" role="status">' + icon('sync') + k + NB + '日目の場所の位置を調べています（' + s.i + ' / ' + s.n + '）。地図データの決まりで 1 件ずつ 1 秒空けます。</p>'; }
   if (!miss) return '<p class="map-note" id="map-locate"></p>';
   return '<p class="map-note" id="map-locate">位置の分からない予定が ' + miss + NB + '件あります。' + (store.readOnly ? '' : '<button type="button" class="km1-btn km1-btn--sm" data-act="map-locate">' + icon('location') + '場所の位置を調べる（約 ' + Math.max(1, Math.round(miss * 1.1)) + NB + '秒）</button>') + '</p>';
 }
@@ -38,8 +38,8 @@ function mapView(t){
   var h = '<section class="sec" aria-labelledby="map-title">' + secHead('地図で見る', {id:'map-title', count:pts.length + NB + 'か所'});
   h += '<div class="map-days" role="radiogroup" aria-label="地図に出す日">' + [0].concat(days).map(function(d){
     var on = mapSt.day === d, st = d ? dayStyle(d) : null;
-    return '<button type="button" role="radio" aria-checked="' + on + '" class="map-day' + (on ? ' is-on' : '') + '" data-act="map-day" data-day="' + d + '"' + (st ? ' style="--day-c:' + st.c + '"' : '') + '>' +
-      (st ? '<svg width="22" height="8" aria-hidden="true"><line x1="1" y1="4" x2="21" y2="4" stroke="' + st.c + '" stroke-width="3" stroke-linecap="round" stroke-dasharray="' + st.dash + '"/></svg>' : '') + (d ? d + '日目' : 'すべての日') + '</button>';
+    return '<button type="button" role="radio" aria-checked="' + on + '" class="map-day' + (on ? ' is-on' : '') + '" data-act="map-day" data-day="' + d + '"' + (st ? ' style="--day-c:' + st.v + '"' : '') + '>' +
+      (st ? '<svg width="22" height="8" aria-hidden="true"><line x1="1" y1="4" x2="21" y2="4" stroke="' + st.c + '" stroke-width="3" stroke-linecap="round" stroke-dasharray="' + st.dash + '"/></svg>' : '') + (d ? d + NB + '日目' : 'すべての日') + '</button>';
   }).join('') + '</div>';
   h += '<div class="tmap" id="tmap" tabindex="0" role="application" aria-roledescription="地図" aria-label="旅の地図。日ごとの道のりと、予定の場所の印。印はボタンで、押すと予定が下に出ます。">' +
     '<div class="tmap__tiles" id="tmap-tiles"></div><svg class="tmap__lines" id="tmap-lines" aria-hidden="true"></svg><div class="tmap__pins" id="tmap-pins"></div>' +
@@ -54,7 +54,7 @@ function mapView(t){
 function mapSelCard(t){
   var it = mapSt.sel ? find(t.items, mapSt.sel) : null; if (!it) return '';
   var st = dayStyle(it.day);
-  return '<div class="map-sel" style="--day-c:' + st.c + '">' + catMark(it.cat) + '<div class="map-sel__text"><p class="map-sel__title">' + esc(it.title) + '</p><p class="map-sel__meta">' + it.day + '日目' + (it.start ? ' · ' + tm(it.start) + (it.end ? '〜' + tm(it.end) : '') : '') + (it.place ? ' · ' + esc(it.place) : '') + '</p></div>' +
+  return '<div class="map-sel" style="--day-c:' + st.v + '">' + catMark(it.cat) + '<div class="map-sel__text"><p class="map-sel__title">' + esc(it.title) + '</p><p class="map-sel__meta">' + it.day + NB + '日目' + (it.start ? ' · ' + tm(it.start) + (it.end ? '〜' + tm(it.end) : '') : '') + (it.place ? ' · ' + esc(it.place) : '') + '</p></div>' +
     (store.readOnly ? '' : '<button type="button" class="km1-btn km1-btn--sm" data-act="edit-item" data-id="' + esc(it.id) + '">' + icon('edit') + '予定を開く</button>') + '</div>';
 }
 var mapTiles = {};
@@ -99,7 +99,7 @@ function drawMap(t){
     }
     dp.forEach(function(p, i){
       var q = P(p); if (q[0] < -30 || q[1] < -30 || q[0] > w + 30 || q[1] > h + 30) return;
-      ph += '<button type="button" class="tpin' + (mapSt.sel === p.it.id ? ' is-sel' : '') + '" data-act="map-pin" data-id="' + esc(p.it.id) + '" style="--day-c:' + st.c + ';transform:translate(' + Math.round(q[0]) + 'px,' + Math.round(q[1]) + 'px)" aria-label="' + esc(d + '日目の ' + (i + 1) + ' 番目：' + p.title + (p.time ? '（' + p.time + '）' : '')) + '">' + (i + 1) + '</button>';
+      ph += '<button type="button" class="tpin' + (mapSt.sel === p.it.id ? ' is-sel' : '') + '" data-act="map-pin" data-id="' + esc(p.it.id) + '" style="--day-c:' + st.v + ';transform:translate(' + Math.round(q[0]) + 'px,' + Math.round(q[1]) + 'px)" aria-label="' + esc(d + NB + '日目の ' + (i + 1) + ' 番目：' + p.title + (p.time ? '（' + p.time + '）' : '')) + '">' + (i + 1) + '</button>';
     });
   }
   svg.innerHTML = lines; pins.innerHTML = ph;
@@ -159,7 +159,7 @@ function staticMap(t, w, h){
       var pl = xy.map(function(q){ return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' ');
       lines += '<polyline points="' + pl + '" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><polyline points="' + pl + '" fill="none" stroke="' + st.c + '" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="' + st.dash + '"/>';
     }
-    xy.forEach(function(q, i){ pins += '<g transform="translate(' + q[0].toFixed(1) + ',' + q[1].toFixed(1) + ')"><circle r="9" fill="' + st.c + '" stroke="#fff" stroke-width="2"/><text y="3.6" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">' + (i + 1) + '</text></g>'; });
+    xy.forEach(function(q, i){ pins += '<g transform="translate(' + q[0].toFixed(1) + ',' + q[1].toFixed(1) + ')"><circle r="9" fill="#ffffff" stroke="' + st.c + '" stroke-width="3.5"/><circle r="11" fill="none" stroke="#616161" stroke-width="1"/><text y="3.6" text-anchor="middle" font-size="10" font-weight="600" fill="#242424">' + (i + 1) + '</text></g>'; });
   }
   return '<div class="bk-map" style="width:' + w + 'px;height:' + h + 'px">' + tiles + '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true">' + lines + pins + '</svg><span class="bk-map__attr">© OpenStreetMap contributors</span></div>';
 }

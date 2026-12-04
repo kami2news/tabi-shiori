@@ -93,7 +93,7 @@ function packDialog(t, p){
     fields:[{name:'name', label:'持ち物の名前', required:true}, {name:'group', label:'分類', type:'select', options:packGroups(t).map(function(g){ return [g, g]; })},
       {name:'share', label:'持ち方', type:'select', options:[['false', '各自で持つ（人ごとに準備の印を付ける）'], ['true', 'みんなで 1 つ（担当が持つ）']], show:packPer(t)},
       {name:'owner', label:'担当', type:packPer(t) ? 'select' : 'text', options:[['', '決めていない']].concat(packPeople(t).map(function(m){ return [m.name, m.name]; })), hint:packPer(t) ? '「みんなで 1 つ」の物を誰が持つか' : 'みんなで使う物を誰が持つか。例：けい'},
-      {name:'must', label:'必ず持つもの（しおりで ★ が付きます）', type:'check'}, {name:'done', label:packPer(t) ? '準備した（「みんなで 1 つ」の物）' : '準備した', type:'check'}],
+      {name:'must', label:'必ず持つもの（しおりで星の印が付きます）', type:'check'}, {name:'done', label:packPer(t) ? '準備した（「みんなで 1 つ」の物）' : '準備した', type:'check'}],
     onSave:function(r){ if (typeof r.share === 'string') r.share = r.share === 'true'; if (!r.share && packPer(t)) r.owner = ''; }, focusOf:function(r){ return '#pack-edit-' + r.id; },
     onDelete:function(){ removeWithUndo(t, 'packing', p, p.name, '#pack-name'); }});
 }
@@ -110,7 +110,7 @@ function troubleDialog(t, x){
     onDelete:function(){ removeWithUndo(t, 'troubles', x, x.case, '#add-trouble'); }});
 }
 function dayTitleDialog(t, d){
-  openDialog({title:d + '日目の題名', submitLabel:'保存', focusSel:'#day-title-' + d,
+  openDialog({title:d + NB + '日目の題名', submitLabel:'保存', focusSel:'#day-title-' + d,
     body:field('g-dtitle', '題名', '<input class="km1-input" id="g-dtitle" name="dtitle" value="' + esc(t.dayTitles[d] || '') + '" aria-describedby="g-dtitle-hint">', '例：金沢の街を歩く。空にすると題名なしになります。しおりの「日ごとの流れ」にも載ります。'),
     onSubmit:function(f){ var v = val(f, 'dtitle'); if (v) t.dayTitles[d] = v; else delete t.dayTitles[d]; commit(); render(); return '#day-title-' + d; }});
 }
@@ -124,7 +124,7 @@ function sampleTrip(){
   var M = function(n, r, note){ return {id:uid(), name:n, role:r, note:note}; };
   var mem = [M('あや', '幹事', '時間の管理はまかせて'), M('けい', '会計', '立て替えはその日のうちに精算'), M('みお', '写真係', '朝が弱いので起こしてください')];
   return normalizeTrip({
-    id:uid(), title:'金沢 2泊3日', destination:'石川県金沢市', start:iso(s), days:3,
+    id:uid(), title:'金沢 2\u00a0泊\u00a03\u00a0日', destination:'石川県金沢市', start:iso(s), days:3,
     members:mem,
     payments:[{id:uid(), title:'宿代（2 泊分）', amount:54000, payer:mem[1].id, among:[]}, {id:uid(), title:'金沢おでん', amount:12000, payer:mem[0].id, among:[]}],
     theme:'冬の北陸で、おいしいものと古い町並みを歩く', cover:'brand', budgetLimit:80000, createdAt:Date.now(),

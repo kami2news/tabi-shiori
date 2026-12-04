@@ -80,7 +80,7 @@ function renderSide(){
   if (ongoing) {
     var od = todayDay(ongoing);
     h += '<a class="today-card" href="#today-' + esc(ongoing.id) + '">' +
-      '<span class="today-card__label">旅行中 · ' + od + '日目</span><span class="today-card__title">' + esc(ongoing.title || '名前のない旅') + '</span>' +
+      '<span class="today-card__label">旅行中 · ' + od + NB + '日目</span><span class="today-card__title">' + esc(ongoing.title || '名前のない旅') + '</span>' +
       '<span class="today-card__go">今日のモードを開く' + icon('chevron-right') + '</span></a>';
   }
   if (!list.length) {
@@ -147,13 +147,13 @@ function renderMain(){
 /* 旅がひとつもないときの最初の画面 */
 function renderWelcome(){
   var steps = [
-    ['edit', '予定を書く', '「<span class="num">13:00</span> 兼六園を散歩 <span class="num">500</span>円」のように 1 行で書くと、時刻・種類・費用を読み取って並べます。'],
+    ['edit', '予定を書く', '「<span class="num">13:00</span> 兼六園を散歩 <span class="num">500</span>&nbsp;円」のように 1 行で書くと、時刻・種類・費用を読み取って並べます。'],
     ['status-warning', 'ゆとりと抜けを確かめる', '詰め込みすぎの日、昼食や夕食の抜け、乗り換えの短さ、宿の入れ忘れを知らせます。'],
     ['book', 'しおりにする', '表紙・もくじ・行程表・持ち物・きまりまでを冊子に。A5・A4、または A4 に 2 面の中綴じで印刷でき、リンクで配れます。']
   ];
   var more = [['task-list','持ち物とお土産','人ごとの係や「必ず持つ物」を付けて、チェックしながら準備します。'],['wallet','予算と精算','予定の費用から 1 人あたりを出し、立て替えた分を誰が誰に払えばよいかまで計算します。'],['map','行きたい所','雨の日の候補や時間があれば寄りたい所を残し、あとから日程に入れます。'],['offline','電波がなくても','一度開けば、山の中や機内でも日程を見られます。']];
   var mini = '<div class="welcome__art" aria-hidden="true"><div class="mini-book">' +
-    '<div class="mini-page mini-page--cover"><span class="mini-band"></span><span class="mini-kicker">旅のしおり</span><span class="mini-title">金沢 2泊3日</span><span class="mini-sub">12/25（金）〜12/27（日）</span><span class="mini-route"><i></i><i></i><i></i></span></div>' +
+    '<div class="mini-page mini-page--cover"><span class="mini-band"></span><span class="mini-kicker">旅のしおり</span><span class="mini-title">金沢 2\u00a0泊\u00a03\u00a0日</span><span class="mini-sub">12/25（金）〜12/27（日）</span><span class="mini-route"><i></i><i></i><i></i></span></div>' +
     '<div class="mini-page"><span class="mini-h">1日目</span>' +
     [['7:30','meet'],['8:00','move'],['11:00','food'],['13:00','sight'],['15:30','sight'],['18:00','stay']].map(function(r){ return '<span class="mini-row"><b class="num">' + r[0] + '</b><span class="mini-dot mini-dot--' + r[1] + '"></span><span class="mini-line"></span></span>'; }).join('') +
     '</div></div></div>';
@@ -163,7 +163,7 @@ function renderWelcome(){
     '<p class="welcome__lead">予定を書いていくだけで、行程表・持ち物・予算・宿の連絡先をまとめた冊子になります。登録はいりません。無料で、広告もありません。データはこの端末の中だけに置きます。</p>' +
     '<div class="welcome__actions"><button type="button" class="km1-btn km1-btn--primary km1-btn--lg" data-act="new-trip" id="hero-new">' + icon('add') + '旅をつくる</button>' +
     '<a class="km1-btn km1-btn--lg" href="#find" id="hero-find">' + icon('search') + '行き先から探す</a>' +
-    '<button type="button" class="km1-btn km1-btn--lg km1-btn--subtle" data-act="sample" id="hero-sample">見本の旅（金沢 2泊3日）を開く</button></div>' +
+    '<button type="button" class="km1-btn km1-btn--lg km1-btn--subtle" data-act="sample" id="hero-sample">見本の旅（金沢 2\u00a0泊\u00a03\u00a0日）を開く</button></div>' +
     '<p class="welcome__fine">旅行業者ではありません。予約は各社のサイトで直接行います。<a class="km1-link" href="#about">このサイトについて</a></p></div>' + mini + '</section>' +
     '<section class="sec" aria-labelledby="steps-title"><div class="sec-head"><h2 class="sec-title" id="steps-title">3 つの段階で仕上がります</h2></div><ol class="steps">' +
     steps.map(function(r, i){ return '<li class="step"><span class="step__no num">' + (i + 1) + '</span><span class="step__title">' + r[1] + '</span><span class="step__desc">' + r[2] + '</span></li>'; }).join('') + '</ol></section>' +

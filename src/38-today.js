@@ -108,9 +108,9 @@ function renderToday(){
   loadWeather(t); loadWarn(t);
   var td = todayOf(t), d = ui.todayDay || td.d, real = td.real && d === td.d, N = nextItem(t, d, real), dt = dayDate(t, d), st = stayForNight(t, d);
   var h = '<div class="main__inner today"><a class="km1-btn km1-btn--subtle back" href="#trip-' + esc(t.id) + '-schedule">' + icon('chevron-left') + '「' + esc(t.title || '名前のない旅') + '」の日程</a>' +
-    '<header class="today__head"><p class="today__kicker">今日のモード</p><h1 class="today__title"><span class="num">' + d + '</span>日目' + (dt ? '<small>' + esc(md(dt)) + '</small>' : '') + '</h1><span class="wx-slot" data-wx-day="' + d + '">' + wxChip(t, d) + '</span></header>';
-  if (!real) h += '<p class="today__note">' + icon('status-info') + (td.real ? '今日は ' + td.d + '日目です。' : '今日は旅の日ではないので、') + d + '日目を見ています。' + '</p>';
-  h += '<div class="today__days" role="group" aria-label="日を選ぶ">' + Array.from({length:t.days}, function(_, i){ var n = i + 1; return '<a class="km1-btn km1-btn--sm' + (n === d ? ' km1-btn--primary' : '') + '" href="#today-' + esc(t.id) + '-' + n + '"' + (n === d ? ' aria-current="page"' : '') + '>' + n + '日目</a>'; }).join('') + '</div>';
+    '<header class="today__head"><p class="today__kicker">今日のモード</p><h1 class="today__title"><span class="num">' + d + '</span>&nbsp;日目' + (dt ? '<small>' + esc(md(dt)) + '</small>' : '') + '</h1><span class="wx-slot" data-wx-day="' + d + '">' + wxChip(t, d) + '</span></header>';
+  if (!real) h += '<p class="today__note">' + icon('status-info') + (td.real ? '今日は ' + td.d + NB + '日目です。' : '今日は旅の日ではないので、') + d + NB + '日目を見ています。' + '</p>';
+  h += '<div class="today__days" role="group" aria-label="日を選ぶ">' + Array.from({length:t.days}, function(_, i){ var n = i + 1; return '<a class="km1-btn km1-btn--sm' + (n === d ? ' km1-btn--primary' : '') + '" href="#today-' + esc(t.id) + '-' + n + '"' + (n === d ? ' aria-current="page"' : '') + '>' + n + NB + '日目</a>'; }).join('') + '</div>';
   var nx = N.next, cur = N.cur;
   if (cur) h += '<p class="today__now">' + icon('clock') + 'いま：<b>' + esc(cur.title) + '</b>' + (cur.end ? '（' + esc(tm(cur.end)) + ' まで）' : '') + '</p>';
   if (nx) {
@@ -146,7 +146,7 @@ function quickPayDialog(t){
     onSubmit:function(f, fail){
       var amt = parseAmount(val(f, 'amt')); if (isNaN(amt) || !amt) { fail('amt', '金額を数字で入れてください（例：1200）。'); return false; }
       var what = (f.querySelector('input[name=what]:checked') || {}).value || 'そのほか', payer = (f.querySelector('input[name=payer]:checked') || {}).value;
-      var td = todayOf(t), rec = {id:uid(), title:what + '（' + td.d + '日目）', amount:amt, payer:payer, among:[]};
+      var td = todayOf(t), rec = {id:uid(), title:what + '（' + td.d + NB + '日目）', amount:amt, payer:payer, among:[]};
       t.payments.push(rec); ui.qpPayer = payer; commit(); render();
       toast(yen(amt) + ' を記録しました（' + (find(t.members, payer) || {}).name + 'が立て替え）。', {kind:'success', action:'元に戻す', onAction:function(){ t.payments = t.payments.filter(function(x){ return x !== rec; }); commit(); render(); }});
       return '#quick-pay';

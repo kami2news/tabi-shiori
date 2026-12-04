@@ -45,7 +45,7 @@ function bkSections(t, paper){
       var mrow = function(label, d, x){ return '<div class="bk-meet__row"><span class="bk-meet__label">' + label + '</span><span class="bk-meet__when"><span class="bk-meet__time num">' + (tm(x.time) || '—') + '</span><span class="num">' + esc(d) + '</span></span><span class="bk-meet__place">' + esc(x.place || '場所は未定') + '</span></div>'; };
       var s0 = dayDate(t, 1), s1 = dayDate(t, t.days);
       ov.push(blk(bkH2('集合と解散'), {kwn:true}));
-      ov.push(blk('<div class="bk-meet">' + mrow('集合', s0 ? md(s0) : '1日目', t.meet) + mrow('解散', s1 ? md(s1) : t.days + '日目', t.disband) + '</div>'));
+      ov.push(blk('<div class="bk-meet">' + mrow('集合', s0 ? md(s0) : '1\u00a0日目', t.meet) + mrow('解散', s1 ? md(s1) : t.days + NB + '日目', t.disband) + '</div>'));
     }
     if (b.photos) { var pc = pointCards(t, true); if (pc) { ov.push(blk(bkH2('旅のポイント'), {kwn:true})); ov.push(blk(pc)); } }
     var lg = '<div class="itc-legend">' + lineLegend(usedLines(t)) + markLegend() + '</div>';
@@ -67,7 +67,7 @@ function bkSections(t, paper){
     sc.push(blk(bkH2('日程') + '<div class="bk-legend">' + (ids.length ? catLegend(ids) : '') + lineLegend(usedLines(t)) + '</div>', {kwn:true}));
     for (var dd = 1; dd <= t.days; dd++) {
       var dt = dayDate(t, dd), title = t.dayTitles[dd] || '';
-      var head = '<h3 class="bk-day__h" style="--day-c:' + dayStyle(dd).c + '"><span class="bk-day__no"><b class="num">' + dd + '</b>日目</span>' + (dt ? '<span class="num bk-day__date">' + md(dt) + '</span>' : '') + (title ? '<span class="bk-day__title">' + esc(title) + '</span>' : '');
+      var head = '<h3 class="bk-day__h" style="--day-c:' + dayStyle(dd).v + '"><span class="bk-day__no"><b class="num">' + dd + '</b>&nbsp;日目</span>' + (dt ? '<span class="num bk-day__date">' + md(dt) + '</span>' : '') + (title ? '<span class="bk-day__title">' + esc(title) + '</span>' : '');
       sc.push(blk(head + '</h3>', {kwn:true}));
       if (b.photos) { var dph = bkPhotoStrip(t.items.filter(function(x){ return x.day === dd && x.photo && x.photo.src && x.photo.credit; }).slice(0, 3).map(function(x){ return {src:x.photo.src, credit:x.photo.credit, name:x.title}; })); if (dph) sc.push(blk(dph, {kwn:true})); }
       var cont = head + '<span class="bk-day__cont">つづき</span></h3>';
@@ -81,8 +81,8 @@ function bkSections(t, paper){
     var mw = Math.round((P.w - P.pad[1] - P.pad[3]) * 3.7795), mh = Math.round(Math.min(P.fill * 0.62, (P.w - P.pad[1] - P.pad[3]) * 0.85) * 3.7795), sm = staticMap(t, mw, mh);
     if (sm) {
       var days = []; for (var md0 = 1; md0 <= t.days; md0++) if (mapPoints(t).some(function(p){ return p.d === md0; })) days.push(md0);
-      var mapLg = '<ul class="bk-map__legend">' + days.map(function(d){ var st = dayStyle(d); return '<li><svg width="26" height="8" aria-hidden="true"><line x1="1" y1="4" x2="25" y2="4" stroke="' + st.c + '" stroke-width="3" stroke-linecap="round" stroke-dasharray="' + st.dash + '"/></svg>' + d + '日目（' + st.name + '）</li>'; }).join('') + '</ul>';
-      var pl = '<ol class="bk-map__list">' + days.map(function(d){ return '<li><b>' + d + '日目</b> ' + mapPoints(t).filter(function(p){ return p.d === d; }).map(function(p, i){ return '<span class="num">' + (i + 1) + '</span> ' + esc(p.title); }).join('　') + '</li>'; }).join('') + '</ol>';
+      var mapLg = '<ul class="bk-map__legend">' + days.map(function(d){ var st = dayStyle(d); return '<li><svg width="26" height="8" aria-hidden="true"><line x1="1" y1="4" x2="25" y2="4" stroke="' + st.c + '" stroke-width="3" stroke-linecap="round" stroke-dasharray="' + st.dash + '"/></svg>' + d + NB + '日目（' + st.name + '）</li>'; }).join('') + '</ul>';
+      var pl = '<ol class="bk-map__list">' + days.map(function(d){ return '<li><b>' + d + NB + '日目</b> ' + mapPoints(t).filter(function(p){ return p.d === d; }).map(function(p, i){ return '<span class="num">' + (i + 1) + '</span> ' + esc(p.title); }).join('　') + '</li>'; }).join('') + '</ol>';
       add('map', '旅の地図', [blk(bkH2('旅の地図', '番号は日程の順。線は直線でつないだ目安'), {kwn:true}), blk(sm + mapLg), blk(pl)]);
     }
   }
@@ -99,7 +99,7 @@ function bkSections(t, paper){
   }
 
   if (b.packing) {
-    var pk = [blk(bkH2('持ち物', t.packing.some(function(p){ return p.must; }) ? '★ は必ず持つもの' : ''), {kwn:true})];
+    var pk = [blk(bkH2('持ち物', t.packing.some(function(p){ return p.must; }) ? '星の印は必ず持つもの' : ''), {kwn:true})];
     packGroups(t).forEach(function(g){
       var list = t.packing.filter(function(p){ return p.group === g; });
       if (!list.length) return;
@@ -110,13 +110,13 @@ function bkSections(t, paper){
       for (var ci = 0; ci < whole.length; ci += 12) { list = whole.slice(ci, ci + 12); var gh = bkH3(esc(g) + (ci ? '（つづき）' : ''));
       if (per) {
         pk.push(blk(gh + '<table class="bk-pack"><thead><tr><th scope="col">持ち物</th>' + ps.map(function(m){ return '<th scope="col">' + esc(m.name.slice(0, 4)) + '</th>'; }).join('') + '</tr></thead><tbody>' + list.map(function(p){
-          return '<tr><th scope="row">' + (p.must ? '<b class="bk-must">★</b>' : '') + esc(p.name) + (p.share ? '<span class="bk-owner">（1 つ' + (p.owner ? '・' + esc(p.owner) : '') + '）</span>' : '') + '</th>' +
+          return '<tr><th scope="row">' + (p.must ? '<b class="bk-must">' + starIc('必ず持つ') + '</b>' : '') + esc(p.name) + (p.share ? '<span class="bk-owner">（1 つ' + (p.owner ? '・' + esc(p.owner) : '') + '）</span>' : '') + '</th>' +
             ps.map(function(m){ var on = p.share ? (p.owner === m.name) : true; return '<td>' + (on ? '<span class="bk-box" aria-hidden="true">' + ((p.share ? p.done : p.doneBy[m.id]) ? '✓' : '') + '</span>' : '<span class="bk-na" aria-hidden="true">—</span>') + '</td>'; }).join('') + '</tr>';
         }).join('') + '</tbody></table>'));
         continue;
       }
       pk.push(blk(gh + '<ul class="bk-checks">' + list.map(function(p){
-        return '<li><span class="bk-box" aria-hidden="true">' + (p.done ? '✓' : '') + '</span><span>' + (p.must ? '<b class="bk-must">★</b>' : '') + esc(p.name) + (p.owner ? '<span class="bk-owner">（' + esc(p.owner) + '）</span>' : '') + '</span></li>';
+        return '<li><span class="bk-box" aria-hidden="true">' + (p.done ? '✓' : '') + '</span><span>' + (p.must ? '<b class="bk-must">' + starIc('必ず持つ') + '</b>' : '') + esc(p.name) + (p.owner ? '<span class="bk-owner">（' + esc(p.owner) + '）</span>' : '') + '</span></li>';
       }).join('') + '</ul>'));
       }
     });
@@ -131,12 +131,12 @@ function bkSections(t, paper){
 
   if (b.budget) {
     var bg = budget(t), bd = [blk(bkH2('予算'), {kwn:true})];
-    bd.push(blk('<div class="bk-total"><div><span class="bk-total__label">合計（' + bg.n + NB + '人分）</span><span class="bk-total__big num">' + esc(yen(bg.total)) + '</span></div><div><span class="bk-total__label">1人あたり</span><span class="bk-total__big num">' + esc(yen(bg.per)) + '</span></div></div>' +
+    bd.push(blk('<div class="bk-total"><div><span class="bk-total__label">合計（' + bg.n + NB + '人分）</span><span class="bk-total__big num">' + esc(yen(bg.total)) + '</span></div><div><span class="bk-total__label">1\u00a0人あたり</span><span class="bk-total__big num">' + esc(yen(bg.per)) + '</span></div></div>' +
       (Number(t.budgetLimit) ? '<p class="bk-note-line">予算の上限は 1 人あたり <span class="num">' + esc(yen(t.budgetLimit)) + '</span>' + (bg.per > t.budgetLimit ? '。<span class="num">' + esc(yen(bg.per - t.budgetLimit)) + '</span> こえています。' : '。残りは <span class="num">' + esc(yen(t.budgetLimit - bg.per)) + '</span> です。') + '</p>' : '')));
     if (bg.total) bd.push(blk('<div class="bk-rows">' + CATS.filter(function(c){ return bg.byCat[c.id]; }).map(function(c){
       return '<div class="bk-row bk-row--3"><span class="lab">' + catMark(c.id) + esc(c.label) + '</span><span class="r">' + esc(yen(bg.byCat[c.id])) + '</span><span class="r">' + esc(yen(bg.byCat[c.id] / bg.n)) + '/人</span></div>';
     }).join('') + '</div>'));
-    var rows = sortByDay(t.items.filter(function(it){ return it.cost; })).map(function(it){ return [it.day + '日目', it.cat, it.title, costLabel(t, it.cost, it.costUnit), yen(itemCostTotal(t, it))]; })
+    var rows = sortByDay(t.items.filter(function(it){ return it.cost; })).map(function(it){ return [it.day + NB + '日目', it.cat, it.title, costLabel(t, it.cost, it.costUnit), yen(itemCostTotal(t, it))]; })
       .concat(t.expenses.map(function(x){ return ['ほか', x.cat, x.name, costLabel(t, x.amount, x.unit), yen((Number(x.amount) || 0) * (x.unit === 'total' ? 1 : bg.n))]; }));
     if (rows.length) {
       var hd = '<div class="bk-row bk-row--4 bk-row--head"><span>日</span><span>内容</span><span class="r">入れた額</span><span class="r">全員分</span></div>';
@@ -189,7 +189,7 @@ function bkSections(t, paper){
       var kd = dayDate(t, k);
       var done = bkRecordDay(t, k, P);
       if (done) { dl.push(blk(done, {newPage:k === 1 || /bk-photos/.test(done)})); continue; }
-      dl.push(blk('<div class="bk-diary" style="height:' + P.half + 'mm">' + bkH3(k + '日目の記録', kd ? md(kd) : '') +
+      dl.push(blk('<div class="bk-diary" style="height:' + P.half + 'mm">' + bkH3(k + NB + '日目の記録', kd ? md(kd) : '') +
         '<p class="bk-diary__weather">天気　□ 晴れ　□ くもり　□ 雨　□ 雪</p>' +
         '<p class="bk-sub-label">行ったところ・よかったこと</p><div class="bk-ruled"></div></div>', {newPage:k === 1}));
     }
@@ -228,8 +228,8 @@ function bkCover(t){
     var r = coverRoute(t);
     return '<div class="cv-ticket" style="--cover:' + col + '"><p class="cv-ticket__kind">旅のしおり<span>' + esc(nightsLabel(t.days)) + '</span></p>' +
       '<p class="cv-ticket__route"><span>' + esc(r.from || '出発') + '</span><span class="cv-ticket__arrow" aria-hidden="true"></span><span>' + esc(r.to || '行き先') + '</span></p>' +
-      '<div class="cv-ticket__fields"><div><span>出発</span><b class="num">' + (s0 ? (s0.getMonth() + 1) + '月' + s0.getDate() + '日（' + WD[s0.getDay()] + '）' : '—') + '</b></div>' +
-      '<div><span>帰着</span><b class="num">' + (s1 ? (s1.getMonth() + 1) + '月' + s1.getDate() + '日（' + WD[s1.getDay()] + '）' : '—') + '</b></div>' +
+      '<div class="cv-ticket__fields"><div><span>出発</span><b class="num">' + (s0 ? md(s0) : '—') + '</b></div>' +
+      '<div><span>帰着</span><b class="num">' + (s1 ? md(s1) : '—') + '</b></div>' +
       '<div><span>人数</span><b class="num">' + (names.length || 1) + NB + '名</b></div></div></div>' +
       photo + title + (names.length ? '<p class="cover-names">' + esc(names.join('、')) + '</p>' : '') + owner;
   }
@@ -237,7 +237,7 @@ function bkCover(t){
     var stops = '';
     for (var d = 1; d <= t.days; d++) {
       var dt = dayDate(t, d);
-      stops += '<li><span class="cv-route__dot" aria-hidden="true"></span><span class="cv-route__day"><b>' + d + '日目</b><span class="num">' + (dt ? md(dt) : '') + '</span></span><span class="cv-route__name">' + esc(t.dayTitles[d] || (d === 1 ? '出発' : d === t.days ? '帰る' : '')) + '</span></li>';
+      stops += '<li><span class="cv-route__dot" aria-hidden="true"></span><span class="cv-route__day"><b>' + d + NB + '日目</b><span class="num">' + (dt ? md(dt) : '') + '</span></span><span class="cv-route__name">' + esc(t.dayTitles[d] || (d === 1 ? '出発' : d === t.days ? '帰る' : '')) + '</span></li>';
     }
     return '<div class="cover-band" style="--cover:' + col + '"></div><p class="cover-kicker">旅のしおり</p>' + title + photo +
       '<ol class="cv-route" style="--cover:' + col + '">' + stops + '</ol>' + meta + owner;

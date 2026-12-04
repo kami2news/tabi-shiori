@@ -76,7 +76,7 @@ function findCalendar(){
   var h = '<div class="fcal">';
   for (var m = 1; m <= 12; m++) {
     var list = []; FIND.forEach(function(x, i){ var v = findSeason(x, m); if (v) list.push({x:x, i:i, v:v}); });
-    h += '<section class="fcal__m" aria-labelledby="fcal-' + m + '"><h3 class="fcal__h" id="fcal-' + m + '"><span class="num">' + m + '</span> 月</h3>' +
+    h += '<section class="fcal__m" aria-labelledby="fcal-' + m + '"><h2 class="fcal__h" id="fcal-' + m + '"><span class="num">' + m + '</span>&nbsp;月</h2>' +
       (list.length ? '<ul class="fcal__list">' + list.map(function(r){ return '<li><button type="button" class="fcal__chip" data-act="find-cal" data-m="' + m + '" data-i="' + r.i + '"><b>' + esc(r.x.n) + '</b><span>' + esc(r.v) + '</span></button></li>'; }).join('') + '</ul>' : '<p class="muted">この一覧には、この月の見どころはありません。</p>') + '</section>';
   }
   return h + '</div><p class="sec-note">見どころの時期は例年の目安で、年によって前後します。押すと、その月を選んで候補の一覧に戻ります。</p>';
@@ -176,18 +176,18 @@ function rainyDay(t, d){
 function rainCands(t){ return t.wishes.filter(function(w){ return w.rainy || INDOOR.test(w.name + ' ' + (w.place || '')); }); }
 function rainBtn(t, d){
   if (store.readOnly || !rainyDay(t, d) || !t.items.some(function(it){ return it.day === d && isOutdoor(it); })) return '';
-  return '<button type="button" class="km1-btn km1-btn--sm km1-btn--subtle" data-act="rain-plan" data-day="' + d + '" id="rain-' + d + '">' + icon('weather-rain') + '<span>雨の日プラン<span class="sr">（' + d + '日目）</span></span></button>';
+  return '<button type="button" class="km1-btn km1-btn--sm km1-btn--subtle" data-act="rain-plan" data-day="' + d + '" id="rain-' + d + '">' + icon('weather-rain') + '<span>雨の日プラン<span class="sr">（' + d + NB + '日目）</span></span></button>';
 }
 function rainDialog(t, d){
   var outs = sortItems(t.items.filter(function(it){ return it.day === d && isOutdoor(it); })), cs = rainCands(t), w = wxDay(t, d);
-  var body = '<p class="sec-note">' + icon('weather-rain') + d + '日目は' + (w ? (w.kind === 'fc' ? '気象庁の予報で「' + esc(w.text) + '」' + (w.pop ? '（降水 ' + esc(w.pop) + '）' : '') : '例年「' + esc(w.text) + '」（' + esc(w.pop) + '）の時期') : '雨になりそう') + 'です。外で過ごす予定を、屋内で楽しめる所に差し替える案です。差し替えた予定は「行きたい所」に残ります。</p>';
+  var body = '<p class="sec-note">' + icon('weather-rain') + d + NB + '日目は' + (w ? (w.kind === 'fc' ? '気象庁の予報で「' + esc(w.text) + '」' + (w.pop ? '（降水 ' + esc(w.pop) + '）' : '') : '例年「' + esc(w.text) + '」（' + esc(w.pop) + '）の時期') : '雨になりそう') + 'です。外で過ごす予定を、屋内で楽しめる所に差し替える案です。差し替えた予定は「行きたい所」に残ります。</p>';
   if (!cs.length) body += '<p>差し替えに使える候補がまだありません。「行きたい所」で「雨の日も行ける」に印を付けた場所や、美術館・博物館・温泉・市場などが候補になります。</p>';
   body += '<ul class="rain-list">' + outs.map(function(it){
     return '<li class="rain-row"><div class="rain-row__from"><span class="num">' + esc(it.start ? tm(it.start) : '—') + '</span> ' + esc(it.title) + '</div>' +
       (cs.length ? field('rain-' + it.id, '「' + esc(it.title) + '」の代わり', '<select class="km1-select" id="rain-' + esc(it.id) + '" name="r_' + esc(it.id) + '"><option value="">そのまま行く</option>' + cs.map(function(c, i){ return '<option value="' + i + '"' + (i === outs.indexOf(it) ? ' selected' : '') + '>' + esc(c.name + (c.rainy ? '（雨の日も行ける）' : '')) + '</option>'; }).join('') + '</select>') : '') + '</li>';
   }).join('') + '</ul>' +
     (t.destination ? '<p><a class="km1-link" href="' + esc(mapSearchUrl('美術館 博物館 水族館 ' + t.destination)) + '" target="_blank" rel="noopener">屋内で楽しめる所を地図で探す</a></p>' : '');
-  openDialog({title:d + '日目の雨の日プラン', body:body, submitLabel:cs.length ? '差し替える' : null, cancelLabel:cs.length ? 'キャンセル' : '閉じる', focusSel:'#rain-' + d,
+  openDialog({title:d + NB + '日目の雨の日プラン', body:body, submitLabel:cs.length ? '差し替える' : null, cancelLabel:cs.length ? 'キャンセル' : '閉じる', focusSel:'#rain-' + d,
     onSubmit:function(f){
       var snapI = clone(t.items), snapW = clone(t.wishes), n = 0, used = {};
       outs.forEach(function(it){
@@ -197,7 +197,7 @@ function rainDialog(t, d){
         if (c.lat != null) { rec.lat = c.lat; rec.lng = c.lng; rec.geoQ = geoQuery(t, rec); }
         t.items = t.items.filter(function(x){ return x !== it; }); t.items.push(rec);
         t.wishes = t.wishes.filter(function(x){ return x !== c; });
-        t.wishes.push({id:uid(), name:it.title, place:it.place || '', note:'雨の日プランで差し替え（もとは ' + it.day + '日目' + (it.start ? ' ' + tm(it.start) : '') + '）', url:it.url || ''});
+        t.wishes.push({id:uid(), name:it.title, place:it.place || '', note:'雨の日プランで差し替え（もとは ' + it.day + NB + '日目' + (it.start ? ' ' + tm(it.start) : '') + '）', url:it.url || ''});
         n++;
       });
       if (!n) return true;

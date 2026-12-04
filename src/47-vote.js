@@ -18,7 +18,7 @@ function pollTally(t){
 function pollSection(t){
   var P = pollState(t), T = pollTally(t), ro = store.readOnly;
   var h = '<section class="sec" id="poll-sec">' + secHead('日にちと行きたい所を決める（投票）', {count:P.answers.length + NB + '人が答えた', end:ro ? '' : addBtn('poll-add-date', '候補日を追加', 'poll-add-date')});
-  if (!P.dates.length) h += emptyRow('候補日を入れて「投票のリンクを作る」を押すと、一緒に行く人に ○△× と、行きたい所の ♡ を聞けます。答えは「答えのリンク」で返ってきます。アカウントもサーバーも使いません。');
+  if (!P.dates.length) h += emptyRow('候補日を入れて「投票のリンクを作る」を押すと、一緒に行く人に ○△× と、行きたい所（ハートの印）を聞けます。答えは「答えのリンク」で返ってきます。アカウントもサーバーも使いません。');
   else h += '<div class="poll-wrap"><table class="poll-table"><thead><tr><th scope="col">候補日</th><th scope="col">○</th><th scope="col">△</th><th scope="col">×</th><th scope="col">だれが</th><th scope="col"><span class="sr">操作</span></th></tr></thead><tbody>' + T.dates.map(function(r){
     var best = T.best === r.x.id;
     return '<tr' + (best ? ' class="is-best"' : '') + '><th scope="row">' + esc(pollDateLabel(r.x)) + (best ? badge('いちばん集まりやすい', 'brand') : '') + '</th><td class="num">' + r.c.o.length + '</td><td class="num">' + r.c.t.length + '</td><td class="num">' + r.c.x.length + '</td>' +
@@ -26,7 +26,7 @@ function pollSection(t){
       '<td class="poll-acts">' + (ro ? '' : '<button type="button" class="km1-btn km1-btn--sm" data-act="poll-use" data-id="' + esc(r.x.id) + '">この日にする<span class="sr">（' + esc(pollDateLabel(r.x)) + '）</span></button><button type="button" class="km1-btn km1-btn--sm km1-btn--subtle km1-btn--icon" data-act="poll-del-date" data-id="' + esc(r.x.id) + '" aria-label="候補日 ' + esc(pollDateLabel(r.x)) + ' を外す">' + icon('delete') + '</button>') + '</td></tr>';
   }).join('') + '</tbody></table></div>';
   var liked = t.wishes.filter(function(w){ return Object.keys(w.likes || {}).some(function(k){ return /^v:/.test(k); }); });
-  if (P.answers.length && liked.length) h += '<p class="sec-note">答えの ♡ は「行きたい所」の ♡ に入れています（' + liked.map(function(w){ return esc(w.name) + ' ' + likeCount(w); }).join('、') + '）。</p>';
+  if (P.answers.length && liked.length) h += '<p class="sec-note">答えのハートは「行きたい所」のハートに入れています（' + liked.map(function(w){ return esc(w.name) + ' ' + likeCount(w); }).join('、') + '）。</p>';
   if (!ro) h += '<div class="poll-btns">' + (P.dates.length ? '<button type="button" class="km1-btn km1-btn--primary" data-act="poll-link" id="poll-link">' + icon('share') + '投票のリンクを作る</button>' : '') +
     '<button type="button" class="km1-btn" data-act="poll-paste" id="poll-paste">' + icon('add') + '答えのリンクを貼る</button></div>';
   return h + '<p class="sec-note">リンクに入るのは、旅の名前・行き先・候補日・行きたい所の名前だけです。費用・連絡先・予約番号は入りません。</p></section>';
@@ -49,7 +49,7 @@ function linkDialog(title, lead, url, shareTitle){
 }
 function pollLink(t){
   packShare(pollPayload(t)).then(function(s){
-    linkDialog('投票のリンク', '一緒に行く人に送ります。開くと、候補日ごとに ○△× と、行きたい所の ♡ を選べます。答えは「答えのリンク」で返ってくるので、それを開くか「答えのリンクを貼る」に貼ります。', shareBase() + '#vote=' + s, (t.title || '旅') + 'の日にち決め');
+    linkDialog('投票のリンク', '一緒に行く人に送ります。開くと、候補日ごとに ○△× と、行きたい所（ハートの印）を選べます。答えは「答えのリンク」で返ってくるので、それを開くか「答えのリンクを貼る」に貼ります。', shareBase() + '#vote=' + s, (t.title || '旅') + 'の日にち決め');
   });
 }
 function pollDateDialog(t){
@@ -104,8 +104,8 @@ function renderVote(){
       return '<div class="vote__row" role="radiogroup" aria-label="' + esc(pollDateLabel(x)) + '"><span class="vote__date">' + esc(pollDateLabel(x)) + '</span><span class="vote__opts">' + ['o', 't', 'x'].map(function(k){
         return '<label class="vote__opt vote__opt--' + k + '"><input type="radio" name="d_' + esc(x.id) + '" value="' + k + '"' + (cur === k ? ' checked' : '') + '><span>' + VOTE_MARK[k] + ' ' + VOTE_WORD[k] + '</span></label>'; }).join('') + '</span></div>';
     }).join('') + '</fieldset>' +
-    (p.wishes && p.wishes.length ? '<fieldset class="vote__wishes"><legend>行きたい所（いくつでも ♡）</legend><div class="find__chips">' + p.wishes.map(function(w){
-      return '<label class="fpick"><input type="checkbox" name="w" value="' + esc(w.id) + '"' + (mine.w.indexOf(w.id) >= 0 ? ' checked' : '') + '><span>♡ ' + esc(w.n) + '</span></label>'; }).join('') + '</div></fieldset>' : '') +
+    (p.wishes && p.wishes.length ? '<fieldset class="vote__wishes"><legend>行きたい所（いくつでも選べます）</legend><div class="find__chips">' + p.wishes.map(function(w){
+      return '<label class="fpick"><input type="checkbox" name="w" value="' + esc(w.id) + '"' + (mine.w.indexOf(w.id) >= 0 ? ' checked' : '') + '><span>' + heartIc() + esc(w.n) + '</span></label>'; }).join('') + '</div></fieldset>' : '') +
     field('v-note', 'ひとこと（なくてもよい）', '<input class="km1-input" id="v-note" name="note" value="' + esc(mine.note || '') + '">') +
     '<div class="vote__acts"><button type="submit" class="km1-btn km1-btn--primary">' + icon('share') + '答えのリンクを作る</button></div></form>' +
     '<p class="sec-note">答えはリンクの中に入れて、送ってくれた人に返します。このサイトのサーバーには送りません。この端末には、次に開いたとき用に答えを覚えておきます。</p></div>';

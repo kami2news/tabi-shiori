@@ -78,7 +78,7 @@ function parseQuick(src){
 
 /* 読み取った結果を、追加の前に見せる */
 function quickPreview(r){
-  if (!r.title) return '<span class="quick__hint">例：<span class="num">13:00-15:00</span> 兼六園を散歩 @兼六園 <span class="num">500</span>円　／　<span class="num">8:00</span> 東京→金沢 新幹線</span>';
+  if (!r.title) return '<span class="quick__hint">例：<span class="num">13:00-15:00</span> 兼六園を散歩 @兼六園 <span class="num">500</span>&nbsp;円　／　<span class="num">8:00</span> 東京→金沢 新幹線</span>';
   var bits = [catMark(r.cat) + '<b>' + cat(r.cat).label + '</b>' + (r.guessed ? '<span class="quick__weak">（種類は追加のあとで直せます）</span>' : '')];
   if (r.start) bits.push(icon('clock') + '<span class="num">' + tm(r.start) + (r.end ? '〜' + tm(r.end) : '') + '</span>');
   else bits.push(icon('clock') + '時刻なし');
@@ -90,9 +90,9 @@ function quickPreview(r){
 
 function quickForm(d){
   return '<form class="quick" data-form="quick" data-day="' + d + '" novalidate>' +
-    '<label class="sr" for="quick-' + d + '">' + d + '日目に 1 行で予定を追加</label>' +
+    '<label class="sr" for="quick-' + d + '">' + d + NB + '日目に 1 行で予定を追加</label>' +
     '<div class="quick__row"><span class="quick__icon" aria-hidden="true">' + icon('add') + '</span>' +
-    '<input class="km1-input quick__input" id="quick-' + d + '" name="q" autocomplete="off" enterkeyhint="done" placeholder="例：13:00 兼六園 500円" aria-describedby="quick-pv-' + d + '">' +
+    '<input class="km1-input quick__input" id="quick-' + d + '" name="q" autocomplete="off" enterkeyhint="done" aria-describedby="quick-pv-' + d + '">' +
     '<button type="submit" class="km1-btn">追加</button></div>' +
     '<p class="quick__pv" id="quick-pv-' + d + '">' + (d === 1 ? quickPreview(parseQuick('')) : '') + '</p></form>';
 }

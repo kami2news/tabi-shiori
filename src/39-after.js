@@ -84,7 +84,7 @@ function pbPages(t){
   var fig = function(p, cls){ return '<figure class="pb-fig ' + (cls || '') + '" data-photo-box><img data-photo="' + esc(p.id) + '" alt="' + esc(p.cap || '') + '">' + (p.cap ? '<figcaption>' + esc(p.cap) + '</figcaption>' : '') + '</figure>'; };
   recs.forEach(function(x){
     var ph = x.r.photos.slice(), dt = dayDate(t, x.d), wx = REC_WX.filter(function(w){ return w[0] === x.r.weather; })[0];
-    var head = '<header class="pb-day"><span class="pb-day__n" style="--day-c:' + dayStyle(x.d).c + '">' + x.d + '</span><span class="pb-day__t">' + x.d + '日目' + (dt ? '　' + esc(md(dt)) : '') + (wx && wx[0] ? '　' + esc(wx[1]) : '') + '</span></header>';
+    var head = '<header class="pb-day"><span class="pb-day__n" style="--day-c:' + dayStyle(x.d).v + '">' + x.d + '</span><span class="pb-day__t">' + x.d + NB + '日目' + (dt ? '　' + esc(md(dt)) : '') + (wx && wx[0] ? '　' + esc(wx[1]) : '') + '</span></header>';
     var firstN = x.r.text ? 2 : 3, chunk = ph.splice(0, firstN);
     P.push('<section class="pb-page">' + head + (x.r.text ? '<p class="pb-text">' + esc(x.r.text) + '</p>' : '') + '<div class="pb-grid pb-grid--' + chunk.length + (x.r.text ? ' pb-grid--short' : '') + '">' + chunk.map(function(p, i){ return fig(p, chunk.length === 3 && i === 0 ? 'pb-fig--big' : ''); }).join('') + '</div></section>');
     while (ph.length) { var c = ph.splice(0, 4); P.push('<section class="pb-page"><div class="pb-grid pb-grid--' + c.length + ' pb-grid--full">' + c.map(function(p){ return fig(p); }).join('') + '</div></section>'); }

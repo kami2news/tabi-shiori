@@ -41,7 +41,7 @@ function sortItems(items){
 function sortByDay(items){ return items.slice().sort(function(a, b){ return (a.day - b.day) || (a.start || '99').localeCompare(b.start || '99'); }); }
 function itemCostTotal(t, it){ var c = Number(it.cost) || 0; return it.costUnit === 'total' ? c : c * memberCount(t); }
 function costLabel(t, amount, unit){ return amount ? yen(amount) + (unit === 'total' ? '' : '/人') : ''; }
-function dayLabel(t, d){ var dt = dayDate(t, d); return d + '日目' + (dt ? ' ' + md(dt) : ''); }
+function dayLabel(t, d){ var dt = dayDate(t, d); return d + NB + '日目' + (dt ? ' ' + md(dt) : ''); }
 /* 編集画面の縦の行程: 押すと予定を開く行。時間の重なりと空き時間をあいだに出す */
 function moveBtns(it, list){
   var i = list.indexOf(it);
@@ -114,20 +114,20 @@ function panelSchedule(t){
   if (view === 'map') return h + mapView(t);
   if (view === 'table') {
     var pts = pointCards(t);
-    if (pts) h += '<section class="sec">' + secHead('旅のポイント', {sub:'写真や ♡ の多い予定から'}) + pts + '</section>';
+    if (pts) h += '<section class="sec">' + secHead('旅のポイント', {sub:'写真や「行きたい」の多い予定から'}) + pts + '</section>';
     h += '<section class="sec">' + secHead('行程表', {count:t.days + NB + '日', end:'<span class="sec-hint itc-hint">右の矢印でその日を開きます</span>'}) +
       '<div class="itc-legend">' + lineLegend(usedLines(t)) + markLegend() + '</div><div class="itc-list">' + itinCards(t, {open:true}).join('') + '</div>' +
-      '<p class="sec-note">食事の「○」は日程の食事から、「（宿）」は宿の朝食・夕食つきから出しています。◎ は料金を入れた観光・体験、★ は気になる所で ♡ の付いた所です。</p></section>';
+      '<p class="sec-note">食事の「○」は日程の食事から、「（宿）」は宿の朝食・夕食つきから出しています。◎ は料金を入れた観光・体験、星の印は気になる所で「行きたい」の付いた所です。</p></section>';
     return h;
   }
   for (var d = 1; d <= t.days; d++) {
     var n = t.items.filter(function(x){ return x.day === d; }).length;
     var dt = dayDate(t, d), title = t.dayTitles[d] || '', td = todayDay(t);
-    h += '<section class="sec day-sec" aria-labelledby="day-' + d + '" id="sec-day-' + d + '" style="--day-c:' + dayStyle(d).c + '">' +
-      secHead('<span class="num">' + d + '</span>日目' + (td === d ? badge('今日', 'brand') : td && td + 1 === d ? badge('明日') : ''), {id:'day-' + d, sub:(dt ? md(dt) : '') + (title ? '<span class="day-title">' + esc(title) + '</span>' : '') + dayFaces(t, d) + '<span class="wx-slot" data-wx-day="' + d + '">' + wxChip(t, d) + '</span>' + dayBusyBadge(t, d), count:n + NB + '件',
-        end:(n > 1 ? '<button type="button" class="km1-btn km1-btn--sm' + (ui.reorderDay === d ? ' km1-btn--primary' : ' km1-btn--subtle') + '" data-act="reorder" data-day="' + d + '" id="reorder-' + d + '" aria-pressed="' + (ui.reorderDay === d) + '">' + icon(ui.reorderDay === d ? 'check' : 'sort') + '<span>' + (ui.reorderDay === d ? '並べ替えを終える' : '並べ替え') + '<span class="sr">（' + d + '日目）</span></span></button>' : '') +
-          '<button type="button" class="km1-btn km1-btn--sm km1-btn--subtle" data-act="day-title" data-day="' + d + '" id="day-title-' + d + '">' + icon('edit') + '<span>' + (title ? '題名を直す' : '題名を付ける') + '<span class="sr">（' + d + '日目）</span></span></button>' +
-          '<span class="rain-slot" data-rain-day="' + d + '">' + rainBtn(t, d) + '</span>' + addBtn('add-item', '予定を追加<span class="sr">（' + d + '日目）</span>', 'add-day-' + d, ' data-day="' + d + '"')});
+    h += '<section class="sec day-sec" aria-labelledby="day-' + d + '" id="sec-day-' + d + '" style="--day-c:' + dayStyle(d).v + '">' +
+      secHead('<span class="num">' + d + '</span>&nbsp;日目' + (td === d ? badge('今日', 'brand') : td && td + 1 === d ? badge('明日') : ''), {id:'day-' + d, sub:(dt ? md(dt) : '') + (title ? '<span class="day-title">' + esc(title) + '</span>' : '') + dayFaces(t, d) + '<span class="wx-slot" data-wx-day="' + d + '">' + wxChip(t, d) + '</span>' + dayBusyBadge(t, d), count:n + NB + '件',
+        end:(n > 1 ? '<button type="button" class="km1-btn km1-btn--sm' + (ui.reorderDay === d ? ' km1-btn--primary' : ' km1-btn--subtle') + '" data-act="reorder" data-day="' + d + '" id="reorder-' + d + '" aria-pressed="' + (ui.reorderDay === d) + '">' + icon(ui.reorderDay === d ? 'check' : 'sort') + '<span>' + (ui.reorderDay === d ? '並べ替えを終える' : '並べ替え') + '<span class="sr">（' + d + NB + '日目）</span></span></button>' : '') +
+          '<button type="button" class="km1-btn km1-btn--sm km1-btn--subtle" data-act="day-title" data-day="' + d + '" id="day-title-' + d + '">' + icon('edit') + '<span>' + (title ? '題名を直す' : '題名を付ける') + '<span class="sr">（' + d + NB + '日目）</span></span></button>' +
+          '<span class="rain-slot" data-rain-day="' + d + '">' + rainBtn(t, d) + '</span>' + addBtn('add-item', '予定を追加<span class="sr">（' + d + NB + '日目）</span>', 'add-day-' + d, ' data-day="' + d + '"')});
     var body = yutoriLine(t, d) + dayEditor(t, d) + (store.readOnly ? '' : locateBtn(t, d));
     if (ui.reorderDay === d) body = '<p class="sec-note reorder-note">' + icon('status-info') + 'つまみをドラッグするか、矢印で順番を入れ替えます。別の日の欄まで運ぶと、その日に移ります。時刻のある予定どうしは、長さはそのままで開始の時刻を入れ替えます。</p>' + body;
     h += n || body ? body : '';
@@ -152,7 +152,7 @@ function panelWish(t){
   var done = t.wishes.filter(function(w){ return w.day; });
   var row = function(w){
     return withMap(editRow({act:'edit-wish', id:w.id, domId:'wish-' + w.id, lead:icon('location'), title:esc(w.name),
-      badges:(w.rainy ? badge('雨の日も行ける') : '') + (w.day ? badge(w.day + '日目に入れた', 'success') : '') + (w.source === 'claude' ? badge('Claude の提案') : w.source === 'wikipedia' ? badge(w.refs && w.refs.official ? '公式サイトあり' : 'Wikipedia から') : ''),
+      badges:(w.rainy ? badge('雨の日も行ける') : '') + (w.day ? badge(w.day + NB + '日目に入れた', 'success') : '') + (w.source === 'claude' ? badge('Claude の提案') : w.source === 'wikipedia' ? badge(w.refs && w.refs.official ? '公式サイトあり' : 'Wikipedia から') : ''),
       desc:esc([w.place, w.note].filter(Boolean).join(' · '))}), mapSearchUrl(w.name + ' ' + (t.destination || '')), '「' + w.name + '」を地図で開く');
   };
   var h = boardSection(t);
@@ -252,20 +252,20 @@ function panelBudget(t){
   if (lim) {
     /* KM1 の計器（Readout）: 1 人あたりの費用を、上限に対する目盛りの上で見せる */
     var over = b.per > lim, pct = Math.min(100, b.per / lim * 100), vt = yen(b.per) + ' / ' + yen(lim);
-    h += '<section class="km1-readout' + (over ? ' km1-readout--over' : '') + '" aria-label="1人あたりの費用">' +
-      '<div class="km1-readout__head"><span>1人あたりの費用</span><span class="km1-num">上限 ' + esc(yen(lim)) + '</span></div>' +
+    h += '<section class="km1-readout' + (over ? ' km1-readout--over' : '') + '" aria-label="1\u00a0人あたりの費用">' +
+      '<div class="km1-readout__head"><span>1\u00a0人あたりの費用</span><span class="km1-num">上限 ' + esc(yen(lim)) + '</span></div>' +
       '<p class="km1-readout__value">' + Math.round(b.per).toLocaleString('ja-JP') + '<span class="km1-readout__unit">円</span></p>' +
       '<div class="km1-readout__scale"><div class="km1-meter km1-readout__meter' + (over ? ' km1-meter--over' : '') + '">' +
-        '<div class="km1-meter__track" role="meter" aria-label="1人あたりの費用" aria-valuemin="0" aria-valuemax="' + lim + '" aria-valuenow="' + Math.round(b.per) + '" aria-valuetext="' + esc(vt) + '"><span class="km1-meter__bar km1-meter__bar--' + (over ? 'danger' : 'brand') + '" style="left:0;width:' + pct.toFixed(1) + '%"></span>' + (over ? '<span class="km1-meter__limit" aria-hidden="true"></span>' : '') + '</div>' +
+        '<div class="km1-meter__track" role="meter" aria-label="1\u00a0人あたりの費用" aria-valuemin="0" aria-valuemax="' + lim + '" aria-valuenow="' + Math.round(b.per) + '" aria-valuetext="' + esc(vt) + '"><span class="km1-meter__bar km1-meter__bar--' + (over ? 'danger' : 'brand') + '" style="left:0;width:' + pct.toFixed(1) + '%"></span>' + (over ? '<span class="km1-meter__limit" aria-hidden="true"></span>' : '') + '</div>' +
         '<span class="km1-meter__ticks" aria-hidden="true"></span><span class="km1-meter__scale" aria-hidden="true"><span>0</span><span>50%</span><span>100%</span></span></div></div>' +
       '<dl class="km1-readout__foot"><div class="km1-readout__cell"><dt>全員分（' + b.n + NB + '人）</dt><dd class="km1-num">' + esc(yen(b.total)) + '</dd></div>' +
         '<div class="km1-readout__cell' + (over ? ' km1-readout__cell--danger' : '') + '"><dt>' + (over ? '超過' : '残り') + '</dt><dd class="km1-num">' + esc(yen(Math.abs(lim - b.per))) + '</dd></div></dl></section>';
   } else {
     h += '<div class="total"><div><p class="total__label">費用の合計（' + b.n + NB + '人分）</p><p class="total__big">' + Math.round(b.total).toLocaleString('ja-JP') + '<span class="unit">円</span></p></div>' +
-      '<div><p class="total__label">1人あたり</p><p class="total__mid">' + Math.round(b.per).toLocaleString('ja-JP') + '<span class="unit">円</span></p></div></div>';
+      '<div><p class="total__label">1\u00a0人あたり</p><p class="total__mid">' + Math.round(b.per).toLocaleString('ja-JP') + '<span class="unit">円</span></p></div></div>';
   }
   if (!t.members.length) h += '<p class="sec-note">参加する人が入っていないため、1 人として計算しています。人数は「基本情報」で入れます。</p>';
-  h += '<div class="limit"><div class="km1-field"><label class="km1-label" for="limit">予算の上限（1人あたり・円）</label><input class="km1-input num" id="limit" inputmode="numeric" data-bind="budgetLimit" value="' + (lim || '') + '" aria-describedby="limit-hint"></div></div>' +
+  h += '<div class="limit"><div class="km1-field"><label class="km1-label" for="limit">予算の上限（1\u00a0人あたり・円）</label><input class="km1-input num" id="limit" inputmode="numeric" data-bind="budgetLimit" value="' + (lim || '') + '" aria-describedby="limit-hint"></div></div>' +
     '<p class="km1-hint" id="limit-hint">上限を入れると、1 人あたりの費用を目盛りで見られます。空にすると上限なしになります。</p></section>';
   h += estimateSection(t);
   h += '<section class="sec">' + secHead('種類ごとの費用');
@@ -281,7 +281,7 @@ function panelBudget(t){
   h += '<section class="sec">' + secHead('予定に入れた費用', {count:withCost.length + NB + '件'});
   h += withCost.length ? '<ul class="km1-list km1-list--dividers">' + withCost.map(function(it){
     return editRow({act:'edit-item', id:it.id, domId:'item-' + it.id, mark:catMark(it.cat), title:esc(it.title),
-      desc:it.day + '日目' + (it.start ? ' ' + tm(it.start) : '') + ' · ' + esc(costLabel(t, it.cost, it.costUnit)), meta:esc(yen(itemCostTotal(t, it)))});
+      desc:it.day + NB + '日目' + (it.start ? ' ' + tm(it.start) : '') + ' · ' + esc(costLabel(t, it.cost, it.costUnit)), meta:esc(yen(itemCostTotal(t, it)))});
   }).join('') + '</ul>' : emptyRow('費用を入れた予定はまだありません。');
   h += '</section><section class="sec">' + secHead('そのほかの費用', {count:t.expenses.length + NB + '件', end:addBtn('add-exp', '費用を追加', 'add-exp')});
   h += t.expenses.length ? '<ul class="km1-list km1-list--dividers">' + t.expenses.map(function(x){
@@ -336,7 +336,7 @@ function panelSettle(t){
 /* 宿と連絡先 */
 function stayNights(t, s){
   var from = s.day || 1, n = Math.max(1, s.nights || 1), to = from + n - 1;
-  return (n > 1 ? from + '〜' + to + '日目の夜' : from + '日目の夜') + '（' + n + '泊）';
+  return (n > 1 ? from + '〜' + to + NB + '日目の夜' : from + NB + '日目の夜') + '（' + n + NB + '泊）';
 }
 function panelStay(t){
   var h = panelBooking(t) + '<section class="sec">' + secHead('宿', {count:t.stays.length + NB + '件', end:addBtn('add-stay', '宿を追加', 'add-stay')});
@@ -373,7 +373,7 @@ function panelInfo(t){
   var s = pd(t.start), e = s ? iso(addDays(s, t.days - 1)) : '';
   var h = '<section class="sec">' + secHead('旅の名前と日にち') +
     '<div class="form-body info-form">' +
-    field('info-title', '旅の名前', '<input class="km1-input" id="info-title" data-bind="title" value="' + esc(t.title) + '" aria-describedby="info-title-hint">', '例：金沢 2泊3日') +
+    field('info-title', '旅の名前', '<input class="km1-input" id="info-title" data-bind="title" value="' + esc(t.title) + '" aria-describedby="info-title-hint">', '例：金沢 2\u00a0泊\u00a03\u00a0日') +
     field('info-theme', '旅のテーマ', '<input class="km1-input" id="info-theme" data-bind="theme" value="' + esc(t.theme || '') + '" aria-describedby="info-theme-hint">', 'しおりの表紙に載ります。例：冬の北陸でおいしいものを食べる旅') +
     field('info-dest', '行き先', '<input class="km1-input" id="info-dest" data-bind="destination" value="' + esc(t.destination) + '" aria-describedby="info-dest-hint">', '例：石川県金沢市。迷ったら<a class="km1-link" href="#find-' + esc(t.id) + '">行き先から探す</a>（この旅の時期と日数で探します）') +
     '<div class="frow">' +
@@ -381,7 +381,7 @@ function panelInfo(t){
       field('info-end', '最終日', '<input type="date" class="km1-input" id="info-end" data-bind="end" value="' + esc(e) + '" aria-describedby="info-end-hint">') +
     '</div></div></section>' +
     '<section class="sec">' + secHead('集合と解散') + '<div class="form-body info-form">' +
-    '<div class="frow frow--meet">' + field('meet-time', '集合の時刻（1日目）', '<input type="time" class="km1-input" id="meet-time" data-bind="meet.time" value="' + esc(t.meet.time) + '">') +
+    '<div class="frow frow--meet">' + field('meet-time', '集合の時刻（1\u00a0日目）', '<input type="time" class="km1-input" id="meet-time" data-bind="meet.time" value="' + esc(t.meet.time) + '">') +
       field('meet-place', '集合の場所', '<input class="km1-input" id="meet-place" data-bind="meet.place" value="' + esc(t.meet.place) + '" aria-describedby="meet-place-hint">', '例：東京駅 丸の内中央口') + '</div>' +
     '<div class="frow frow--meet">' + field('dis-time', '解散の時刻（最終日）', '<input type="time" class="km1-input" id="dis-time" data-bind="disband.time" value="' + esc(t.disband.time) + '">') +
       field('dis-place', '解散の場所', '<input class="km1-input" id="dis-place" data-bind="disband.place" value="' + esc(t.disband.place) + '">') + '</div>' +

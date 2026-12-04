@@ -11,7 +11,7 @@ function minutesOf(s){ var m = /^(\d{1,2}):(\d{2})/.exec(s || ''); return m ? (+
 function duration(a, b){
   var x = minutesOf(a), y = minutesOf(b); if (x == null || y == null || y <= x) return '';
   var d = y - x, h = Math.floor(d / 60), m = d % 60;
-  return (h ? h + '時間' : '') + (m ? m + '分' : '');
+  return (h ? h + NB + '時間' : '') + (h && m ? NB : '') + (m ? m + NB + '分' : '');
 }
 function stayForNight(t, d){
   for (var i = 0; i < t.stays.length; i++) { var s = t.stays[i], a = s.day || 1, n = Math.max(1, s.nights || 1); if (d >= a && d < a + n) return s; }
@@ -68,7 +68,7 @@ function itineraryTable(t){
   var rows = [];
   for (var d = 1; d <= t.days; d++) {
     var dt = dayDate(t, d), m = meals(t, d), st = stayForNight(t, d);
-    rows.push('<div class="rt-row"><span class="rt-day"><b>' + d + '日目</b><span class="num">' + (dt ? md(dt) : '') + '</span></span>' +
+    rows.push('<div class="rt-row"><span class="rt-day"><b>' + d + NB + '日目</b><span class="num">' + (dt ? md(dt) : '') + '</span></span>' +
       '<span class="rt-route">' + (t.dayTitles[d] ? '<span class="rt-title">' + esc(t.dayTitles[d]) + '</span>' : '') + routeHtml(t, d) + '</span>' +
       '<span class="rt-meal">朝 ' + m.breakfast + '<br>昼 ' + m.lunch + '<br>夕 ' + m.dinner + '</span>' +
       '<span class="rt-stay">' + (st ? esc(st.name) : (d === t.days ? '—' : '未定')) + '</span></div>');
@@ -153,7 +153,7 @@ function visitMark(it){
   var paid = Number(it.cost) > 0 && (it.cat === 'sight' || it.cat === 'activity');
   return '<span class="rt-mk" aria-label="' + (paid ? '入場・体験' : '立ち寄り') + '">' + (paid ? '◎' : '○') + '</span>';
 }
-function markLegend(){ return '<ul class="ln-legend mk-legend" aria-label="印の見方"><li><span class="rt-mk" aria-hidden="true">◎</span>入場・体験（料金あり）</li><li><span class="rt-mk" aria-hidden="true">○</span>立ち寄り</li><li><span class="mk-star" aria-hidden="true">★</span>みんなの行きたい所</li></ul>'; }
+function markLegend(){ return '<ul class="ln-legend mk-legend" aria-label="印の見方"><li><span class="rt-mk" aria-hidden="true">◎</span>入場・体験（料金あり）</li><li><span class="rt-mk" aria-hidden="true">○</span>立ち寄り</li><li><span class="mk-star">' + starIc() + '</span>みんなの行きたい所</li></ul>'; }
 function mealMarks(t, d){
   var m = meals(t, d), one = function(v, k){ var on = v !== '－'; return '<span class="itc-meal' + (on ? ' is-on' : '') + '"><b aria-hidden="true">' + (on ? '○' : '×') + '</b>' + k + (v === '宿' ? '<small>（宿）</small>' : '') + '<span class="sr">' + (on ? 'あり' : 'なし') + '</span></span>'; };
   return one(m.breakfast, '朝') + one(m.lunch, '昼') + one(m.dinner, '夕');
@@ -166,14 +166,14 @@ function itinCards(t, opt){
     var dt = dayDate(t, d), st = stayForNight(t, d), ds = dayStyle(d);
     var liked = t.items.filter(function(x){ return x.day === d && x.likes > 0; });
     var stayInfo = st ? [st.breakfast ? '朝食つき' : '', st.dinner ? '夕食つき' : '', st.rooms ? '部屋割りあり' : '', st.checkin ? 'チェックイン ' + tm(st.checkin) : ''].filter(Boolean).join(' · ') : '';
-    out.push('<article class="itc" style="--day-c:' + ds.c + '">' +
+    out.push('<article class="itc" style="--day-c:' + ds.v + '">' +
       '<div class="itc__day"><small>DAY</small><b class="num">' + d + '</b><span>日目</span>' + (dt ? '<span class="itc__date num">' + md(dt) + '</span>' : '') + '</div>' +
       '<div class="itc__rows">' +
         '<div class="itc__row"><span class="itc__label">' + icon('train') + '行程</span><div class="itc__body">' + (t.dayTitles[d] ? '<p class="itc__title">' + esc(t.dayTitles[d]) + '</p>' : '') + '<div class="rt-route">' + routeHtml(t, d) + '</div>' +
-          (liked.length ? '<p class="itc__star">★ みんなの行きたい所：' + liked.map(function(x){ return esc(x.title) + '（♡' + x.likes + '）'; }).join('・') + '</p>' : '') + '</div></div>' +
+          (liked.length ? '<p class="itc__star">' + starIc() + 'みんなの行きたい所：' + liked.map(function(x){ return esc(x.title) + '（行きたい ' + x.likes + NB + '人）'; }).join('・') + '</p>' : '') + '</div></div>' +
         '<div class="itc__row"><span class="itc__label">' + icon('building') + '宿泊</span><div class="itc__body">' + (st ? '<b>' + esc(st.name) + '</b>' + (stayInfo ? '<span class="itc__sub">' + esc(stayInfo) + '</span>' : '') : '<span class="muted">' + (d === t.days ? '—（最終日）' : '未定') + '</span>') + '</div></div>' +
         '<div class="itc__row"><span class="itc__label">' + catMark('food') + '食事</span><div class="itc__body itc__meals">' + mealMarks(t, d) + '</div></div>' +
-      '</div>' + (opt.open ? '<button type="button" class="itc__open" data-act="open-day" data-day="' + d + '" id="rt-day-' + d + '" aria-label="' + d + '日目の日程を開く">' + icon('chevron-right') + '<span class="itc__open-t" aria-hidden="true">この日を日ごとで開く</span></button>' : '') + '</article>');
+      '</div>' + (opt.open ? '<button type="button" class="itc__open" data-act="open-day" data-day="' + d + '" id="rt-day-' + d + '" aria-label="' + d + NB + '日目の日程を開く">' + icon('chevron-right') + '<span class="itc__open-t" aria-hidden="true">この日を日ごとで開く</span></button>' : '') + '</article>');
   }
   return out;
 }
@@ -187,7 +187,7 @@ function pointCards(t, forPrint){
   var ps = tripPoints(t); if (!ps.length) return '';
   return '<ol class="tpts' + (forPrint ? ' tpts--print' : '') + '">' + ps.map(function(x, i){
     var c = cat(x.cat), art = x.photo && x.photo.credit ? '<span class="tpts__img"><img src="' + esc(bigThumb(x.photo.src)) + '" alt=""></span>' : '<span class="tpts__img km1-pat" data-pattern="' + c.pattern + '" style="--km1-cat:var(--cat-' + c.color + ')" aria-hidden="true"></span>';
-    return '<li class="tpts__item">' + art + '<div class="tpts__text"><span class="tpts__no">POINT ' + (i + 1) + '</span><b>' + esc(x.title) + '</b><span class="tpts__meta">' + x.day + '日目' + (x.start ? ' ' + tm(x.start) : '') + (x.likes ? ' · ♡' + x.likes : '') + '</span>' +
+    return '<li class="tpts__item">' + art + '<div class="tpts__text"><span class="tpts__no">POINT ' + (i + 1) + '</span><b>' + esc(x.title) + '</b><span class="tpts__meta">' + x.day + NB + '日目' + (x.start ? ' ' + tm(x.start) : '') + (x.likes ? ' · 行きたい ' + x.likes + NB + '人' : '') + '</span>' +
       (x.memo ? '<span class="tpts__memo">' + esc(String(x.memo).slice(0, 60)) + '</span>' : '') +
       (x.photo && x.photo.credit ? '<span class="tpts__credit">写真：' + esc(String(x.photo.credit.artist).slice(0, 24)) + '（' + esc(x.photo.credit.license) + '）</span>' : '') + '</div></li>';
   }).join('') + '</ol>';

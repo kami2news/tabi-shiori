@@ -25,4 +25,4 @@ function dayLoad(t, d){
   return {start:start, end:end, span:span, busy:busy, move:move, free:free, ratio:ratio, level:level, tight:tight, unknown:unknown};
 }
 var YUTORI_LABEL = {tight:'詰まり気味', normal:'ふつう', easy:'ゆったり', none:'予定が少ない'};
-function minLabel(m){ var h = Math.floor(m / 60), r = m % 60; return (h ? h + '時間' : '') + (r || !h ? r + '分' : ''); }
+function minLabel(m){ var h = Math.floor(m / 60), r = m % 60; return (h ? h + NB + '時間' : '') + (h && r ? NB : '') + (r || !h ? r + NB + '分' : ''); }

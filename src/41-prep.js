@@ -169,7 +169,7 @@ function mailApply(t, rs){
   openDialog({title:'読み取った ' + rs.length + NB + '件', submitLabel:'選んだものを入れる',
     body:'<p class="sec-note">往復など、いくつかの予約が見つかりました。入れるものを選びます。入れたあと、それぞれ開いて直せます。</p><ul class="mail-list">' + rs.map(function(r, i){
       var day = mailDayOf(t, r.date);
-      return '<li><label class="km1-check"><input type="checkbox" class="km1-check__box" name="m' + i + '" checked><span><b>' + esc(r.title || r.name) + '</b><br><small>' + esc([r.date ? md(r.date) + (day ? '（' + day + '日目）' : '（日程の外 → 1日目に入れます）') : '日にち不明（1日目に入れます）', r.from && r.to ? r.from + ' → ' + r.to : '', r.start ? tm(r.start) + ' 発' : '', r.end ? tm(r.end) + ' 着' : '', r.seat, r.bookNo ? '予約番号あり' : ''].filter(Boolean).join(' · ')) + '</small></span></label></li>';
+      return '<li><label class="km1-check"><input type="checkbox" class="km1-check__box" name="m' + i + '" checked><span><b>' + esc(r.title || r.name) + '</b><br><small>' + esc([r.date ? md(r.date) + (day ? '（' + day + NB + '日目）' : '（日程の外 → 1日目に入れます）') : '日にち不明（1日目に入れます）', r.from && r.to ? r.from + ' → ' + r.to : '', r.start ? tm(r.start) + ' 発' : '', r.end ? tm(r.end) + ' 着' : '', r.seat, r.bookNo ? '予約番号あり' : ''].filter(Boolean).join(' · ')) + '</small></span></label></li>';
     }).join('') + '</ul>',
     onSubmit:function(f){
       var snap = clone(t.items), n = 0;

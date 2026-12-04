@@ -65,7 +65,8 @@ function renderSearch(){
   return '<div class="main__inner"><a class="km1-btn km1-btn--subtle back" href="#">' + icon('chevron-left') + '旅の一覧</a>' +
     '<div class="trip-head"><h1 class="trip-head__title">検索</h1></div>' +
     '<form class="search-box" role="search" data-form="search"><label class="sr" for="search-q">すべての旅から探す</label>' + icon('search') +
-    '<input type="search" class="km1-input" id="search-q" value="' + esc(ui.q || '') + '" placeholder="例：新幹線、カメラ、ホテル" autocomplete="off" enterkeyhint="search"></form>' +
+    '<input type="search" class="km1-input" id="search-q" value="' + esc(ui.q || '') + '" aria-describedby="search-hint" autocomplete="off" enterkeyhint="search"></form>' +
+    '<p class="field-hint" id="search-hint">例：新幹線、カメラ、ホテル</p>' +
     '<div id="search-results">' + searchResultsHtml(ui.q || '') + '</div></div>';
 }
 /* 結果から開く: その旅のタブへ移り、項目の編集を開く */

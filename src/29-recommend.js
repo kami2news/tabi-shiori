@@ -103,7 +103,7 @@ function tripSummaryForAsk(t){
   if (t.theme) lines.push('テーマ: ' + t.theme);
   for (var d = 1; d <= t.days; d++) {
     var its = sortItems(t.items.filter(function(x){ return x.day === d; }));
-    lines.push(d + '日目: ' + (its.map(function(x){ return (x.start ? tm(x.start) + ' ' : '') + x.title + (x.place && x.place !== x.title ? '（' + x.place + '）' : ''); }).join(' / ') || 'まだ予定なし'));
+    lines.push(d + NB + '日目: ' + (its.map(function(x){ return (x.start ? tm(x.start) + ' ' : '') + x.title + (x.place && x.place !== x.title ? '（' + x.place + '）' : ''); }).join(' / ') || 'まだ予定なし'));
   }
   if (t.wishes.length) lines.push('すでに行きたい所に入っている所: ' + t.wishes.map(function(w){ return w.name; }).join('、'));
   return lines.join('\n');

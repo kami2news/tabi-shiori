@@ -11,6 +11,9 @@ function icon(name, opt){
   var a = opt.label ? 'role="img" aria-label="' + esc(opt.label) + '"' : 'aria-hidden="true" focusable="false"';
   return '<svg class="km1-icon km1-icon--b" width="' + size + '" height="' + size + '" viewBox="0 0 20 20" ' + a + '><use href="#km1-' + name + '-' + (opt.filled ? 'filled' : 'regular') + '"/></svg>';
 }
+/* ハートと星は絵文字ではなく KM1 のアイコンで出す（読み上げには言葉を付ける） */
+function heartIc(label){ return icon('heart', label ? {size:16, label:label} : {size:16}); }
+function starIc(label){ return icon('star', label ? {size:16, label:label, filled:true} : {size:16, filled:true}); }
 function yen(n){
   n = Math.round(Number(n) || 0);
   return (n < 0 ? '−' : '') + Math.abs(n).toLocaleString('ja-JP') + NB + '円';
@@ -34,7 +37,7 @@ function ymd(d){ return d.getFullYear() + '/' + md(d); }
 function today(){ var n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); }
 function diffDays(a, b){ return Math.round((b - a) / 86400000); }
 function tm(s){ var m = /^(\d{1,2}):(\d{2})/.exec(s || ''); return m ? (+m[1]) + ':' + m[2] : ''; }
-function nightsLabel(days){ return days <= 1 ? '日帰り' : (days - 1) + '泊' + days + '日'; }
+function nightsLabel(days){ return days <= 1 ? '日帰り' : (days - 1) + NB + '泊' + NB + days + NB + '日'; }
 function dayDate(trip, n){ var s = pd(trip.start); return s ? addDays(s, n - 1) : null; }
 function tripRange(trip, withYear){
   var s = pd(trip.start); if (!s) return '';
@@ -49,7 +52,7 @@ function countdown(trip){
   if (d > 1) return {kind:'future', text:'出発まであと' + NB + d + NB + '日', n:d};
   if (d === 1) return {kind:'future', text:'明日 出発', n:1};
   if (d === 0) return {kind:'now', text:'今日 出発', n:0};
-  if (e >= 0) return {kind:'now', text:'旅行中（' + (1 - d) + '日目）', n:0};
+  if (e >= 0) return {kind:'now', text:'旅行中（' + (1 - d) + NB + '日目）', n:0};
   return {kind:'past', text:'終了', n:0};
 }
 

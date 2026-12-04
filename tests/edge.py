@@ -121,7 +121,7 @@ async def main():
         local = URL + link[link.index('#'):]
         await pg3.goto(local); await pg3.wait_for_timeout(1200)
         body = await pg3.inner_text('body')
-        check('共有リンク：開くと旅の中身が見える', '金沢 2泊3日' in body and '兼六園' in body, body[:300])
+        check('共有リンク：開くと旅の中身が見える', '金沢 2\xa0泊\xa03\xa0日' in body and '兼六園' in body, body[:300])
         check('共有リンク：予約番号は入らない', 'ZX-998877' not in body and 'ZX-998877' not in json.dumps(await pg3.evaluate("location.hash")), '')
         await ctx3.close()
 

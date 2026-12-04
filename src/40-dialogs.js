@@ -61,7 +61,7 @@ function itemDialog(t, it, day, prefill, onAdded){
   it = it || Object.assign({cat:'sight', day:day || 1, costUnit:'person'}, prefill || {});
   var days = '';
   var maxDay = Math.max(t.days, it.day || 1);
-  for (var d = 1; d <= maxDay; d++) { var dt = dayDate(t, d); days += '<option value="' + d + '"' + (d === it.day ? ' selected' : '') + '>' + d + '日目' + (dt ? ' ' + md(dt) : '') + (d > t.days ? '（日程の外）' : '') + '</option>'; }
+  for (var d = 1; d <= maxDay; d++) { var dt = dayDate(t, d); days += '<option value="' + d + '"' + (d === it.day ? ' selected' : '') + '>' + d + NB + '日目' + (dt ? ' ' + md(dt) : '') + (d > t.days ? '（日程の外）' : '') + '</option>'; }
   var body =
     field('f-title', '予定の名前', '<input class="km1-input" id="f-title" name="title" value="' + esc(it.title || '') + '" required aria-describedby="f-title-hint">', '例：兼六園を散歩', null, true) +
     '<fieldset class="cat-pick"><legend>種類</legend><div class="cat-pick__opts">' + CATS.map(function(c){
@@ -83,7 +83,7 @@ function itemDialog(t, it, day, prefill, onAdded){
     field('f-place', '場所', '<div class="input-with-btn"><input class="km1-input" id="f-place" name="place" value="' + esc(it.place || '') + '" aria-describedby="f-place-hint"><button type="button" class="km1-btn" data-map-check>' + icon('map') + '地図で確かめる</button></div>', '例：石川県金沢市兼六町。移動のときは、出発と到着の経路を地図で開きます。') +
     '<div class="frow frow--cost">' +
       field('f-cost', '費用（円）', '<input class="km1-input num" id="f-cost" name="cost" inputmode="numeric" value="' + (it.cost || '') + '" aria-describedby="f-cost-hint">', '空なら費用なし') +
-      field('f-unit', '費用の数え方', '<select class="km1-select" id="f-unit" name="costUnit"><option value="person"' + (it.costUnit !== 'total' ? ' selected' : '') + '>1人あたり</option><option value="total"' + (it.costUnit === 'total' ? ' selected' : '') + '>全員でこの額</option></select>') +
+      field('f-unit', '費用の数え方', '<select class="km1-select" id="f-unit" name="costUnit"><option value="person"' + (it.costUnit !== 'total' ? ' selected' : '') + '>1\u00a0人あたり</option><option value="total"' + (it.costUnit === 'total' ? ' selected' : '') + '>全員でこの額</option></select>') +
     '</div>' +
     field('f-url', 'リンク', '<input type="url" class="km1-input" id="f-url" name="url" value="' + esc(it.url || '') + '" aria-describedby="f-url-hint">', '予約ページや地図のリンク。https:// から始まるもの') +
     '<div class="km1-field"><label class="km1-label" for="f-memo">メモ</label><textarea class="km1-input km1-textarea" id="f-memo" name="memo" rows="3">' + esc(it.memo || '') + '</textarea></div>' +
@@ -159,7 +159,7 @@ function itemDialog(t, it, day, prefill, onAdded){
       if (isNew) t.items.push(rec);
       if (isNew && onAdded) onAdded(rec);
       commit(); render();
-      toast(isNew ? '「' + title + '」を' + rec.day + '日目に追加しました。' : '予定を保存しました。', {kind:'success'});
+      toast(isNew ? '「' + title + '」を' + rec.day + NB + '日目に追加しました。' : '予定を保存しました。', {kind:'success'});
       return '#item-' + rec.id;
     }
   });
@@ -175,7 +175,7 @@ function expDialog(t, x){
     body: field('e-name', '費用の名前', '<input class="km1-input" id="e-name" name="name" value="' + esc(x.name || '') + '" aria-describedby="e-name-hint">', '例：お土産代', null, true) +
       field('e-cat', '種類', '<select class="km1-select" id="e-cat" name="cat">' + CATS.map(function(c){ return '<option value="' + c.id + '"' + (x.cat === c.id ? ' selected' : '') + '>' + c.label + '</option>'; }).join('') + '</select>') +
       '<div class="frow frow--cost">' + field('e-amount', '金額（円）', '<input class="km1-input num" id="e-amount" name="amount" inputmode="numeric" value="' + (x.amount || '') + '" aria-describedby="e-amount-hint">', '', null, true) +
-      field('e-unit', '数え方', '<select class="km1-select" id="e-unit" name="unit"><option value="person"' + (x.unit !== 'total' ? ' selected' : '') + '>1人あたり</option><option value="total"' + (x.unit === 'total' ? ' selected' : '') + '>全員でこの額</option></select>') + '</div>',
+      field('e-unit', '数え方', '<select class="km1-select" id="e-unit" name="unit"><option value="person"' + (x.unit !== 'total' ? ' selected' : '') + '>1\u00a0人あたり</option><option value="total"' + (x.unit === 'total' ? ' selected' : '') + '>全員でこの額</option></select>') + '</div>',
     onDelete: isNew ? null : function(){
       var snap = clone(t.expenses); t.expenses = t.expenses.filter(function(y){ return y.id !== x.id; });
       commit(); focusAfter = '#add-exp'; render();
@@ -246,7 +246,7 @@ function newTripDialog(pre){
   pre = pre || {};
   openDialog({
     title: '旅を追加', submitLabel: '旅を追加',
-    body: field('t-title', '旅の名前', '<input class="km1-input" id="t-title" name="title" value="' + esc(pre.title || '') + '" aria-describedby="t-title-hint">', '例：金沢 2泊3日', null, true) +
+    body: field('t-title', '旅の名前', '<input class="km1-input" id="t-title" name="title" value="' + esc(pre.title || '') + '" aria-describedby="t-title-hint">', '例：金沢 2\u00a0泊\u00a03\u00a0日', null, true) +
       field('t-dest', '行き先', '<input class="km1-input" id="t-dest" name="destination" value="' + esc(pre.destination || '') + '" aria-describedby="t-dest-hint">', '例：石川県金沢市。決まっていなければ<a class="km1-link" href="#find">行き先から探す</a>') +
       '<div class="frow">' + field('t-start', '出発日', '<input type="date" class="km1-input" id="t-start" name="start" aria-describedby="t-start-hint">', '', null, true) +
       field('t-end', '最終日', '<input type="date" class="km1-input" id="t-end" name="end" aria-describedby="t-end-hint">', '日帰りなら出発日と同じ日', null, true) + '</div>' +

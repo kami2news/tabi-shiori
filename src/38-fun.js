@@ -1,9 +1,11 @@
 /* ---------- 旅程づくりを楽しく ----------
    ・旅の進み具合（しおりが育っていく段階）と「次にやること」をひとつだけ出す
    ・日ごとの色と線の模様（日程の見出し・地図で同じものを使う。色だけに頼らず線の模様でも見分ける：KM1-COL-001） */
+/* 日の色と線の種類：KM1 の分類（categoryStyle の順の色 cat-*）に、線の種類を組み合わせる。色だけで日を区別しない。
+   分類色は帯・線・しるしにだけ使い、文字や塗りつぶしの面には使わない（KM1 の分類色の決まり）。値は tokens.css の cat-* と同じ */
 var DAY_STYLE = [
-  {c:'#10218B', dash:'', name:'実線'}, {c:'#C4314B', dash:'10 5', name:'破線'}, {c:'#0F7B6C', dash:'2 5', name:'点線'},
-  {c:'#B35C00', dash:'12 4 2 4', name:'一点鎖線'}, {c:'#6B3FA0', dash:'5 5', name:'短い破線'}, {c:'#2F6F9F', dash:'16 6', name:'長い破線'}, {c:'#6B6400', dash:'1 4', name:'細かい点線'}
+  {c:'#0f6cbd', v:'var(--cat-blue)', dash:'', name:'実線'}, {c:'#eaa300', v:'var(--cat-marigold)', dash:'10 5', name:'破線'}, {c:'#038387', v:'var(--cat-teal)', dash:'2 5', name:'点線'},
+  {c:'#f7630c', v:'var(--cat-pumpkin)', dash:'12 4 2 4', name:'一点鎖線'}, {c:'#5c2e91', v:'var(--cat-grape)', dash:'5 5', name:'短い破線'}, {c:'#8bbf26', v:'var(--cat-lime)', dash:'16 6', name:'長い破線'}, {c:'#c50f1f', v:'var(--cat-cranberry)', dash:'1 4', name:'細かい点線'}
 ];
 function dayStyle(d){ return DAY_STYLE[(d - 1) % DAY_STYLE.length]; }
 
@@ -15,7 +17,7 @@ function tripSteps(t){
   return [
     {id:'basic', label:'行き先', done:!!(t.destination && t.start), act:'goto-tab', tab:'info', next:'行き先と日にちを決める'},
     {id:'wish', label:'行きたい所', done:t.wishes.length + nonMove.length >= 3, act:'goto-tab', tab:'wish', next:'行きたい所を見つける', n:t.wishes.length},
-    {id:'days', label:'日程', done:filled === t.days, act:'goto-day', next:filled ? (filled + 1) + '日目の予定を考える' : '1日目の予定を考える', n:filled + '/' + t.days + NB + '日'},
+    {id:'days', label:'日程', done:filled === t.days, act:'goto-day', next:filled ? (filled + 1) + NB + '日目の予定を考える' : '1\u00a0日目の予定を考える', n:filled + '/' + t.days + NB + '日'},
     {id:'stay', label:nights ? '宿と移動' : '移動', done:(nights ? t.stays.length > 0 : true) && !t.items.concat(t.stays).some(function(x){ return x.book === 'need'; }), act:'goto-tab', tab:'stay', next:nights && !t.stays.length ? '泊まる宿を決める' : '予約を済ませる'},
     {id:'pack', label:'持ち物', done:t.packing.length >= 5, act:'goto-tab', tab:'packing', next:'持ち物を用意する'}
   ];

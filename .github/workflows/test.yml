@@ -10,7 +10,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -45,3 +45,15 @@ jobs:
         run: python tests/holidays.py
       - name: アクセシビリティの点検
         run: python tests/a11y.py node_modules/axe-core/axe.min.js
+      - name: KM1 の検査（KM1 の gen/aicheck.py を CSS と全部の画面に流す。FAIL があれば止める）
+        run: python tests/km1check.py km1
+      - name: 目の確認の撮影（320・375・768・1280 px とダーク。はみ出しと JS のエラーで止める）
+        run: |
+          pip install pillow
+          python tests/shots.py shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: shots/sheet-*.png
+          retention-days: 7

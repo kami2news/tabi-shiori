@@ -118,7 +118,7 @@ function weatherSection(t){
   h += '<div class="wx-table-wrap"><table class="wx-table"><thead><tr><th scope="col">日</th><th scope="col">天気</th><th scope="col">最高 / 最低</th><th scope="col">雨</th><th scope="col">出どころ</th></tr></thead><tbody>';
   for (var d = 1; d <= t.days; d++) {
     var w = wxDay(t, d), c = wx.clim && wx.clim.days[d - 1];
-    h += '<tr><th scope="row">' + d + '日目' + (dayDate(t, d) ? '<small>' + md(dayDate(t, d)) + '</small>' : '') + '</th>';
+    h += '<tr><th scope="row">' + d + NB + '日目' + (dayDate(t, d) ? '<small>' + md(dayDate(t, d)) + '</small>' : '') + '</th>';
     if (!w) { h += '<td colspan="4" class="muted">分かりません</td></tr>'; continue; }
     h += '<td><span class="wx-cell">' + icon(w.icon) + esc(w.text) + (w.kind === 'clim' ? '<span class="wx-src-m">（例年）</span>' : '') + '</span></td><td class="num">' + esc(w.temp || '—') + '</td><td class="num">' + esc(w.pop || '—') + '</td>' +
       '<td>' + (w.kind === 'fc' ? '気象庁の予報' + (w.rel ? '（信頼度 ' + esc(w.rel) + '）' : '') : '過去の実績' + (c && c.snow > .1 ? '・雪の日 ' + Math.round(c.snow * 100) + '%' : '')) + '</td></tr>';

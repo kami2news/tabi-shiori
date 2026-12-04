@@ -1,5 +1,5 @@
 /* ---------- おまかせで下書き ----------
-   予定の少ない日に、気になる所（♡ の多い順）と、まわりの観光地の候補（よく知られた順）を、近い所どうしでまとめて割り付けた叩き台を作る。
+   予定の少ない日に、気になる所（行きたい人の多い順）と、まわりの観光地の候補（よく知られた順）を、近い所どうしでまとめて割り付けた叩き台を作る。
    1. 日ごとの「核」を、よく知られた所から、ほかの日の核となるべく離れるように選ぶ
    2. 残りを、いちばん近い核の日へ（1 日 3〜4 か所まで）
    3. 日の中は、宿（なければ核）から近い順にたどり、移動の目安をはさんで時刻を付ける。12 時と 18 時半ごろに食事の枠を入れる
@@ -87,7 +87,7 @@ function draftDialog(t){
     var body = '<p class="sec-note" style="margin-top:0">予定の少ない日に、気になる所（♡ の多い順）とまわりの観光地（よく知られた順）を、近い所どうしでまとめました。時刻は直線距離からの目安です。入れたい日を選んで「日程に入れる」を押します。あとから自由に直せます。</p>' +
       dr.map(function(g, gi){
         var st = dayStyle(g.day), dt = dayDate(t, g.day);
-        return '<fieldset class="draft-day" style="--day-c:' + st.c + '"><legend><label class="km1-check"><input type="checkbox" class="km1-check__box" name="dd" value="' + g.day + '" checked><span><b>' + g.day + '日目</b>' + (dt ? ' ' + md(dt) : '') + '</span></label></legend><ol class="draft-rows">' +
+        return '<fieldset class="draft-day" style="--day-c:' + st.v + '"><legend><label class="km1-check"><input type="checkbox" class="km1-check__box" name="dd" value="' + g.day + '" checked><span><b>' + g.day + NB + '日目</b>' + (dt ? ' ' + md(dt) : '') + '</span></label></legend><ol class="draft-rows">' +
           g.rows.map(function(r){ return '<li><span class="num">' + hhmm(r.start) + '</span>' + catMark(r.p ? r.p.cat : 'food') + '<span>' + (r.p ? esc(r.p.name) + (r.p.liked ? ' <span class="draft-like">' + icon('heart') + r.p.liked + '</span>' : '') : r.lunch ? '昼食（近くで探す）' : '夕食（近くで探す）') + '</span></li>'; }).join('') + '</ol></fieldset>';
       }).join('');
     openDialog({title:'おまかせの下書き', body:body, submitLabel:'日程に入れる', cancelLabel:'入れずに閉じる',

@@ -315,7 +315,7 @@ document.addEventListener('submit', function(e){
     var added = quickAdd(tq, dq, text);
     if (!added) { inp.setAttribute('aria-invalid', 'true'); $('#quick-pv-' + dq).innerHTML = '<span class="quick__err">' + icon('status-error') + '予定の名前を入れてください。時刻や費用だけでは追加できません。</span>'; inp.focus(); return; }
     commit(); focusAfter = '#quick-' + dq; render();
-    toast('「' + added.title + '」を' + dq + '日目に追加しました。', {kind:'success', action:'詳しく直す', onAction:function(){ itemDialog(tq, added); }});
+    toast('「' + added.title + '」を' + dq + NB + '日目に追加しました。', {kind:'success', action:'詳しく直す', onAction:function(){ itemDialog(tq, added); }});
     return;
   }
   if (f.dataset.form !== 'pack-add') return;
@@ -449,7 +449,7 @@ function recCheck(t, c){
   if (c.act === 'fill-gap') {
     var open = t.wishes.filter(function(w){ return !w.day; });
     if (!open.length) { itemDialog(t, null, c.day, {start:c.start}); toast('行きたい所がまだないので、空いた時間に予定を足します。', {kind:'info'}); return; }
-    openDialog({title:c.day + '日目 ' + tm(c.start) + ' からの空き時間', submitLabel:'日程に入れる',
+    openDialog({title:c.day + NB + '日目 ' + tm(c.start) + ' からの空き時間', submitLabel:'日程に入れる',
       body:field('g-wish', '入れる行きたい所', '<select class="km1-select" id="g-wish" name="wish">' + open.map(function(w){ return '<option value="' + esc(w.id) + '">' + esc(w.name + (w.rainy ? '（雨の日も行ける）' : '')) + '</option>'; }).join('') + '</select>', '次の画面で時刻を直せます。'),
       onSubmit:function(f){
         var w = find(t.wishes, val(f, 'wish')); if (!w) return false;

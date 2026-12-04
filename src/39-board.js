@@ -1,5 +1,5 @@
 /* ---------- 気になる所のボード ----------
-   行きたい所を写真つきのカードで並べ、♡（だれが行きたいか）で相談し、「日程へ」で日を選ぶとその日に入る。
+   行きたい所を写真つきのカードで並べ、ハート（だれが行きたいか）で相談し、「日程へ」で日を選ぶとその日に入る。
    写真は候補から入れたときだけ付く（Wikimedia Commons の写真で、作者とライセンスが分かるものだけ。カードにも作者を出す）。
    写真がない所は、種類の模様（KM1 の分類の模様）を大きく敷いて、空白の箱にしない。 */
 function bigThumb(src){ return String(src || '').replace(/\/(\d{2,3})px-/, '/500px-'); }
@@ -26,7 +26,7 @@ function dayPicker(t, w){
   var h = '<div class="wpick" role="group" aria-label="「' + esc(w.name) + '」を入れる日">';
   for (var d = 1; d <= t.days; d++) {
     var n = t.items.filter(function(x){ return x.day === d && x.cat !== 'move'; }).length, dt = dayDate(t, d);
-    h += '<button type="button" class="wpick__day" data-act="wish-to-day" data-id="' + esc(w.id) + '" data-day="' + d + '" style="--day-c:' + dayStyle(d).c + '"><b>' + d + '日目</b><span>' + (dt ? md(dt) : '') + ' · ' + n + NB + '件</span></button>';
+    h += '<button type="button" class="wpick__day" data-act="wish-to-day" data-id="' + esc(w.id) + '" data-day="' + d + '" style="--day-c:' + dayStyle(d).v + '"><b>' + d + NB + '日目</b><span>' + (dt ? md(dt) : '') + ' · ' + n + NB + '件</span></button>';
   }
   return h + '</div>';
 }
@@ -45,9 +45,9 @@ function boardSection(t){
   var open = t.wishes.filter(function(w){ return !w.day; });
   open.sort(function(a, b){ return likeCount(b) - likeCount(a); });
   var h = '<section class="sec" aria-labelledby="board-title">' + secHead('気になる所', {id:'board-title', count:open.length + NB + '件', end:store.readOnly ? '' : (t.destination && draftDays(t).length ? '<button type="button" class="km1-btn km1-btn--sm" data-act="draft">' + icon('sparkle') + 'おまかせで下書き</button>' : '') + addBtn('add-wish', '自分で足す', 'add-wish')});
-  h += '<p class="sec-note">' + (packPeople(t).length >= 2 ? '名前を押すと「行きたい」の ♡ が付きます。♡ の多い順に並びます。' : '♡ で印を付けておくと、上に並びます。') + '「日程へ」で日を選ぶと、その日の空いている時間に入ります。下の「見つける」から集めることもできます。</p>';
+  h += '<p class="sec-note">' + (packPeople(t).length >= 2 ? '名前を押すと「行きたい」の ' + heartIc() + ' が付きます。' + heartIc() + ' の多い順に並びます。' : '' + heartIc() + ' で印を付けておくと、上に並びます。') + '「日程へ」で日を選ぶと、その日の空いている時間に入ります。下の「見つける」から集めることもできます。</p>';
   h += open.length ? '<ul class="wboard">' + open.map(function(w){ return wishCard(t, w); }).join('') + '</ul>'
-    : '<div class="wboard-empty">' + icon('sparkle') + '<p>まだありません。下の「見つける」で写真を見ながら ♡ を押すと、ここに集まります。</p></div>';
+    : '<div class="wboard-empty">' + icon('sparkle') + '<p>まだありません。下の「見つける」で写真を見ながら ' + heartIc() + ' を押すと、ここに集まります。</p></div>';
   return h + '</section>';
 }
 /* 候補のカード（見つける） */
@@ -85,7 +85,7 @@ function wishToDay(t, w, d){
   w.day = d; ui.pickWish = null;
   histBreak(); commit(); render();
   var c = document.getElementById('board-title'); if (c) { c.tabIndex = -1; c.focus(); }
-  toast('「' + w.name + '」を ' + d + '日目' + (it.start ? 'の ' + tm(it.start) : '') + 'に入れました。', {kind:'success', action:'元に戻す', onAction:function(){ histGo(-1); }});
+  toast('「' + w.name + '」を ' + d + NB + '日目' + (it.start ? 'の ' + tm(it.start) : '') + 'に入れました。', {kind:'success', action:'元に戻す', onAction:function(){ histGo(-1); }});
 }
 /* その日の顔：写真のある予定を 3 つまで、見出しに小さく並べる */
 function dayFaces(t, d){

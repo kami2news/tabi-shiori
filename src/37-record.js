@@ -77,7 +77,7 @@ function addPhotosGo(t, d, day, files){
     if (i >= files.length) {
       ui.recBusy = null; histBreak(); commit(); render();
       var b = document.getElementById('rec-add-' + d); if (b) b.focus();
-      toast(added ? d + '日目に写真を ' + added + NB + '枚入れました。' + (added < files.length ? '読み込めなかった写真がありました。' : '') : '写真を読み込めませんでした。JPEG か PNG を選びます。', {kind:added ? 'success' : 'danger'});
+      toast(added ? d + NB + '日目に写真を ' + added + NB + '枚入れました。' + (added < files.length ? '読み込めなかった写真がありました。' : '') : '写真を読み込めませんでした。JPEG か PNG を選びます。', {kind:added ? 'success' : 'danger'});
       return;
     }
     var f = files[i++];
@@ -90,7 +90,7 @@ function addPhotosGo(t, d, day, files){
 }
 function refreshRecord(){
   var el = document.getElementById('rec-busy'), b = ui.recBusy;
-  if (el) el.innerHTML = b ? candBusy(b.day + '日目の写真を入れています（' + b.i + ' / ' + b.n + '）', '小さくして、写真の情報（撮影場所など）を外してから、この端末に保存します。1 枚 1 秒ほどです。') : '';
+  if (el) el.innerHTML = b ? candBusy(b.day + NB + '日目の写真を入れています（' + b.i + ' / ' + b.n + '）', '小さくして、写真の情報（撮影場所など）を外してから、この端末に保存します。1 枚 1 秒ほどです。') : '';
 }
 
 function panelRecord(t){
@@ -100,12 +100,12 @@ function panelRecord(t){
     '<div id="rec-busy" aria-live="polite"></div></section>';
   for (var d = 1; d <= t.days; d++) {
     var r = recDay(t, d), dt = dayDate(t, d), wx = REC_WX.filter(function(x){ return x[0] === r.weather; })[0];
-    h += '<section class="sec rec-day" aria-labelledby="rec-h-' + d + '">' + secHead(d + '日目', {id:'rec-h-' + d, sub:dt ? md(dt) : '', count:r.photos.length ? r.photos.length + NB + '枚' : null,
-      end:(store.readOnly ? '' : '<button type="button" class="km1-btn km1-btn--sm" data-act="rec-edit" data-day="' + d + '" id="rec-edit-' + d + '">' + icon('edit') + (r.text || r.weather ? '日記を直す' : '日記を書く') + '<span class="sr">（' + d + '日目）</span></button>' +
-        '<button type="button" class="km1-btn km1-btn--sm" data-act="rec-add" data-day="' + d + '" id="rec-add-' + d + '">' + icon('image') + '写真を入れる<span class="sr">（' + d + '日目）</span></button>')});
+    h += '<section class="sec rec-day" aria-labelledby="rec-h-' + d + '">' + secHead(d + NB + '日目', {id:'rec-h-' + d, sub:dt ? md(dt) : '', count:r.photos.length ? r.photos.length + NB + '枚' : null,
+      end:(store.readOnly ? '' : '<button type="button" class="km1-btn km1-btn--sm" data-act="rec-edit" data-day="' + d + '" id="rec-edit-' + d + '">' + icon('edit') + (r.text || r.weather ? '日記を直す' : '日記を書く') + '<span class="sr">（' + d + NB + '日目）</span></button>' +
+        '<button type="button" class="km1-btn km1-btn--sm" data-act="rec-add" data-day="' + d + '" id="rec-add-' + d + '">' + icon('image') + '写真を入れる<span class="sr">（' + d + NB + '日目）</span></button>')});
     if (r.weather || r.text) h += '<div class="rec-text">' + (r.weather ? '<p class="rec-wx">' + icon(REC_WX_ICON[r.weather]) + esc(wx ? wx[1] : '') + '</p>' : '') + (r.text ? '<p class="rec-body">' + esc(r.text) + '</p>' : '') + '</div>';
-    if (r.photos.length) h += '<ul class="rec-photos" aria-label="' + d + '日目の写真">' + r.photos.map(function(p, i){
-      return '<li class="rec-ph" data-photo-box><button type="button" class="rec-ph__btn" data-act="rec-photo" data-day="' + d + '" data-id="' + esc(p.id) + '" id="rec-ph-' + esc(p.id) + '"><img data-photo="' + esc(p.id) + '" alt="' + esc(p.cap || d + '日目の写真 ' + (i + 1)) + '" width="' + (p.w || 4) + '" height="' + (p.h || 3) + '"><span class="sr">（説明を書く・外す）</span></button>' +
+    if (r.photos.length) h += '<ul class="rec-photos" aria-label="' + d + NB + '日目の写真">' + r.photos.map(function(p, i){
+      return '<li class="rec-ph" data-photo-box><button type="button" class="rec-ph__btn" data-act="rec-photo" data-day="' + d + '" data-id="' + esc(p.id) + '" id="rec-ph-' + esc(p.id) + '"><img data-photo="' + esc(p.id) + '" alt="' + esc(p.cap || d + NB + '日目の写真 ' + (i + 1)) + '" width="' + (p.w || 4) + '" height="' + (p.h || 3) + '"><span class="sr">（説明を書く・外す）</span></button>' +
         (p.cap ? '<p class="rec-ph__cap">' + esc(p.cap) + '</p>' : '') + '</li>';
     }).join('') + '</ul>';
     if (!r.weather && !r.text && !r.photos.length) h += emptyRow('旅のあとに、行ったところやよかったこと、写真を残せます。');
@@ -120,7 +120,7 @@ function panelRecord(t){
 }
 function recDayDialog(t, d){
   var r = recDay(t, d);
-  formDialog({value:r, editTitle:d + '日目の日記', fields:[
+  formDialog({value:r, editTitle:d + NB + '日目の日記', fields:[
     {name:'weather', label:'天気', type:'select', options:REC_WX},
     {name:'text', label:'行ったところ・よかったこと', type:'textarea', rows:8, hint:'しおりの「旅の記録」のページに載ります。'}],
     onSave:function(){}, focusOf:function(){ return '#rec-edit-' + d; }});
@@ -133,7 +133,7 @@ function recReviewDialog(t){
 function recPhotoDialog(t, d, id){
   var day = recDay(t, d), p = find(day.photos, id); if (!p) return;
   var idx = day.photos.indexOf(p);
-  formDialog({value:p, editTitle:d + '日目の写真', deleteLabel:'この写真を外す',
+  formDialog({value:p, editTitle:d + NB + '日目の写真', deleteLabel:'この写真を外す',
     intro:'<figure class="rec-dlg-ph" data-photo-box><img data-photo="' + esc(p.id) + '" alt=""></figure>',
     fields:[{name:'cap', label:'写真の説明', hint:'例：ひがし茶屋街の朝。読み上げにも使われます'}],
     onSave:function(){}, focusOf:function(){ return '#rec-ph-' + p.id; },
@@ -149,7 +149,7 @@ function bkRecordDay(t, k, P){
   if (!r || (!r.text && !r.weather && !r.photos.length)) return null;
   var ph = r.photos.slice(0, 4), tall = ph.length > 0;
   var wxs = REC_WX.slice(1).map(function(x){ return (x[0] === r.weather ? '■ ' : '□ ') + x[1]; }).join('　');
-  return '<div class="bk-diary bk-diary--done" style="height:' + (tall ? P.fill - 2 : P.half) + 'mm">' + bkH3(k + '日目の記録', kd ? md(kd) : '') +
+  return '<div class="bk-diary bk-diary--done" style="height:' + (tall ? P.fill - 2 : P.half) + 'mm">' + bkH3(k + NB + '日目の記録', kd ? md(kd) : '') +
     '<p class="bk-diary__weather">天気　' + wxs + '</p>' +
     (r.text ? '<p class="bk-pre bk-diary__text">' + esc(r.text) + '</p>' : '') +
     (ph.length ? '<div class="bk-photos bk-photos--' + ph.length + '">' + ph.map(function(p){ return '<figure data-photo-box><img data-photo="' + esc(p.id) + '" alt="' + esc(p.cap || '') + '">' + (p.cap ? '<figcaption>' + esc(p.cap) + '</figcaption>' : '') + '</figure>'; }).join('') + '</div>' : '') +
