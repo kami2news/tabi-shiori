@@ -99,7 +99,7 @@ var TABS = [
 var RULE_PRESET = ['集合時刻の 5 分前に集まる', '遅れるときは、わかった時点ですぐに連絡する', '貴重品は自分で持ち歩く', '乗り物や宿では、ほかの人の迷惑にならないようにする', '立て替えたお金は、その日のうちに記録する'];
 var TROUBLE_PRESET = ['遅れそうなとき', 'はぐれたとき', '体調が悪くなったとき', '忘れ物・落とし物をしたとき'];
 var BOOKLET_PARTS = [
-  {k:'cover', label:'表紙'}, {k:'overview', label:'もくじ・旅の概要'}, {k:'schedule', label:'日程'}, {k:'stays', label:'宿'},
+  {k:'cover', label:'表紙'}, {k:'overview', label:'もくじ・旅の概要'}, {k:'schedule', label:'日程'}, {k:'map', label:'旅の地図'}, {k:'photos', label:'写真（表紙・予定・行きたい所）'}, {k:'stays', label:'宿'},
   {k:'packing', label:'持ち物・お土産'}, {k:'budget', label:'予算'}, {k:'rules', label:'きまり・困ったとき・連絡先'},
   {k:'wishes', label:'行きたい所'}, {k:'notes', label:'メモ'}, {k:'diary', label:'旅の記録（日ごと）'},
   {k:'yosegaki', label:'寄せ書き'}, {k:'grid', label:'方眼（地図を書き込む）'}, {k:'back', label:'裏表紙'}

@@ -234,6 +234,7 @@ async def main():
         await pg.goto(URL + '#shiori-' + tid0); await pg.wait_for_timeout(1500)
         bkd = await pg.inner_text('.bk-diary--done')
         bsrc = await pg.get_attribute('.bk-diary--done img', 'src')
+        check('しおり：旅の地図と、日の色の見出しが載る', await pg.locator('#bk .bk-map').count() == 1 and await pg.locator('#bk .bk-day__h[style*="--day-c"]').count() >= 3)
         check('記録：しおりに日記と写真が載る', '雪吊り' in bkd and '■ 晴れ' in bkd and bool(bsrc) and bsrc.startswith('blob:'), (bkd[:200], bsrc))
         await pg.goto(URL + '#trip-' + tid0 + '-record'); await pg.wait_for_timeout(300)
 

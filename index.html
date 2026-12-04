@@ -1873,11 +1873,12 @@ mark{background:var(--warning-tint,#fff4ce);color:inherit;border-radius:2px;padd
 .rt-stay{font-size:8pt;overflow-wrap:anywhere}
 
 /* 日ごとのページ（縦の行程） */
-.bk-day__h{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 3mm;margin:0;padding:1.6mm 2.5mm;font:600 11pt/1.4 var(--font-sans);background:var(--ink);color:var(--surface);print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.bk-day__h{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 3mm;margin:0;padding:1.6mm 2.5mm;font:600 11pt/1.4 var(--font-sans);background:var(--day-c,var(--ink));color:#fff;border-radius:1mm;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.bk-day__no b{display:inline-flex;align-items:center;justify-content:center;min-width:5.6mm;height:5.6mm;margin-right:1mm;border-radius:2.8mm;background:#fff;color:var(--day-c,#242424);font-size:10pt}
 .pg--a4 .bk-day__h{font-size:12.5pt}
-.bk-day__date{font-weight:600;font-size:.85em;color:inherit;opacity:.8}
+.bk-day__date{font-weight:600;font-size:.85em;color:inherit}
 .bk-day__title{font-weight:600}
-.bk-day__cont{font-size:7.5pt;font-weight:400;opacity:.8}
+.bk-day__cont{font-size:7.5pt;font-weight:400}
 .blk:has(.bk-day__h){margin-top:5mm}
 .blk[data-kwn]+.blk:has(.tl-row){margin-top:1mm}
 .blk:has(.tl-row)+.blk:has(.tl-row){margin-top:0}
@@ -2404,6 +2405,28 @@ section.drop-day{outline:2px dashed var(--brand);outline-offset:4px;border-radiu
 .trip-thumb{flex:none;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:10px;overflow:hidden;background:linear-gradient(135deg,#10218B,#2c3fb8);color:#fff;font:700 18px/1 var(--font-sans)}
 .trip-thumb img{width:100%;height:100%;object-fit:cover}
 .trip-li .km1-li__primary{align-items:center}
+
+/* しおり：写真・地図 */
+.cover-credit{margin:1mm 0 0;font-size:6.5pt;line-height:1.3;color:var(--ink-secondary);text-align:right}
+.bk-photos-strip{display:grid;gap:2mm;margin-top:1.5mm;grid-template-columns:repeat(3,minmax(0,1fr))}
+.bk-photos-strip--1{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.bk-photos-strip figure{margin:0}
+.bk-photos-strip img{display:block;width:100%;height:24mm;object-fit:cover;border-radius:1mm;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.pg--a4 .bk-photos-strip img{height:34mm}
+.bk-photos-strip figcaption{margin-top:.6mm;font-size:6.5pt;line-height:1.3;color:var(--ink-secondary);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.bk-photos-strip figcaption b{color:var(--ink);font-weight:600}
+.bk-wish:has(.bk-wish__img){grid-template-columns:auto auto minmax(0,1fr)}
+.bk-wish__img{flex:none;width:16mm;height:12mm;object-fit:cover;border-radius:1mm;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.bk-credit{margin:.4mm 0 0;font-size:6.5pt;color:var(--ink-secondary)}
+.bk-map{position:relative;overflow:hidden;max-width:100%;border:1px solid var(--stroke);border-radius:1mm;background:#e8eef2;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.bk-map img{position:absolute;width:256px;height:256px;max-width:none}
+.bk-map svg{position:absolute;left:0;top:0;font-family:var(--font-sans-en)}
+.bk-map__attr{position:absolute;right:0;bottom:0;padding:0 1.5mm;background:rgba(255,255,255,.85);font-size:6pt;color:#424242}
+.bk-map__legend{list-style:none;display:flex;flex-wrap:wrap;gap:1mm 4mm;margin:1.5mm 0 0;padding:0;font-size:8pt}
+.bk-map__legend li{display:inline-flex;align-items:center;gap:1.5mm}
+.bk-map__list{list-style:none;margin:0;padding:0;font-size:8pt;line-height:1.6}
+.bk-map__list li{padding:.8mm 0;border-bottom:1px solid var(--stroke-subtle)}
+.bk-map__list .num{display:inline-flex;align-items:center;justify-content:center;min-width:3.6mm;height:3.6mm;border-radius:1.8mm;background:var(--ink);color:var(--surface);font-size:6.5pt;font-weight:700}
 </style>
 </head>
 <body>
@@ -2513,7 +2536,7 @@ var TABS = [
 var RULE_PRESET = ['集合時刻の 5 分前に集まる', '遅れるときは、わかった時点ですぐに連絡する', '貴重品は自分で持ち歩く', '乗り物や宿では、ほかの人の迷惑にならないようにする', '立て替えたお金は、その日のうちに記録する'];
 var TROUBLE_PRESET = ['遅れそうなとき', 'はぐれたとき', '体調が悪くなったとき', '忘れ物・落とし物をしたとき'];
 var BOOKLET_PARTS = [
-  {k:'cover', label:'表紙'}, {k:'overview', label:'もくじ・旅の概要'}, {k:'schedule', label:'日程'}, {k:'stays', label:'宿'},
+  {k:'cover', label:'表紙'}, {k:'overview', label:'もくじ・旅の概要'}, {k:'schedule', label:'日程'}, {k:'map', label:'旅の地図'}, {k:'photos', label:'写真（表紙・予定・行きたい所）'}, {k:'stays', label:'宿'},
   {k:'packing', label:'持ち物・お土産'}, {k:'budget', label:'予算'}, {k:'rules', label:'きまり・困ったとき・連絡先'},
   {k:'wishes', label:'行きたい所'}, {k:'notes', label:'メモ'}, {k:'diary', label:'旅の記録（日ごと）'},
   {k:'yosegaki', label:'寄せ書き'}, {k:'grid', label:'方眼（地図を書き込む）'}, {k:'back', label:'裏表紙'}
@@ -3921,12 +3944,24 @@ function bkSections(t, paper){
     sc.push(blk(bkH2('日程') + '<div class="bk-legend">' + (ids.length ? catLegend(ids) : '') + lineLegend(usedLines(t)) + '</div>', {kwn:true}));
     for (var dd = 1; dd <= t.days; dd++) {
       var dt = dayDate(t, dd), title = t.dayTitles[dd] || '';
-      var head = '<h3 class="bk-day__h"><span class="bk-day__no">' + dd + '日目</span>' + (dt ? '<span class="num bk-day__date">' + md(dt) + '</span>' : '') + (title ? '<span class="bk-day__title">' + esc(title) + '</span>' : '');
+      var head = '<h3 class="bk-day__h" style="--day-c:' + dayStyle(dd).c + '"><span class="bk-day__no"><b class="num">' + dd + '</b>日目</span>' + (dt ? '<span class="num bk-day__date">' + md(dt) + '</span>' : '') + (title ? '<span class="bk-day__title">' + esc(title) + '</span>' : '');
       sc.push(blk(head + '</h3>', {kwn:true}));
+      if (b.photos) { var dph = bkPhotoStrip(t.items.filter(function(x){ return x.day === dd && x.photo && x.photo.src && x.photo.credit; }).slice(0, 3).map(function(x){ return {src:x.photo.src, credit:x.photo.credit, name:x.title}; })); if (dph) sc.push(blk(dph, {kwn:true})); }
       var cont = head + '<span class="bk-day__cont">つづき</span></h3>';
       dayTimeline(t, dd).forEach(function(r){ sc.push(blk(r, {cont:cont})); });
     }
     add('schedule', '日程', sc);
+  }
+
+  /* 旅の地図：位置の分かる予定を日ごとの線でつなぐ（OpenStreetMap のタイル） */
+  if (b.map) {
+    var mw = Math.round((P.w - P.pad[1] - P.pad[3]) * 3.7795), mh = Math.round(Math.min(P.fill * 0.62, (P.w - P.pad[1] - P.pad[3]) * 0.85) * 3.7795), sm = staticMap(t, mw, mh);
+    if (sm) {
+      var days = []; for (var md0 = 1; md0 <= t.days; md0++) if (mapPoints(t).some(function(p){ return p.d === md0; })) days.push(md0);
+      var lg = '<ul class="bk-map__legend">' + days.map(function(d){ var st = dayStyle(d); return '<li><svg width="26" height="8" aria-hidden="true"><line x1="1" y1="4" x2="25" y2="4" stroke="' + st.c + '" stroke-width="3" stroke-linecap="round" stroke-dasharray="' + st.dash + '"/></svg>' + d + '日目（' + st.name + '）</li>'; }).join('') + '</ul>';
+      var pl = '<ol class="bk-map__list">' + days.map(function(d){ return '<li><b>' + d + '日目</b> ' + mapPoints(t).filter(function(p){ return p.d === d; }).map(function(p, i){ return '<span class="num">' + (i + 1) + '</span> ' + esc(p.title); }).join('　') + '</li>'; }).join('') + '</ol>';
+      add('map', '旅の地図', [blk(bkH2('旅の地図', '番号は日程の順。線は直線でつないだ目安'), {kwn:true}), blk(sm + lg), blk(pl)]);
+    }
   }
 
   if (b.stays && t.stays.length) {
@@ -4008,7 +4043,7 @@ function bkSections(t, paper){
   var openWish = t.wishes.filter(function(w){ return !w.day; });
   if (b.wishes && openWish.length) {
     var wl = [blk(bkH2('行きたい所', '時間があれば・雨の日に'), {kwn:true})];
-    openWish.forEach(function(w){ wl.push(blk('<div class="bk-wish"><span class="bk-box" aria-hidden="true"></span><div><p class="bk-item__title">' + esc(w.name) + (w.rainy ? '<span class="bk-tag">雨の日も行ける</span>' : '') + '</p>' + (w.place || w.note ? '<p class="bk-item__desc">' + esc([w.place, w.note].filter(Boolean).join(' · ')) + '</p>' : '') + '</div></div>')); });
+    openWish.forEach(function(w){ wl.push(blk('<div class="bk-wish"><span class="bk-box" aria-hidden="true"></span>' + (b.photos && w.photo && w.photo.src && w.photo.credit ? '<img class="bk-wish__img" src="' + esc(bigThumb(w.photo.src).replace('/500px-', '/250px-')) + '" alt="">' : '') + '<div><p class="bk-item__title">' + esc(w.name) + (w.rainy ? '<span class="bk-tag">雨の日も行ける</span>' : '') + '</p>' + (w.place || w.note ? '<p class="bk-item__desc">' + esc([w.place, w.note].filter(Boolean).join(' · ')) + '</p>' : '') + (b.photos && w.photo && w.photo.credit ? '<p class="bk-credit">写真：' + esc(String(w.photo.credit.artist).slice(0, 30)) + '（' + esc(w.photo.credit.license) + '）</p>' : '') + '</div></div>')); });
     add('wishes', '行きたい所', wl);
   }
 
@@ -4055,7 +4090,9 @@ function coverRoute(t){
 }
 function bkCover(t){
   var names = memberNames(t), st = t.coverStyle || 'band', col = coverCss(t.cover);
-  var photo = t.coverPhoto && /^data:image\//.test(t.coverPhoto) ? '<div class="cover-photo"><img src="' + esc(t.coverPhoto) + '" alt=""></div>' : '';
+  var di = destImg[(t.destination || '').trim()];
+  var photo = t.coverPhoto && /^data:image\//.test(t.coverPhoto) ? '<div class="cover-photo"><img src="' + esc(t.coverPhoto) + '" alt=""></div>'
+    : t.booklet.photos && di && di.status === 'ok' ? '<div class="cover-photo"><img src="' + esc(di.src) + '" alt=""></div><p class="cover-credit">写真：' + esc(String(di.credit.artist).slice(0, 40)) + '（' + esc(di.credit.license) + '、Wikimedia Commons）</p>' : '';
   var meta = '<dl class="cover-meta">' +
       '<dt>日にち</dt><dd><span class="num">' + esc(tripRange(t, true)) + '</span>' + NB + NB + esc(nightsLabel(t.days)) + '</dd>' +
       (t.destination ? '<dt>行き先</dt><dd>' + esc(t.destination) + '</dd>' : '') +
@@ -4246,6 +4283,12 @@ window.addEventListener('afterprint', function(){
   if (themeBeforePrint) document.documentElement.setAttribute('data-theme', themeBeforePrint);
   else document.documentElement.removeAttribute('data-theme');
 });
+
+/* 予定の写真を 3 枚まで横に並べる（作者とライセンスを下に） */
+function bkPhotoStrip(ph){
+  if (!ph.length) return '';
+  return '<div class="bk-photos-strip bk-photos-strip--' + ph.length + '">' + ph.map(function(p){ return '<figure><img src="' + esc(bigThumb(p.src)) + '" alt=""><figcaption><b>' + esc(p.name) + '</b> 写真：' + esc(String(p.credit.artist).slice(0, 24)) + '（' + esc(p.credit.license) + '）</figcaption></figure>'; }).join('') + '</div>';
+}
 
 /* ---------- 予約：各社の予約サイトへ、行き先・日にち・人数を入れて飛ぶ ----------
    どのサイトとも契約や API 連携はしていない。公開されている検索ページの URL に条件を入れて開くだけ。
@@ -6610,6 +6653,30 @@ function mapLocateAll(t){
     locateDay(t, d, function(f, n){ found += f; total += n; var mp = document.getElementById('map-locate'); if (mp) mp.outerHTML = mapLocateNote(t); step(); });
   };
   step();
+}
+
+/* しおり用の止まった地図：幅・高さ（px）に合わせて全部の日の道のりが入るように描く */
+function staticMap(t, w, h){
+  var pts = mapPoints(t); if (pts.length < 2) return '';
+  var la = pts.map(function(p){ return p.lat; }), lo = pts.map(function(p){ return p.lng; });
+  var n = Math.max.apply(null, la), s = Math.min.apply(null, la), e = Math.max.apply(null, lo), wv = Math.min.apply(null, lo), z = 16;
+  while (z > 3 && (m2x(e, z) - m2x(wv, z) > w - 60 || m2y(s, z) - m2y(n, z) > h - 60)) z--;
+  var cx = (m2x(e, z) + m2x(wv, z)) / 2, cy = (m2y(s, z) + m2y(n, z)) / 2, ox = cx - w / 2, oy = cy - h / 2, N = Math.pow(2, z), tiles = '';
+  for (var tx = Math.floor(ox / 256); tx <= Math.floor((ox + w) / 256); tx++) for (var ty = Math.floor(oy / 256); ty <= Math.floor((oy + h) / 256); ty++) {
+    if (ty < 0 || ty >= N) continue;
+    tiles += '<img src="https://tile.openstreetmap.org/' + z + '/' + (((tx % N) + N) % N) + '/' + ty + '.png" alt="" style="left:' + Math.round(tx * 256 - ox) + 'px;top:' + Math.round(ty * 256 - oy) + 'px">';
+  }
+  var lines = '', pins = '';
+  for (var d = 1; d <= t.days; d++) {
+    var dp = pts.filter(function(p){ return p.d === d; }), st = dayStyle(d);
+    var xy = dp.map(function(p){ return [m2x(p.lng, z) - ox, m2y(p.lat, z) - oy]; });
+    if (xy.length > 1) {
+      var pl = xy.map(function(q){ return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' ');
+      lines += '<polyline points="' + pl + '" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><polyline points="' + pl + '" fill="none" stroke="' + st.c + '" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="' + st.dash + '"/>';
+    }
+    xy.forEach(function(q, i){ pins += '<g transform="translate(' + q[0].toFixed(1) + ',' + q[1].toFixed(1) + ')"><circle r="9" fill="' + st.c + '" stroke="#fff" stroke-width="2"/><text y="3.6" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">' + (i + 1) + '</text></g>'; });
+  }
+  return '<div class="bk-map" style="width:' + w + 'px;height:' + h + 'px">' + tiles + '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true">' + lines + pins + '</svg><span class="bk-map__attr">© OpenStreetMap contributors</span></div>';
 }
 
 /* ---------- おまかせで下書き ----------

@@ -139,3 +139,27 @@ function mapLocateAll(t){
   };
   step();
 }
+
+/* しおり用の止まった地図：幅・高さ（px）に合わせて全部の日の道のりが入るように描く */
+function staticMap(t, w, h){
+  var pts = mapPoints(t); if (pts.length < 2) return '';
+  var la = pts.map(function(p){ return p.lat; }), lo = pts.map(function(p){ return p.lng; });
+  var n = Math.max.apply(null, la), s = Math.min.apply(null, la), e = Math.max.apply(null, lo), wv = Math.min.apply(null, lo), z = 16;
+  while (z > 3 && (m2x(e, z) - m2x(wv, z) > w - 60 || m2y(s, z) - m2y(n, z) > h - 60)) z--;
+  var cx = (m2x(e, z) + m2x(wv, z)) / 2, cy = (m2y(s, z) + m2y(n, z)) / 2, ox = cx - w / 2, oy = cy - h / 2, N = Math.pow(2, z), tiles = '';
+  for (var tx = Math.floor(ox / 256); tx <= Math.floor((ox + w) / 256); tx++) for (var ty = Math.floor(oy / 256); ty <= Math.floor((oy + h) / 256); ty++) {
+    if (ty < 0 || ty >= N) continue;
+    tiles += '<img src="https://tile.openstreetmap.org/' + z + '/' + (((tx % N) + N) % N) + '/' + ty + '.png" alt="" style="left:' + Math.round(tx * 256 - ox) + 'px;top:' + Math.round(ty * 256 - oy) + 'px">';
+  }
+  var lines = '', pins = '';
+  for (var d = 1; d <= t.days; d++) {
+    var dp = pts.filter(function(p){ return p.d === d; }), st = dayStyle(d);
+    var xy = dp.map(function(p){ return [m2x(p.lng, z) - ox, m2y(p.lat, z) - oy]; });
+    if (xy.length > 1) {
+      var pl = xy.map(function(q){ return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' ');
+      lines += '<polyline points="' + pl + '" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><polyline points="' + pl + '" fill="none" stroke="' + st.c + '" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="' + st.dash + '"/>';
+    }
+    xy.forEach(function(q, i){ pins += '<g transform="translate(' + q[0].toFixed(1) + ',' + q[1].toFixed(1) + ')"><circle r="9" fill="' + st.c + '" stroke="#fff" stroke-width="2"/><text y="3.6" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">' + (i + 1) + '</text></g>'; });
+  }
+  return '<div class="bk-map" style="width:' + w + 'px;height:' + h + 'px">' + tiles + '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true">' + lines + pins + '</svg><span class="bk-map__attr">© OpenStreetMap contributors</span></div>';
+}

@@ -66,12 +66,24 @@ function bkSections(t, paper){
     sc.push(blk(bkH2('日程') + '<div class="bk-legend">' + (ids.length ? catLegend(ids) : '') + lineLegend(usedLines(t)) + '</div>', {kwn:true}));
     for (var dd = 1; dd <= t.days; dd++) {
       var dt = dayDate(t, dd), title = t.dayTitles[dd] || '';
-      var head = '<h3 class="bk-day__h"><span class="bk-day__no">' + dd + '日目</span>' + (dt ? '<span class="num bk-day__date">' + md(dt) + '</span>' : '') + (title ? '<span class="bk-day__title">' + esc(title) + '</span>' : '');
+      var head = '<h3 class="bk-day__h" style="--day-c:' + dayStyle(dd).c + '"><span class="bk-day__no"><b class="num">' + dd + '</b>日目</span>' + (dt ? '<span class="num bk-day__date">' + md(dt) + '</span>' : '') + (title ? '<span class="bk-day__title">' + esc(title) + '</span>' : '');
       sc.push(blk(head + '</h3>', {kwn:true}));
+      if (b.photos) { var dph = bkPhotoStrip(t.items.filter(function(x){ return x.day === dd && x.photo && x.photo.src && x.photo.credit; }).slice(0, 3).map(function(x){ return {src:x.photo.src, credit:x.photo.credit, name:x.title}; })); if (dph) sc.push(blk(dph, {kwn:true})); }
       var cont = head + '<span class="bk-day__cont">つづき</span></h3>';
       dayTimeline(t, dd).forEach(function(r){ sc.push(blk(r, {cont:cont})); });
     }
     add('schedule', '日程', sc);
+  }
+
+  /* 旅の地図：位置の分かる予定を日ごとの線でつなぐ（OpenStreetMap のタイル） */
+  if (b.map) {
+    var mw = Math.round((P.w - P.pad[1] - P.pad[3]) * 3.7795), mh = Math.round(Math.min(P.fill * 0.62, (P.w - P.pad[1] - P.pad[3]) * 0.85) * 3.7795), sm = staticMap(t, mw, mh);
+    if (sm) {
+      var days = []; for (var md0 = 1; md0 <= t.days; md0++) if (mapPoints(t).some(function(p){ return p.d === md0; })) days.push(md0);
+      var lg = '<ul class="bk-map__legend">' + days.map(function(d){ var st = dayStyle(d); return '<li><svg width="26" height="8" aria-hidden="true"><line x1="1" y1="4" x2="25" y2="4" stroke="' + st.c + '" stroke-width="3" stroke-linecap="round" stroke-dasharray="' + st.dash + '"/></svg>' + d + '日目（' + st.name + '）</li>'; }).join('') + '</ul>';
+      var pl = '<ol class="bk-map__list">' + days.map(function(d){ return '<li><b>' + d + '日目</b> ' + mapPoints(t).filter(function(p){ return p.d === d; }).map(function(p, i){ return '<span class="num">' + (i + 1) + '</span> ' + esc(p.title); }).join('　') + '</li>'; }).join('') + '</ol>';
+      add('map', '旅の地図', [blk(bkH2('旅の地図', '番号は日程の順。線は直線でつないだ目安'), {kwn:true}), blk(sm + lg), blk(pl)]);
+    }
   }
 
   if (b.stays && t.stays.length) {
@@ -153,7 +165,7 @@ function bkSections(t, paper){
   var openWish = t.wishes.filter(function(w){ return !w.day; });
   if (b.wishes && openWish.length) {
     var wl = [blk(bkH2('行きたい所', '時間があれば・雨の日に'), {kwn:true})];
-    openWish.forEach(function(w){ wl.push(blk('<div class="bk-wish"><span class="bk-box" aria-hidden="true"></span><div><p class="bk-item__title">' + esc(w.name) + (w.rainy ? '<span class="bk-tag">雨の日も行ける</span>' : '') + '</p>' + (w.place || w.note ? '<p class="bk-item__desc">' + esc([w.place, w.note].filter(Boolean).join(' · ')) + '</p>' : '') + '</div></div>')); });
+    openWish.forEach(function(w){ wl.push(blk('<div class="bk-wish"><span class="bk-box" aria-hidden="true"></span>' + (b.photos && w.photo && w.photo.src && w.photo.credit ? '<img class="bk-wish__img" src="' + esc(bigThumb(w.photo.src).replace('/500px-', '/250px-')) + '" alt="">' : '') + '<div><p class="bk-item__title">' + esc(w.name) + (w.rainy ? '<span class="bk-tag">雨の日も行ける</span>' : '') + '</p>' + (w.place || w.note ? '<p class="bk-item__desc">' + esc([w.place, w.note].filter(Boolean).join(' · ')) + '</p>' : '') + (b.photos && w.photo && w.photo.credit ? '<p class="bk-credit">写真：' + esc(String(w.photo.credit.artist).slice(0, 30)) + '（' + esc(w.photo.credit.license) + '）</p>' : '') + '</div></div>')); });
     add('wishes', '行きたい所', wl);
   }
 
@@ -200,7 +212,9 @@ function coverRoute(t){
 }
 function bkCover(t){
   var names = memberNames(t), st = t.coverStyle || 'band', col = coverCss(t.cover);
-  var photo = t.coverPhoto && /^data:image\//.test(t.coverPhoto) ? '<div class="cover-photo"><img src="' + esc(t.coverPhoto) + '" alt=""></div>' : '';
+  var di = destImg[(t.destination || '').trim()];
+  var photo = t.coverPhoto && /^data:image\//.test(t.coverPhoto) ? '<div class="cover-photo"><img src="' + esc(t.coverPhoto) + '" alt=""></div>'
+    : t.booklet.photos && di && di.status === 'ok' ? '<div class="cover-photo"><img src="' + esc(di.src) + '" alt=""></div><p class="cover-credit">写真：' + esc(String(di.credit.artist).slice(0, 40)) + '（' + esc(di.credit.license) + '、Wikimedia Commons）</p>' : '';
   var meta = '<dl class="cover-meta">' +
       '<dt>日にち</dt><dd><span class="num">' + esc(tripRange(t, true)) + '</span>' + NB + NB + esc(nightsLabel(t.days)) + '</dd>' +
       (t.destination ? '<dt>行き先</dt><dd>' + esc(t.destination) + '</dd>' : '') +
@@ -391,3 +405,9 @@ window.addEventListener('afterprint', function(){
   if (themeBeforePrint) document.documentElement.setAttribute('data-theme', themeBeforePrint);
   else document.documentElement.removeAttribute('data-theme');
 });
+
+/* 予定の写真を 3 枚まで横に並べる（作者とライセンスを下に） */
+function bkPhotoStrip(ph){
+  if (!ph.length) return '';
+  return '<div class="bk-photos-strip bk-photos-strip--' + ph.length + '">' + ph.map(function(p){ return '<figure><img src="' + esc(bigThumb(p.src)) + '" alt=""><figcaption><b>' + esc(p.name) + '</b> 写真：' + esc(String(p.credit.artist).slice(0, 24)) + '（' + esc(p.credit.license) + '）</figcaption></figure>'; }).join('') + '</div>';
+}
