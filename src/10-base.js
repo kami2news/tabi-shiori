@@ -271,6 +271,7 @@ function route(){
     }
   } else if (p[0] === 'search') { ui.view = 'search'; ui.tripId = null; }
   else if (p[0] === 'about') { ui.view = 'about'; ui.tripId = null; }
+  else if (p[0] === 'find') { ui.view = 'find'; ui.tripId = null; ui.findTrip = p[1] || null; if (ui.findTrip && find(data.trips, ui.findTrip)) findFromTrip(find(data.trips, ui.findTrip)); else ui.findTrip = null; }
   else { ui.view = 'list'; ui.tripId = null; }
   render();
 }

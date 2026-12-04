@@ -374,7 +374,7 @@ function panelInfo(t){
     '<div class="form-body info-form">' +
     field('info-title', '旅の名前', '<input class="km1-input" id="info-title" data-bind="title" value="' + esc(t.title) + '" aria-describedby="info-title-hint">', '例：金沢 2泊3日') +
     field('info-theme', '旅のテーマ', '<input class="km1-input" id="info-theme" data-bind="theme" value="' + esc(t.theme || '') + '" aria-describedby="info-theme-hint">', 'しおりの表紙に載ります。例：冬の北陸でおいしいものを食べる旅') +
-    field('info-dest', '行き先', '<input class="km1-input" id="info-dest" data-bind="destination" value="' + esc(t.destination) + '">') +
+    field('info-dest', '行き先', '<input class="km1-input" id="info-dest" data-bind="destination" value="' + esc(t.destination) + '" aria-describedby="info-dest-hint">', '例：石川県金沢市。迷ったら<a class="km1-link" href="#find-' + esc(t.id) + '">行き先から探す</a>（この旅の時期と日数で探します）') +
     '<div class="frow">' +
       field('info-start', '出発日', '<input type="date" class="km1-input" id="info-start" data-bind="start" value="' + esc(t.start) + '">') +
       field('info-end', '最終日', '<input type="date" class="km1-input" id="info-end" data-bind="end" value="' + esc(e) + '" aria-describedby="info-end-hint">') +

@@ -76,6 +76,10 @@ async def route(r):
         return await r.fulfill(status=200, content_type='application/json', body=json.dumps([{"lat": "36.5613", "lon": "136.6562", "display_name": "金沢市, 石川県, 日本", "address": {"state": "石川県"}}]), headers=CORS)
     if 'wikidata' in u:
         return await r.fulfill(status=200, content_type='application/json', body=json.dumps(WDL if 'props=labels' in u else WD), headers=CORS)
+    if 'wikipedia' in u and 'pithumbsize=640' in u:
+        return await r.fulfill(status=200, content_type='application/json', body=json.dumps({"query": {"pages": [{"title": "草津温泉", "pageimage": "K.jpg", "thumbnail": {"source": "https://upload.wikimedia.org/wikipedia/commons/thumb/k/k/K.jpg/640px-K.jpg"}}]}}), headers=CORS)
+    if 'wikipedia' in u and 'prop=imageinfo' in u and 'File%3AK.jpg' in u:
+        return await r.fulfill(status=200, content_type='application/json', body=json.dumps(dict(IMG, query=dict(IMG['query'], normalized=[{"from": "File:K.jpg", "to": "ファイル:K.jpg"}]))), headers=CORS)
     if 'wikipedia' in u and 'prop=imageinfo' in u:
         return await r.fulfill(status=200, content_type='application/json', body=json.dumps(IMG), headers=CORS)
     if 'wikipedia' in u:
@@ -297,6 +301,29 @@ async def main():
         itc = await pg.inner_text('.itc-list')
         check('行程表の宿泊に出る', itc.count('ホテル金沢') >= 2 and '未定' not in itc, itc[:300])
         await pg.click('.km1-seg [data-view=day]'); await pg.wait_for_timeout(100)
+
+        # 行き先から探す
+        await pg.goto(URL + '#find'); await pg.wait_for_timeout(300)
+        check('行き先から探す：候補が並ぶ', await pg.locator('.fcard').count() == 12)
+        await pg.click('.fpick:has-text("温泉")'); await pg.wait_for_timeout(150)
+        await pg.select_option('#find-month', '12'); await pg.select_option('#find-days', '3'); await pg.select_option('#find-from', '神奈川県'); await pg.wait_for_timeout(600)
+        names = await pg.eval_on_selector_all('.fcard__name', 'es=>es.map(e=>e.firstChild.textContent)')
+        onall = await pg.eval_on_selector_all('.fcard', 'es=>es.every(e=>[...e.querySelectorAll(".fchip--on")].some(c=>c.textContent==="温泉"))')
+        check('テーマで絞り、全部が温泉のある所', onall and len(names) > 5, names)
+        c1 = await pg.inner_text('.fcard >> nth=0')
+        check('例年の見どころと距離の目安', '例年 12 月' in c1 and '直線' in c1 and 'km' in c1, c1)
+        check('写真に作者を出す（自由に使えるものだけ）', '写真：Taro' in c1 and 'CC BY-SA' in c1, c1)
+        check('並びの決め方（広告なし）を書く', '掲載料による順位付けはしていません' in await pg.inner_text('.find'))
+        await pg.click('.fcard >> nth=0 >> [data-act=find-pick]'); await pg.wait_for_timeout(200)
+        dv = await pg.input_value('#t-dest'); tv = await pg.input_value('#t-title')
+        check('選ぶと、行き先と日数を入れて旅をつくる', dv == '群馬県草津町' and '2泊3日' in tv, (dv, tv))
+        await pg.click('.dlg [data-dlg=cancel]'); await pg.wait_for_timeout(100)
+        await pg.goto(URL + '#find-rt000001'); await pg.wait_for_timeout(300)
+        mv = await pg.input_value('#find-month')
+        check('旅から開くと、その旅の時期で探す', mv == '3', mv)
+        await pg.click('.fcard >> nth=0 >> [data-act=find-pick]'); await pg.wait_for_timeout(300)
+        dd = await pg.evaluate("JSON.parse(localStorage.getItem('tabi-shiori:draft')).data.trips.filter(function(x){return x.id==='rt000001'})[0].destination")
+        check('旅の行き先にする', dd != '石川県金沢市' and '#trip-rt000001-info' in pg.url, (dd, pg.url))
 
         # 版の読み替え（版 1 の書き出しを読み込む）
         old = {"app": "tabi-shiori", "version": 1, "trips": [{"id": "abcd1234", "title": "古い旅", "days": 1, "members": [{"id": "m1", "name": "A"}, {"id": "m2", "name": "B"}],

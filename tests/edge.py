@@ -49,7 +49,7 @@ async def main():
                     await pg.goto(URL + '#trip-%s-%s' % (tid, t)); await pg.wait_for_timeout(1200 if t in ('wish', 'recommend') else 250)
                     o = await overflow(pg, t)
                     if o[0] > o[1] + 1 or o[2]: bad.append((t, o))
-            for h in ('#', '#about', '#shiori-' + sid):
+            for h in ('#', '#about', '#find', '#find-' + sid, '#shiori-' + sid):
                 await pg.goto(URL + h); await pg.wait_for_timeout(600)
                 o = await overflow(pg, h)
                 if o[0] > o[1] + 1: bad.append((h, o))

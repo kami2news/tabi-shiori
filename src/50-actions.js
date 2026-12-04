@@ -34,6 +34,8 @@ document.addEventListener('click', function(e){
   switch (act) {
     case 'save': save(); break;
     case 'new-trip': newTripDialog(); break;
+    case 'find-pick': findPick(parseInt(el.dataset.i, 10)); break;
+    case 'find-more': findState().shown += 12; focusAfter = '.fgrid > li:nth-child(' + (findState().shown - 11) + ') [data-act=find-pick]'; render(); break;
     case 'sample': var s = sampleTrip(); data.trips.push(s); commit(); go('#trip-' + s.id + '-schedule'); toast('見本の旅を入れました。自由に書き換えたり、削除したりできます。', {kind:'success'}); break;
     case 'export': exportDialog(); break;
     case 'import': importDialog(); break;

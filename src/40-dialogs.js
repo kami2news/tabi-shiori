@@ -242,11 +242,12 @@ function contactDialog(t, c){
 }
 
 /* 旅を追加 */
-function newTripDialog(){
+function newTripDialog(pre){
+  pre = pre || {};
   openDialog({
     title: '旅を追加', submitLabel: '旅を追加',
-    body: field('t-title', '旅の名前', '<input class="km1-input" id="t-title" name="title" aria-describedby="t-title-hint">', '例：金沢 2泊3日', null, true) +
-      field('t-dest', '行き先', '<input class="km1-input" id="t-dest" name="destination" aria-describedby="t-dest-hint">', '例：石川県金沢市') +
+    body: field('t-title', '旅の名前', '<input class="km1-input" id="t-title" name="title" value="' + esc(pre.title || '') + '" aria-describedby="t-title-hint">', '例：金沢 2泊3日', null, true) +
+      field('t-dest', '行き先', '<input class="km1-input" id="t-dest" name="destination" value="' + esc(pre.destination || '') + '" aria-describedby="t-dest-hint">', '例：石川県金沢市。決まっていなければ<a class="km1-link" href="#find">行き先から探す</a>') +
       '<div class="frow">' + field('t-start', '出発日', '<input type="date" class="km1-input" id="t-start" name="start" aria-describedby="t-start-hint">', '', null, true) +
       field('t-end', '最終日', '<input type="date" class="km1-input" id="t-end" name="end" aria-describedby="t-end-hint">', '日帰りなら出発日と同じ日', null, true) + '</div>' +
       field('t-members', '参加する人', '<input class="km1-input" id="t-members" name="members" aria-describedby="t-members-hint">', '「、」で区切ります。例：あや、けい、みお'),

@@ -72,6 +72,7 @@ function renderSide(){
   var h = '<div class="sec-head"><h1 class="sec-title">旅の一覧</h1><span class="sec-count">' + list.length + '</span>' +
     '<span class="sec-head__end"><button type="button" class="km1-btn' + (ui.view === 'list' ? ' km1-btn--primary' : '') + '" data-act="new-trip" id="new-trip">' + icon('add') + '旅を追加</button></span></div>';
   if (list.length) h += '<form class="search-box search-box--side" role="search" data-form="side-search"><label class="sr" for="side-q">すべての旅から探す</label>' + icon('search') + '<input type="search" class="km1-input" id="side-q" name="q" value="' + esc(ui.q || '') + '" placeholder="予定・場所・持ち物を探す" autocomplete="off" enterkeyhint="search"></form>';
+  h += '<a class="km1-btn km1-btn--sm km1-btn--subtle side-find" href="#find"' + (ui.view === 'find' ? ' aria-current="page"' : '') + '>' + icon('location') + '行き先から探す</a>';
   var ongoing = list.filter(function(x){ return todayDay(x); })[0];
   if (ongoing) {
     var od = todayDay(ongoing);
@@ -106,6 +107,7 @@ function renderMain(){
   if (ui.view === 'booklet' && t) return renderBooklet(t);
   if (ui.view === 'search') return renderSearch();
   if (ui.view === 'about') return renderAbout();
+  if (ui.view === 'find') return renderFind();
   if (ui.view === 'shared') return renderShared();
   if (!t && !data.trips.length) return renderWelcome();
   if (!t) {
@@ -152,7 +154,8 @@ function renderWelcome(){
     '<h1 class="welcome__title" id="welcome-title">旅の計画から、<br>手に持てるしおりまで。</h1>' +
     '<p class="welcome__lead">予定を書いていくだけで、行程表・持ち物・予算・宿の連絡先をまとめた冊子になります。登録はいりません。無料で、広告もありません。データはこの端末の中だけに置きます。</p>' +
     '<div class="welcome__actions"><button type="button" class="km1-btn km1-btn--primary km1-btn--lg" data-act="new-trip" id="hero-new">' + icon('add') + '旅をつくる</button>' +
-    '<button type="button" class="km1-btn km1-btn--lg" data-act="sample" id="hero-sample">見本の旅（金沢 2泊3日）を開く</button></div>' +
+    '<a class="km1-btn km1-btn--lg" href="#find" id="hero-find">' + icon('search') + '行き先から探す</a>' +
+    '<button type="button" class="km1-btn km1-btn--lg km1-btn--subtle" data-act="sample" id="hero-sample">見本の旅（金沢 2泊3日）を開く</button></div>' +
     '<p class="welcome__fine">旅行業者ではありません。予約は各社のサイトで直接行います。<a class="km1-link" href="#about">このサイトについて</a></p></div>' + mini + '</section>' +
     '<section class="sec" aria-labelledby="steps-title"><div class="sec-head"><h2 class="sec-title" id="steps-title">3 つの段階で仕上がります</h2></div><ol class="steps">' +
     steps.map(function(r, i){ return '<li class="step"><span class="step__no num">' + (i + 1) + '</span><span class="step__title">' + r[1] + '</span><span class="step__desc">' + r[2] + '</span></li>'; }).join('') + '</ol></section>' +
