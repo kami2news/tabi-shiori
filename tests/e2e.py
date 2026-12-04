@@ -392,6 +392,24 @@ async def main():
         so = await pg.inner_text('.sos')
         check('もしものとき：119・110・近くの病院・ハザードマップ・警報', '119' in so and '110' in so and await pg.locator('.sos a[href*="disaportal.gsi.go.jp"]').count() == 1 and await pg.locator('.sos a[href*="query=%E6%95%91%E6%80%A5%E7%97%85%E9%99%A2"]').count() == 1 and '乾燥注意報' in so, so[:300])
 
+        # 行った場所の地図・次の旅への引き継ぎ・フォトブック
+        await pg.evaluate("""(()=>{var d=JSON.parse(localStorage.getItem('tabi-shiori:draft'));d.data.trips.push({id:'past0001',title:'去年の京都',destination:'京都府京都市',start:'2025-11-01',days:2,members:[{id:'mm01',name:'あや'}],
+          packing:[{id:'pk01',group:'衣類',name:'上着',done:true,doneBy:{}}],rules:[{id:'ru01',text:'時間を守る'}],record:{days:{'1':{text:'紅葉がきれい',weather:'sunny',photos:[]}},review:'嵐山',next:'朝早く出る'},items:[]});localStorage.setItem('tabi-shiori:draft',JSON.stringify(d));})()""")
+        await pg.goto(URL + '#visited'); await pg.reload(); await pg.wait_for_timeout(400)
+        vs = await pg.inner_text('.visited')
+        check('行った場所の地図：終わった旅の都道府県を数え、これからの旅は別に', '1 / 47' in vs.replace('\n', ' ') and '京都府' in vs and '石川県' in vs and await pg.locator('.vt--went').count() == 1 and await pg.locator('.vt--plan').count() >= 1, vs[:300])
+        await pg.goto(URL + '#trip-past0001-record'); await pg.wait_for_timeout(300)
+        await pg.click('#carry'); await pg.wait_for_timeout(150)
+        await pg.fill('#cr-title', '次の京都'); await pg.fill('#cr-start', '2027-11-01'); await pg.fill('#cr-end', '2027-11-02')
+        await pg.click('.dlg button[type=submit]'); await pg.wait_for_timeout(500)
+        nt = await pg.evaluate("(function(){var t=JSON.parse(localStorage.getItem('tabi-shiori:draft')).data.trips.filter(function(x){return x.title==='次の京都'})[0];return t?[t.members.length,t.packing.length,t.packing[0].done,t.rules.length,t.notes[0].body].join(','):''})()")
+        check('次の旅への引き継ぎ（人・持ち物は印を外して・きまり・次に生かすこと）', nt == '1,1,false,1,朝早く出る', nt)
+        await pg.goto(URL + '#photobook-past0001'); await pg.wait_for_timeout(400)
+        pbn = await pg.locator('.pb-page').count(); pbt = await pg.inner_text('.pb')
+        check('フォトブック：表紙・日ごと・ふりかえりのページ', pbn == 3 and '去年の京都' in pbt and '紅葉がきれい' in pbt and '嵐山' in pbt, (pbn, pbt[:200]))
+        await pg.click('[data-act=pb-paper][data-paper=a4]'); await pg.wait_for_timeout(200)
+        check('フォトブック：A4 に切り替え', await pg.locator('.pb--a4').count() == 1)
+
         # 行き先から探す
         await pg.goto(URL + '#find'); await pg.wait_for_timeout(300)
         check('行き先から探す：候補が並ぶ', await pg.locator('.fcard').count() == 12)

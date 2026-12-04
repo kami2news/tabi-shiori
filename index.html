@@ -2655,6 +2655,63 @@ section.drop-day{outline:2px dashed var(--brand);outline-offset:4px;border-radiu
 .sos-tel__s{font-size:12px;color:var(--ink-secondary)}
 .sos-near{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:var(--space-sm)}
 .sos-btn{justify-content:center}
+.side-links{display:flex;flex-wrap:wrap;gap:var(--space-xs);margin:var(--space-sm) 0 0}
+.side-links .side-find{margin:0}
+.rec-tools{display:flex;flex-wrap:wrap;gap:var(--space-sm)}
+/* 行った場所の地図 */
+.visited__count{margin:0 0 var(--space-md);font:600 16px/24px var(--font-sans)}
+.visited__count .num{font-size:36px;color:var(--brand-ink)}
+.visited__map{max-width:640px}
+.visited__map svg{display:block;width:100%;height:auto}
+.vt rect{fill:var(--surface);stroke:var(--stroke)}
+.vt text{font:600 10px var(--font-sans);fill:var(--ink-secondary)}
+.vt--went rect:first-of-type{fill:var(--brand);stroke:var(--brand)}
+.vt--went text{fill:var(--on-brand)}
+.vt--plan rect{stroke:var(--brand);stroke-width:2;stroke-dasharray:4 3}
+.vt--plan text{fill:var(--brand-ink)}
+.visited__legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:var(--space-sm) 0 var(--space-lg);font-size:13px;color:var(--ink-secondary)}
+.vl{display:inline-block;width:16px;height:16px;border:1px solid var(--stroke);border-radius:3px;background:var(--surface);vertical-align:middle}
+.vl--went{border-color:var(--brand);background:var(--brand) repeating-linear-gradient(45deg,transparent 0 4px,rgba(255,255,255,.35) 4px 6px)}
+.vl--plan{border:2px dashed var(--brand)}
+/* フォトブック */
+.app[data-view="photobook"] .side{display:none}
+.app[data-view="photobook"] .main{padding:0}
+.pb-wrap{padding:var(--space-md)}
+.pb{display:flex;flex-direction:column;align-items:center;gap:24px;padding:16px 0 48px}
+.pb-page{--pw:148mm;--ph:210mm;position:relative;display:flex;flex-direction:column;width:var(--pw);height:var(--ph);padding:10mm;background:#fff;color:#1b1b1b;box-shadow:0 2px 8px rgba(0,0,0,.18);overflow:hidden;box-sizing:border-box}
+.pb--a4 .pb-page{--pw:210mm;--ph:297mm;padding:14mm}
+.pb-cover{padding:0}
+.pb-cover__ph{flex:1 1 auto;min-height:0;background:#e8eaf3 repeating-linear-gradient(135deg,#dfe2f0 0 10px,#e8eaf3 10px 20px)}
+.pb-cover__ph img{display:block;width:100%;height:100%;object-fit:cover}
+.pb-cover__text{flex:none;padding:8mm 10mm 10mm;border-top:3mm solid #10218B}
+.pb-cover__dates{margin:0;font:600 11pt/1.4 var(--font-sans);color:#10218B}
+.pb-cover__title{margin:2mm 0;font:700 24pt/1.25 var(--font-sans)}
+.pb--a4 .pb-cover__title{font-size:32pt}
+.pb-cover__dest,.pb-cover__who{margin:0;font:400 11pt/1.5 var(--font-sans);color:#444}
+.pb-day{display:flex;align-items:center;gap:3mm;margin:0 0 4mm}
+.pb-day__n{display:inline-flex;align-items:center;justify-content:center;width:10mm;height:10mm;border-radius:50%;background:var(--day-c,#10218B);color:#fff;font:700 13pt/1 var(--font-sans)}
+.pb-day__t{font:600 13pt/1.3 var(--font-sans)}
+.pb-text{margin:0 0 4mm;font:400 10.5pt/1.7 var(--font-sans);white-space:pre-wrap}
+.pb-grid{flex:1 1 auto;min-height:0;display:grid;gap:3mm}
+.pb-grid--1{grid-template:1fr/1fr}
+.pb-grid--2{grid-template:1fr 1fr/1fr}
+.pb-grid--3{grid-template:1.4fr 1fr/1fr 1fr}
+.pb-grid--3 .pb-fig--big{grid-column:1/3}
+.pb-grid--4{grid-template:1fr 1fr/1fr 1fr}
+.pb-fig{display:flex;flex-direction:column;min-height:0;margin:0}
+.pb-fig img{flex:1 1 auto;min-height:0;width:100%;object-fit:cover;background:#eee}
+.pb-fig figcaption{flex:none;padding-top:1mm;font:400 9pt/1.4 var(--font-sans);color:#444}
+.pb-fig.is-missing img{visibility:hidden}
+.pb-end h2{margin:0 0 6mm;padding-bottom:2mm;border-bottom:2px solid #10218B;font:700 16pt/1.3 var(--font-sans)}
+.pb-end h3{margin:4mm 0 2mm;font:600 11pt/1.4 var(--font-sans)}
+@media print{
+  .pb-wrap{padding:0}
+  .pb{display:block;padding:0;gap:0}
+  .pb-page{box-shadow:none;margin:0;break-after:page;break-inside:avoid}
+  .pb>:last-child{break-after:auto}
+  .pb-cover__text,.pb-day__n,.pb-cover__ph{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}
+@media (max-width:640px){.pb{zoom:.6}}
 </style>
 </head>
 <body>
@@ -2936,6 +2993,8 @@ function route(){
       if (prevTrip !== ui.tripId && ui.tab === 'schedule' && todayDay(trip())) { ui.scrollToday = true; ui.schedView = 'day'; }
       ui.lastTrip = ui.tripId;
     }
+  } else if (p[0] === 'photobook' && p[1] && find(data.trips, p[1])) { ui.view = 'photobook'; ui.tripId = p[1];
+  } else if (p[0] === 'visited') { ui.view = 'visited'; ui.tripId = null;
   } else if ((p[0] === 'today' || p[0] === 'sos') && p[1] && find(data.trips, p[1])) {
     ui.view = p[0]; ui.tripId = p[1]; ui.todayDay = parseInt(p[2], 10) || 0;
   } else if (p[0] === 'search') { ui.view = 'search'; ui.tripId = null; }
@@ -3020,7 +3079,8 @@ function renderSide(){
   var h = '<div class="sec-head"><h1 class="sec-title">旅の一覧</h1><span class="sec-count">' + list.length + '</span>' +
     '<span class="sec-head__end"><button type="button" class="km1-btn' + (ui.view === 'list' ? ' km1-btn--primary' : '') + '" data-act="new-trip" id="new-trip">' + icon('add') + '旅を追加</button></span></div>';
   if (list.length) h += '<form class="search-box search-box--side" role="search" data-form="side-search"><label class="sr" for="side-q">すべての旅から探す</label>' + icon('search') + '<input type="search" class="km1-input" id="side-q" name="q" value="' + esc(ui.q || '') + '" placeholder="予定・場所・持ち物を探す" autocomplete="off" enterkeyhint="search"></form>';
-  h += '<a class="km1-btn km1-btn--sm km1-btn--subtle side-find" href="#find"' + (ui.view === 'find' ? ' aria-current="page"' : '') + '>' + icon('location') + '行き先から探す</a>';
+  h += '<div class="side-links"><a class="km1-btn km1-btn--sm km1-btn--subtle side-find" href="#find"' + (ui.view === 'find' ? ' aria-current="page"' : '') + '>' + icon('location') + '行き先から探す</a>' +
+    '<a class="km1-btn km1-btn--sm km1-btn--subtle side-find" href="#visited"' + (ui.view === 'visited' ? ' aria-current="page"' : '') + '>' + icon('map') + '行った場所の地図</a></div>';
   var ongoing = list.filter(function(x){ return todayDay(x); })[0];
   if (ongoing) {
     var od = todayDay(ongoing);
@@ -3058,6 +3118,8 @@ function renderMain(){
   if (ui.view === 'find') return renderFind();
   if (ui.view === 'vote') return renderVote();
   if (ui.view === 'today') return renderToday();
+  if (ui.view === 'visited') return renderVisited();
+  if (ui.view === 'photobook') return renderPhotobook();
   if (ui.view === 'sos') return renderSos();
   if (ui.view === 'shared') return renderShared();
   if (!t && !data.trips.length) return renderWelcome();
@@ -5217,7 +5279,7 @@ var EXT_SENDS = [
   {to:'OpenStreetMap Foundation（Nominatim）', what:'行き先の文字、予定の場所の名前、IP アドレス、開いたページの URL（リファラ）', why:'行き先と予定の場所の位置を調べるため。宿・お店の候補を集めるときは、まわりの範囲と種類も送る', when:'行き先を決めたとき、「場所の位置を調べる」「宿を集める」「お店を集める」を押したとき'},
   {to:'Wikimedia Foundation（Wikipedia・Wikidata・Wikimedia Commons）', what:'行き先の緯度・経度、行き先の都道府県と市町村の名前、IP アドレス、開いたページの URL', why:'まわりの観光地と、その公式サイト・文化財の指定・写真の作者、その都道府県の祭り・行事を調べるため', when:'行き先を決めたとき、「行きたい所」「おすすめ」タブを開いたとき、「行き先から探す」を開いたとき（候補の記事の名前だけを送り、選んだ条件や出発地は送らない）'},
   {to:'OpenStreetMap Foundation（地図のタイル）', what:'表示している範囲のタイルの番号（場所と縮尺が分かる）、IP アドレス、開いたページの URL（リファラ）', why:'「日程」の「地図」で、旅の道のりの下に地図を描くため', when:'「地図」を開いたとき、地図を動かしたとき'},
-  {to:'気象庁', what:'IP アドレス、開いたページの URL（送るのは地域の番号だけで、行き先の文字や日程は送らない）', why:'旅の日が 7 日以内のとき、週間天気予報を表示するため', when:'「日程」「おすすめ」タブを開いたとき'},
+  {to:'気象庁', what:'IP アドレス、開いたページの URL（送るのは地域の番号だけで、行き先の文字や日程は送らない）', why:'旅の日が 7 日以内のとき週間天気予報を、今日のモード・もしものときに警報・注意報を表示するため', when:'「日程」「おすすめ」タブ、今日のモード、もしものときを開いたとき'},
   {to:'Open-Meteo', what:'行き先の緯度・経度、IP アドレス、開いたページの URL', why:'その時期の過去 10 年の気温と雨の実績を出すため', when:'「日程」「おすすめ」タブを開いたとき（30 日間は端末に覚えた結果を使う）'},
   {to:'楽天グループ（楽天ウェブサービス）', what:'行き先の緯度・経度、旅の日程と人数、絞り込みの条件、IP アドレス、開いたページの URL', why:'空いている宿と料金を調べるため', when:'楽天のキーが入っていて、「予約・宿」タブを開いたとき（いまは使っていない）'},
   {to:'Anthropic（Claude）', what:'旅の中身（行き先・日程・予定・条件）', why:'「Claude に聞く」で提案を受けるため', when:'claude.ai の中で開き、「Claude に聞く」を押したとき'}
@@ -5230,6 +5292,8 @@ var DATA_SOURCES = [
   ['観光地の写真', 'Wikimedia Commons。写真ごとに作者とライセンスを表示し、表示できない写真は出さない', 'https://commons.wikimedia.org/'],
   ['地図（日程の「地図」）', 'OpenStreetMap のタイル（© OpenStreetMap contributors、ODbL）', 'https://www.openstreetmap.org/copyright'],
   ['位置・宿とお店の一覧', 'OpenStreetMap（© OpenStreetMap contributors、ODbL）', 'https://www.openstreetmap.org/copyright'],
+  ['気象警報・注意報', '気象庁ホームページの警報・注意報（発表をそのまま表示。名前と段階の変わった大雨などは、気象庁のページで確かめる形にしている）', 'https://www.jma.go.jp/bosai/warning/'],
+  ['祝日', '「国民の祝日に関する法律」に沿って、この端末で計算（春分・秋分は近似式。内閣府の発表で確かめる）', 'https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html'],
   ['天気予報', '気象庁ホームページの週間天気予報。旅のしおりが日付ごとに並べ替えて表示（編集の責任は旅のしおり）', 'https://www.jma.go.jp/bosai/forecast/'],
   ['過去の気候（予報ではない）', 'Open-Meteo（CC BY 4.0。非営利の利用は無料）', 'https://open-meteo.com/'],
   ['宿の空室と料金（キーがあるときだけ）', '楽天ウェブサービス', 'https://webservice.rakuten.co.jp/']
@@ -5921,6 +5985,9 @@ function panelRecord(t){
     if (!r.weather && !r.text && !r.photos.length) h += emptyRow('旅のあとに、行ったところやよかったこと、写真を残せます。');
     h += '</section>';
   }
+  h += '<section class="sec">' + secHead('残す・引き継ぐ') + '<div class="rec-tools"><a class="km1-btn" href="#photobook-' + esc(t.id) + '">' + icon('book') + 'フォトブックにして印刷</a>' +
+    (store.readOnly ? '' : '<button type="button" class="km1-btn" data-act="carry" id="carry">' + icon('copy') + '次の旅のひな形にする</button>') + '</div>' +
+    '<p class="sec-note">フォトブックは、写真を大きく並べた A5・A4 のページです。ひな形は、参加する人・持ち物・きまりなどを引き継いだ新しい旅をつくります。</p></section>';
   h += '<section class="sec">' + secHead('ふりかえり', {end:store.readOnly ? '' : '<button type="button" class="km1-btn km1-btn--sm" data-act="rec-review" id="rec-review">' + icon('edit') + (t.record.review || t.record.next ? '直す' : '書く') + '</button>'});
   h += t.record.review || t.record.next ? '<dl class="rec-review">' + (t.record.review ? '<dt>いちばんよかったこと</dt><dd>' + esc(t.record.review) + '</dd>' : '') + (t.record.next ? '<dt>次の旅に生かすこと</dt><dd>' + esc(t.record.next) + '</dd>' : '') + '</dl>' : emptyRow('旅全体の感想と、次の旅に生かすこと（持って行けばよかった物、もっと時間がほしかった所など）を残します。');
   return h + '</section><input type="file" accept="image/*" multiple class="sr" id="rec-file" tabindex="-1" aria-hidden="true">';
@@ -6199,6 +6266,117 @@ function renderSos(){
   return h;
 }
 setInterval(function(){ if (ui.view === 'today' && !document.querySelector('dialog[open]') && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) render(); }, 60000);
+
+/* ---------- 旅のあと：行った場所の地図、次の旅への引き継ぎ、フォトブック ---------- */
+
+/* ===== 行った場所の地図 =====
+   都道府県を同じ大きさの四角に置いた地図（タイルの地図）。行った所は塗りと斜線、これから行く所は点線の枠で、色だけに頼らない。 */
+var PREF_TILE = {'北海道':[13,0],'青森県':[13,1],'秋田県':[12,2],'岩手県':[13,2],'山形県':[12,3],'宮城県':[13,3],
+  '福井県':[8,4],'石川県':[9,4],'富山県':[10,4],'新潟県':[11,4],'福島県':[12,4],
+  '島根県':[3,5],'鳥取県':[4,5],'兵庫県':[5,5],'京都府':[6,5],'滋賀県':[7,5],'岐阜県':[8,5],'長野県':[9,5],'群馬県':[10,5],'栃木県':[11,5],'茨城県':[12,5],
+  '山口県':[2,6],'広島県':[3,6],'岡山県':[4,6],'大阪府':[5,6],'奈良県':[6,6],'三重県':[7,6],'愛知県':[8,6],'山梨県':[9,6],'埼玉県':[10,6],'東京都':[11,6],'千葉県':[12,6],
+  '福岡県':[1,7],'愛媛県':[3,7],'香川県':[4,7],'和歌山県':[6,7],'静岡県':[9,7],'神奈川県':[10,7],
+  '長崎県':[0,8],'佐賀県':[1,8],'大分県':[2,8],'高知県':[3,8],'徳島県':[4,8],'熊本県':[1,9],'宮崎県':[2,9],'鹿児島県':[1,10],'沖縄県':[0,11]};
+var PREF_RE = /(北海道|東京都|京都府|大阪府|青森県|岩手県|宮城県|秋田県|山形県|福島県|茨城県|栃木県|群馬県|埼玉県|千葉県|神奈川県|新潟県|富山県|石川県|福井県|山梨県|長野県|岐阜県|静岡県|愛知県|三重県|滋賀県|兵庫県|奈良県|和歌山県|鳥取県|島根県|岡山県|広島県|山口県|徳島県|香川県|愛媛県|高知県|福岡県|佐賀県|長崎県|熊本県|大分県|宮崎県|鹿児島県|沖縄県)/g;
+function tripPrefs(t){
+  var s = {}, add = function(x){ String(x || '').replace(PREF_RE, function(m){ s[m] = 1; return m; }); };
+  add(t.destination); t.stays.forEach(function(x){ add(x.name + ' ' + (x.address || '')); }); t.items.forEach(function(it){ if (it.cat !== 'move') add(it.place); });
+  return Object.keys(s);
+}
+function tripEnded(t){ var s = pd(t.start); return !!s && diffDays(addDays(s, t.days - 1), today()) > 0; }
+function visitedData(){
+  var went = {}, plan = {};
+  data.trips.forEach(function(t){ var ps = tripPrefs(t), ended = tripEnded(t); ps.forEach(function(p){ var m = ended ? went : plan; (m[p] = m[p] || []).push(t); }); });
+  return {went:went, plan:plan};
+}
+function renderVisited(){
+  var V = visitedData(), n = Object.keys(V.went).length, cell = 40, gap = 4, W = 14 * (cell + gap), H = 12 * (cell + gap);
+  var tiles = Object.keys(PREF_TILE).map(function(p){
+    var xy = PREF_TILE[p], x = xy[0] * (cell + gap), y = xy[1] * (cell + gap), w = !!V.went[p], pl = !w && !!V.plan[p];
+    var lab = p.replace(/[都府県]$/, '').replace('北海道', '北海道');
+    return '<g class="vt' + (w ? ' vt--went' : pl ? ' vt--plan' : '') + '"><title>' + esc(p + (w ? '：行った（' + V.went[p].map(function(t){ return t.title || '旅'; }).join('、') + '）' : pl ? '：これから行く' : '')) + '</title>' +
+      '<rect x="' + x + '" y="' + y + '" width="' + cell + '" height="' + cell + '" rx="4"/>' + (w ? '<rect x="' + x + '" y="' + y + '" width="' + cell + '" height="' + cell + '" rx="4" fill="url(#vt-hatch)"/>' : '') +
+      '<text x="' + (x + cell / 2) + '" y="' + (y + cell / 2 + 4) + '" text-anchor="middle">' + esc(lab.length > 3 ? lab.slice(0, 3) : lab) + '</text></g>';
+  }).join('');
+  var rows = Object.keys(PREF_TILE).filter(function(p){ return V.went[p] || V.plan[p]; });
+  var h = '<div class="main__inner main__inner--wide visited"><a class="km1-btn km1-btn--subtle back" href="#">' + icon('chevron-left') + '旅の一覧</a>' +
+    '<h1 class="find__title">行った場所の地図</h1><p class="find__lead">これまでの旅で行った都道府県です。行き先・宿の住所・予定の場所に書かれた都道府県から数えています。</p>' +
+    '<p class="visited__count"><span class="num">' + n + '</span> / 47 都道府県</p>' +
+    '<div class="visited__map"><svg viewBox="-2 -2 ' + (W + 4) + ' ' + (H + 4) + '" role="img" aria-label="行った都道府県の地図。行った所 ' + n + '、これから行く所 ' + Object.keys(V.plan).filter(function(p){ return !V.went[p]; }).length + '"><defs><pattern id="vt-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="rgba(255,255,255,.35)" stroke-width="2"/></pattern></defs>' + tiles + '</svg></div>' +
+    '<p class="visited__legend"><span class="vl vl--went"></span>行った（塗りと斜線）<span class="vl vl--plan"></span>これから行く（点線）<span class="vl"></span>まだ</p>';
+  h += '<section class="sec">' + secHead('都道府県ごとの旅', {count:rows.length + NB + 'か所'}) + (rows.length ? '<ul class="km1-list km1-list--dividers">' + rows.map(function(p){
+    var ts = (V.went[p] || []).concat(V.plan[p] || []);
+    return '<li class="km1-li"><div class="km1-li__primary km1-li__primary--static"><span class="km1-li__text"><span class="km1-li__title">' + esc(p) + (V.went[p] ? badge('行った', 'brand') : badge('これから')) + '</span><span class="km1-li__desc">' +
+      ts.map(function(t){ return '<a class="km1-link" href="#trip-' + esc(t.id) + '">' + esc(t.title || '名前のない旅') + '</a>' + (pd(t.start) ? '（' + esc(tripRange(t)) + '）' : ''); }).join('、') + '</span></span></div></li>';
+  }).join('') + '</ul>' : emptyRow('行き先に都道府県の名前（例：石川県金沢市）を入れた旅が終わると、ここに出ます。')) + '</section>';
+  return h + '<p class="sec-note">地図は都道府県を同じ大きさの四角で並べたもので、実際の形や広さとは違います。</p></div>';
+}
+
+/* ===== 次の旅への引き継ぎ ===== */
+function carryDialog(t){
+  var opts = [['members', '参加する人', t.members.length], ['packing', '持ち物（準備の印は外す）', t.packing.length], ['rules', 'きまり', t.rules.length], ['troubles', '困ったときの場面', t.troubles.length], ['contacts', '連絡先（宿は除く）', t.contacts.length], ['next', '「次の旅に生かすこと」をメモに', t.record && t.record.next ? 1 : 0]].filter(function(o){ return o[2]; });
+  openDialog({title:'次の旅のひな形にする', submitLabel:'次の旅をつくる', focusSel:'#carry',
+    body:'<p class="sec-note">「' + esc(t.title || '名前のない旅') + '」から引き継いで、新しい旅をつくります。いまの旅は変わりません。</p>' +
+      field('cr-title', '次の旅の名前', '<input class="km1-input" id="cr-title" name="title" required>', '例：次の夏の旅', null, true) +
+      field('cr-dest', '行き先', '<input class="km1-input" id="cr-dest" name="destination" aria-describedby="cr-dest-hint">', '決まっていなければ空で') +
+      '<div class="frow">' + field('cr-start', '出発日', '<input type="date" class="km1-input" id="cr-start" name="start">', '', null, true) + field('cr-end', '最終日', '<input type="date" class="km1-input" id="cr-end" name="end">', '', null, true) + '</div>' +
+      '<fieldset class="cat-pick"><legend>引き継ぐもの</legend><div class="share-opts">' + opts.map(function(o){ return '<label class="km1-check"><input type="checkbox" class="km1-check__box" name="o_' + o[0] + '" checked><span>' + esc(o[1]) + (o[0] !== 'next' ? '（' + o[2] + '）' : '') + '</span></label>'; }).join('') + '</div></fieldset>',
+    onOpen:function(d){ var s = $('#cr-start', d), e = $('#cr-end', d); s.addEventListener('change', function(){ if (s.value && (!e.value || e.value < s.value)) e.value = s.value; }); },
+    onSubmit:function(f, fail){
+      var title = val(f, 'title'), s = pd(val(f, 'start')), e = pd(val(f, 'end'));
+      if (!title) fail('title', '旅の名前を入力してください。');
+      if (!s) fail('start', '出発日を選んでください。');
+      if (!e || (s && e < s)) fail('end', '最終日を出発日と同じか、それより後にしてください。');
+      if (!title || !s || !e || e < s) return false;
+      var on = function(k){ var el = f.elements['o_' + k]; return !!(el && el.checked); };
+      var re = function(list){ return clone(list).map(function(x){ x.id = uid(); return x; }); };
+      var mIds = {}, members = on('members') ? t.members.map(function(m){ var nm = clone(m); nm.id = uid(); mIds[m.id] = nm.id; return nm; }) : [];
+      var nt = {id:uid(), title:title, destination:val(f, 'destination'), start:iso(s), days:diffDays(s, e) + 1, members:members, cover:'brand', createdAt:Date.now()};
+      if (on('packing')) nt.packing = re(t.packing).map(function(p){ p.done = false; p.doneBy = {}; if (p.owner && mIds[p.owner]) p.owner = mIds[p.owner]; return p; });
+      if (on('rules')) nt.rules = re(t.rules);
+      if (on('troubles')) nt.troubles = re(t.troubles);
+      if (on('contacts')) nt.contacts = re(t.contacts.filter(function(c){ return !/宿|ホテル|旅館/.test(c.name || ''); }));
+      if (on('next')) nt.notes = [{id:uid(), title:'前の旅（' + (t.title || '') + '）から', body:t.record.next}];
+      nt = normalizeTrip(nt); data.trips.push(nt); commit(); dlgState.focusSel = null;
+      setTimeout(function(){ focusAfter = '#tab-schedule'; go('#trip-' + nt.id + '-schedule'); toast('「' + title + '」をつくりました。「' + (t.title || '前の旅') + '」から引き継いでいます。', {kind:'success'}); }, 0);
+      return true;
+    }});
+}
+
+/* ===== フォトブック（写真は端末の中のまま。印刷・PDF で保存） ===== */
+function pbPages(t){
+  var P = [], recs = [];
+  for (var d = 1; d <= t.days; d++) { var r = t.record.days[String(d)]; if (r && (r.photos.length || r.text)) recs.push({d:d, r:r}); }
+  var first = recs.reduce(function(a, x){ return a || x.r.photos[0]; }, null), di = getDestImg(t.destination);
+  var coverImg = t.coverPhoto && /^data:image\//.test(t.coverPhoto) ? '<img src="' + esc(t.coverPhoto) + '" alt="">' : first ? '<img data-photo="' + esc(first.id) + '" alt="">' : di && di.status === 'ok' ? '<img src="' + esc(di.src) + '" alt="">' : '';
+  P.push('<section class="pb-page pb-cover"><div class="pb-cover__ph" data-photo-box>' + coverImg + '</div><div class="pb-cover__text"><p class="pb-cover__dates">' + esc(tripRange(t, true)) + '　' + esc(nightsLabel(t.days)) + '</p><h1 class="pb-cover__title">' + esc(t.title || '旅') + '</h1>' + (t.destination ? '<p class="pb-cover__dest">' + esc(t.destination) + '</p>' : '') + (t.members.length ? '<p class="pb-cover__who">' + esc(memberNames(t).join('・')) + '</p>' : '') + '</div></section>');
+  var fig = function(p, cls){ return '<figure class="pb-fig ' + (cls || '') + '" data-photo-box><img data-photo="' + esc(p.id) + '" alt="' + esc(p.cap || '') + '">' + (p.cap ? '<figcaption>' + esc(p.cap) + '</figcaption>' : '') + '</figure>'; };
+  recs.forEach(function(x){
+    var ph = x.r.photos.slice(), dt = dayDate(t, x.d), wx = REC_WX.filter(function(w){ return w[0] === x.r.weather; })[0];
+    var head = '<header class="pb-day"><span class="pb-day__n" style="--day-c:' + dayStyle(x.d).c + '">' + x.d + '</span><span class="pb-day__t">' + x.d + '日目' + (dt ? '　' + esc(md(dt)) : '') + (wx && wx[0] ? '　' + esc(wx[1]) : '') + '</span></header>';
+    var firstN = x.r.text ? 2 : 3, chunk = ph.splice(0, firstN);
+    P.push('<section class="pb-page">' + head + (x.r.text ? '<p class="pb-text">' + esc(x.r.text) + '</p>' : '') + '<div class="pb-grid pb-grid--' + chunk.length + (x.r.text ? ' pb-grid--short' : '') + '">' + chunk.map(function(p, i){ return fig(p, chunk.length === 3 && i === 0 ? 'pb-fig--big' : ''); }).join('') + '</div></section>');
+    while (ph.length) { var c = ph.splice(0, 4); P.push('<section class="pb-page"><div class="pb-grid pb-grid--' + c.length + ' pb-grid--full">' + c.map(function(p){ return fig(p); }).join('') + '</div></section>'); }
+  });
+  if (t.record.review || t.record.next) P.push('<section class="pb-page pb-end"><h2>ふりかえり</h2>' + (t.record.review ? '<h3>いちばんよかったこと</h3><p class="pb-text">' + esc(t.record.review) + '</p>' : '') + (t.record.next ? '<h3>次の旅に生かすこと</h3><p class="pb-text">' + esc(t.record.next) + '</p>' : '') + '</section>');
+  return P;
+}
+function renderPhotobook(){
+  var t = trip(); if (!t) return '<div class="main__inner"><p class="empty-row">旅が見つかりませんでした。</p></div>';
+  var paper = ui.pbPaper || 'a5', P = pbPages(t), nph = Object.keys(t.record.days).reduce(function(s, k){ return s + (+k <= t.days ? t.record.days[k].photos.length : 0); }, 0);
+  var h = '<div class="pb-wrap"><div class="bk-toolbar no-print"><a class="km1-btn km1-btn--subtle" href="#trip-' + esc(t.id) + '-record">' + icon('chevron-left') + 'アルバムに戻る</a>' +
+    '<div class="km1-seg" role="radiogroup" aria-label="紙の大きさ">' + [['a5', 'A5'], ['a4', 'A4']].map(function(v){ var on = paper === v[0]; return '<button type="button" role="radio" aria-checked="' + on + '" class="km1-seg__opt' + (on ? ' km1-seg__opt--on' : '') + '" data-act="pb-paper" data-paper="' + v[0] + '" tabindex="' + (on ? 0 : -1) + '">' + v[1] + '</button>'; }).join('') + '</div>' +
+    '<button type="button" class="km1-btn km1-btn--primary push" data-act="pb-print">' + icon('print') + '印刷・PDF で保存</button></div>' +
+    '<p class="bk-hint no-print">' + P.length + NB + 'ページ・写真 ' + nph + NB + '枚。写真はこの端末に保存したものを使い、どこにも送りません。' + (nph ? '' : '「アルバム」で写真を入れると、写真が大きく並ぶページになります。') + '</p>' +
+    '<div class="pb pb--' + paper + '">' + P.join('') + '</div></div>';
+  return h;
+}
+function pbPrint(){
+  var el = document.getElementById('page-style');
+  if (!el) { el = document.createElement('style'); el.id = 'page-style'; document.head.appendChild(el); }
+  el.textContent = '@page{size:' + ((ui.pbPaper || 'a5') === 'a4' ? 'A4' : 'A5') + ' portrait;margin:0}';
+  try { window.print(); } catch(err){ toast('印刷画面を開けませんでした。このページを新しいタブで開いてから押してください。', {kind:'warning'}); }
+}
 
 /* ---------- 気になる所のボード ----------
    行きたい所を写真つきのカードで並べ、♡（だれが行きたいか）で相談し、「日程へ」で日を選ぶとその日に入る。
@@ -8180,6 +8358,9 @@ document.addEventListener('click', function(e){
   switch (act) {
     case 'save': save(); break;
     case 'new-trip': newTripDialog(); break;
+    case 'carry': carryDialog(t); break;
+    case 'pb-paper': ui.pbPaper = el.dataset.paper; focusAfter = '[data-act=pb-paper][data-paper="' + ui.pbPaper + '"]'; render(); break;
+    case 'pb-print': pbPrint(); break;
     case 'quick-pay': quickPayDialog(t); break;
     case 'mail-import': mailDialog(t); break;
     case 'prep-add': prepDialog(t); break;

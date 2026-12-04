@@ -1268,3 +1268,60 @@ section.drop-day{outline:2px dashed var(--brand);outline-offset:4px;border-radiu
 .sos-tel__s{font-size:12px;color:var(--ink-secondary)}
 .sos-near{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:var(--space-sm)}
 .sos-btn{justify-content:center}
+.side-links{display:flex;flex-wrap:wrap;gap:var(--space-xs);margin:var(--space-sm) 0 0}
+.side-links .side-find{margin:0}
+.rec-tools{display:flex;flex-wrap:wrap;gap:var(--space-sm)}
+/* 行った場所の地図 */
+.visited__count{margin:0 0 var(--space-md);font:600 16px/24px var(--font-sans)}
+.visited__count .num{font-size:36px;color:var(--brand-ink)}
+.visited__map{max-width:640px}
+.visited__map svg{display:block;width:100%;height:auto}
+.vt rect{fill:var(--surface);stroke:var(--stroke)}
+.vt text{font:600 10px var(--font-sans);fill:var(--ink-secondary)}
+.vt--went rect:first-of-type{fill:var(--brand);stroke:var(--brand)}
+.vt--went text{fill:var(--on-brand)}
+.vt--plan rect{stroke:var(--brand);stroke-width:2;stroke-dasharray:4 3}
+.vt--plan text{fill:var(--brand-ink)}
+.visited__legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:var(--space-sm) 0 var(--space-lg);font-size:13px;color:var(--ink-secondary)}
+.vl{display:inline-block;width:16px;height:16px;border:1px solid var(--stroke);border-radius:3px;background:var(--surface);vertical-align:middle}
+.vl--went{border-color:var(--brand);background:var(--brand) repeating-linear-gradient(45deg,transparent 0 4px,rgba(255,255,255,.35) 4px 6px)}
+.vl--plan{border:2px dashed var(--brand)}
+/* フォトブック */
+.app[data-view="photobook"] .side{display:none}
+.app[data-view="photobook"] .main{padding:0}
+.pb-wrap{padding:var(--space-md)}
+.pb{display:flex;flex-direction:column;align-items:center;gap:24px;padding:16px 0 48px}
+.pb-page{--pw:148mm;--ph:210mm;position:relative;display:flex;flex-direction:column;width:var(--pw);height:var(--ph);padding:10mm;background:#fff;color:#1b1b1b;box-shadow:0 2px 8px rgba(0,0,0,.18);overflow:hidden;box-sizing:border-box}
+.pb--a4 .pb-page{--pw:210mm;--ph:297mm;padding:14mm}
+.pb-cover{padding:0}
+.pb-cover__ph{flex:1 1 auto;min-height:0;background:#e8eaf3 repeating-linear-gradient(135deg,#dfe2f0 0 10px,#e8eaf3 10px 20px)}
+.pb-cover__ph img{display:block;width:100%;height:100%;object-fit:cover}
+.pb-cover__text{flex:none;padding:8mm 10mm 10mm;border-top:3mm solid #10218B}
+.pb-cover__dates{margin:0;font:600 11pt/1.4 var(--font-sans);color:#10218B}
+.pb-cover__title{margin:2mm 0;font:700 24pt/1.25 var(--font-sans)}
+.pb--a4 .pb-cover__title{font-size:32pt}
+.pb-cover__dest,.pb-cover__who{margin:0;font:400 11pt/1.5 var(--font-sans);color:#444}
+.pb-day{display:flex;align-items:center;gap:3mm;margin:0 0 4mm}
+.pb-day__n{display:inline-flex;align-items:center;justify-content:center;width:10mm;height:10mm;border-radius:50%;background:var(--day-c,#10218B);color:#fff;font:700 13pt/1 var(--font-sans)}
+.pb-day__t{font:600 13pt/1.3 var(--font-sans)}
+.pb-text{margin:0 0 4mm;font:400 10.5pt/1.7 var(--font-sans);white-space:pre-wrap}
+.pb-grid{flex:1 1 auto;min-height:0;display:grid;gap:3mm}
+.pb-grid--1{grid-template:1fr/1fr}
+.pb-grid--2{grid-template:1fr 1fr/1fr}
+.pb-grid--3{grid-template:1.4fr 1fr/1fr 1fr}
+.pb-grid--3 .pb-fig--big{grid-column:1/3}
+.pb-grid--4{grid-template:1fr 1fr/1fr 1fr}
+.pb-fig{display:flex;flex-direction:column;min-height:0;margin:0}
+.pb-fig img{flex:1 1 auto;min-height:0;width:100%;object-fit:cover;background:#eee}
+.pb-fig figcaption{flex:none;padding-top:1mm;font:400 9pt/1.4 var(--font-sans);color:#444}
+.pb-fig.is-missing img{visibility:hidden}
+.pb-end h2{margin:0 0 6mm;padding-bottom:2mm;border-bottom:2px solid #10218B;font:700 16pt/1.3 var(--font-sans)}
+.pb-end h3{margin:4mm 0 2mm;font:600 11pt/1.4 var(--font-sans)}
+@media print{
+  .pb-wrap{padding:0}
+  .pb{display:block;padding:0;gap:0}
+  .pb-page{box-shadow:none;margin:0;break-after:page;break-inside:avoid}
+  .pb>:last-child{break-after:auto}
+  .pb-cover__text,.pb-day__n,.pb-cover__ph{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}
+@media (max-width:640px){.pb{zoom:.6}}

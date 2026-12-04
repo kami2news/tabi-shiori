@@ -34,6 +34,9 @@ document.addEventListener('click', function(e){
   switch (act) {
     case 'save': save(); break;
     case 'new-trip': newTripDialog(); break;
+    case 'carry': carryDialog(t); break;
+    case 'pb-paper': ui.pbPaper = el.dataset.paper; focusAfter = '[data-act=pb-paper][data-paper="' + ui.pbPaper + '"]'; render(); break;
+    case 'pb-print': pbPrint(); break;
     case 'quick-pay': quickPayDialog(t); break;
     case 'mail-import': mailDialog(t); break;
     case 'prep-add': prepDialog(t); break;

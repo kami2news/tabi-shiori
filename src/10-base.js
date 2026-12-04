@@ -271,6 +271,8 @@ function route(){
       if (prevTrip !== ui.tripId && ui.tab === 'schedule' && todayDay(trip())) { ui.scrollToday = true; ui.schedView = 'day'; }
       ui.lastTrip = ui.tripId;
     }
+  } else if (p[0] === 'photobook' && p[1] && find(data.trips, p[1])) { ui.view = 'photobook'; ui.tripId = p[1];
+  } else if (p[0] === 'visited') { ui.view = 'visited'; ui.tripId = null;
   } else if ((p[0] === 'today' || p[0] === 'sos') && p[1] && find(data.trips, p[1])) {
     ui.view = p[0]; ui.tripId = p[1]; ui.todayDay = parseInt(p[2], 10) || 0;
   } else if (p[0] === 'search') { ui.view = 'search'; ui.tripId = null; }

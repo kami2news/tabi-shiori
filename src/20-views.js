@@ -72,7 +72,8 @@ function renderSide(){
   var h = '<div class="sec-head"><h1 class="sec-title">旅の一覧</h1><span class="sec-count">' + list.length + '</span>' +
     '<span class="sec-head__end"><button type="button" class="km1-btn' + (ui.view === 'list' ? ' km1-btn--primary' : '') + '" data-act="new-trip" id="new-trip">' + icon('add') + '旅を追加</button></span></div>';
   if (list.length) h += '<form class="search-box search-box--side" role="search" data-form="side-search"><label class="sr" for="side-q">すべての旅から探す</label>' + icon('search') + '<input type="search" class="km1-input" id="side-q" name="q" value="' + esc(ui.q || '') + '" placeholder="予定・場所・持ち物を探す" autocomplete="off" enterkeyhint="search"></form>';
-  h += '<a class="km1-btn km1-btn--sm km1-btn--subtle side-find" href="#find"' + (ui.view === 'find' ? ' aria-current="page"' : '') + '>' + icon('location') + '行き先から探す</a>';
+  h += '<div class="side-links"><a class="km1-btn km1-btn--sm km1-btn--subtle side-find" href="#find"' + (ui.view === 'find' ? ' aria-current="page"' : '') + '>' + icon('location') + '行き先から探す</a>' +
+    '<a class="km1-btn km1-btn--sm km1-btn--subtle side-find" href="#visited"' + (ui.view === 'visited' ? ' aria-current="page"' : '') + '>' + icon('map') + '行った場所の地図</a></div>';
   var ongoing = list.filter(function(x){ return todayDay(x); })[0];
   if (ongoing) {
     var od = todayDay(ongoing);
@@ -110,6 +111,8 @@ function renderMain(){
   if (ui.view === 'find') return renderFind();
   if (ui.view === 'vote') return renderVote();
   if (ui.view === 'today') return renderToday();
+  if (ui.view === 'visited') return renderVisited();
+  if (ui.view === 'photobook') return renderPhotobook();
   if (ui.view === 'sos') return renderSos();
   if (ui.view === 'shared') return renderShared();
   if (!t && !data.trips.length) return renderWelcome();

@@ -111,6 +111,9 @@ function panelRecord(t){
     if (!r.weather && !r.text && !r.photos.length) h += emptyRow('旅のあとに、行ったところやよかったこと、写真を残せます。');
     h += '</section>';
   }
+  h += '<section class="sec">' + secHead('残す・引き継ぐ') + '<div class="rec-tools"><a class="km1-btn" href="#photobook-' + esc(t.id) + '">' + icon('book') + 'フォトブックにして印刷</a>' +
+    (store.readOnly ? '' : '<button type="button" class="km1-btn" data-act="carry" id="carry">' + icon('copy') + '次の旅のひな形にする</button>') + '</div>' +
+    '<p class="sec-note">フォトブックは、写真を大きく並べた A5・A4 のページです。ひな形は、参加する人・持ち物・きまりなどを引き継いだ新しい旅をつくります。</p></section>';
   h += '<section class="sec">' + secHead('ふりかえり', {end:store.readOnly ? '' : '<button type="button" class="km1-btn km1-btn--sm" data-act="rec-review" id="rec-review">' + icon('edit') + (t.record.review || t.record.next ? '直す' : '書く') + '</button>'});
   h += t.record.review || t.record.next ? '<dl class="rec-review">' + (t.record.review ? '<dt>いちばんよかったこと</dt><dd>' + esc(t.record.review) + '</dd>' : '') + (t.record.next ? '<dt>次の旅に生かすこと</dt><dd>' + esc(t.record.next) + '</dd>' : '') + '</dl>' : emptyRow('旅全体の感想と、次の旅に生かすこと（持って行けばよかった物、もっと時間がほしかった所など）を残します。');
   return h + '</section><input type="file" accept="image/*" multiple class="sr" id="rec-file" tabindex="-1" aria-hidden="true">';
