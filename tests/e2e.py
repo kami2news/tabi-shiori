@@ -246,6 +246,22 @@ async def main():
         sug = await pg.inner_text('#panel')
         check('天気から持ち物の提案', '天気の目安で最低気温が 3℃ 以下' in sug)
 
+        # おまかせで下書き：予定のない旅に、近い所どうしをまとめて入れる
+        await pg.goto(URL + '#'); await pg.wait_for_timeout(200)
+        await pg.locator('[data-act="new-trip"]:visible').first.click(); await pg.wait_for_timeout(200)
+        await pg.fill('.dlg [name=title]', '金沢でのんびり'); await pg.fill('.dlg [name=destination]', '石川県金沢市')
+        await pg.fill('.dlg [name=start]', '2027-05-10'); await pg.fill('.dlg [name=end]', '2027-05-11')
+        await pg.click('.dlg button[type=submit]'); await pg.wait_for_timeout(500)
+        await pg.locator('.day-empty [data-act=draft]').first.click(); await pg.wait_for_timeout(2500)
+        rowsd = await pg.eval_on_selector_all('.draft-rows li', 'es=>es.map(e=>e.innerText.replace(/\\s+/g," "))')
+        check('下書き：候補を日に割り付けて見せる', len(rowsd) >= 3 and any('兼六園' in r for r in rowsd) and any('昼食' in r for r in rowsd), rowsd)
+        await pg.click('.dlg button[type=submit]'); await pg.wait_for_timeout(400)
+        nd = await pg.evaluate("(function(){var d=JSON.parse(localStorage.getItem('tabi-shiori:draft')).data;var t=d.trips.filter(function(x){return x.title==='金沢でのんびり'})[0];return t.items.map(function(x){return x.day+':'+x.start+' '+x.title})})()")
+        check('下書き：「日程に入れる」で時刻つきの予定になる', len(nd) == len(rowsd) and all(':' in x.split(' ')[0][2:] for x in nd), nd)
+        await pg.keyboard.press('Control+z'); await pg.wait_for_timeout(300)
+        nd2 = await pg.evaluate("(function(){var d=JSON.parse(localStorage.getItem('tabi-shiori:draft')).data;var t=d.trips.filter(function(x){return x.title==='金沢でのんびり'})[0];return t.items.length})()")
+        check('下書き：元に戻すで消える', nd2 == 0, nd2)
+
         # 版の読み替え（版 1 の書き出しを読み込む）
         old = {"app": "tabi-shiori", "version": 1, "trips": [{"id": "abcd1234", "title": "古い旅", "days": 1, "members": [{"id": "m1", "name": "A"}, {"id": "m2", "name": "B"}],
                "packing": [{"id": "p1", "group": "貴重品", "name": "財布", "done": False}, {"id": "p2", "group": "そのほか", "name": "テント", "owner": "A", "done": True}], "items": []}]}

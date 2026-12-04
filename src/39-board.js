@@ -44,7 +44,7 @@ function wishCard(t, w){
 function boardSection(t){
   var open = t.wishes.filter(function(w){ return !w.day; });
   open.sort(function(a, b){ return likeCount(b) - likeCount(a); });
-  var h = '<section class="sec" aria-labelledby="board-title">' + secHead('気になる所', {id:'board-title', count:open.length + NB + '件', end:store.readOnly ? '' : addBtn('add-wish', '自分で足す', 'add-wish')});
+  var h = '<section class="sec" aria-labelledby="board-title">' + secHead('気になる所', {id:'board-title', count:open.length + NB + '件', end:store.readOnly ? '' : (t.destination && draftDays(t).length ? '<button type="button" class="km1-btn km1-btn--sm" data-act="draft">' + icon('sparkle') + 'おまかせで下書き</button>' : '') + addBtn('add-wish', '自分で足す', 'add-wish')});
   h += '<p class="sec-note">' + (packPeople(t).length >= 2 ? '名前を押すと「行きたい」の ♡ が付きます。♡ の多い順に並びます。' : '♡ で印を付けておくと、上に並びます。') + '「日程へ」で日を選ぶと、その日の空いている時間に入ります。下の「見つける」から集めることもできます。</p>';
   h += open.length ? '<ul class="wboard">' + open.map(function(w){ return wishCard(t, w); }).join('') + '</ul>'
     : '<div class="wboard-empty">' + icon('sparkle') + '<p>まだありません。下の「見つける」で写真を見ながら ♡ を押すと、ここに集まります。</p></div>';

@@ -140,7 +140,7 @@ function panelSchedule(t){
     var body = yutoriLine(t, d) + dayEditor(t, d) + (store.readOnly ? '' : locateBtn(t, d));
     if (ui.reorderDay === d) body = '<p class="sec-note reorder-note">' + icon('status-info') + 'つまみをドラッグするか、矢印で順番を入れ替えます。別の日の欄まで運ぶと、その日に移ります。時刻のある予定どうしは、長さはそのままで開始の時刻を入れ替えます。</p>' + body;
     h += n || body ? body : '';
-    if (!n) h += emptyRow('この日の予定はまだありません。下の欄に 1 行で書くか、「予定を追加」「行きたい所」から入れます。');
+    if (!n) h += '<div class="day-empty">' + icon('sparkle') + '<p>この日の予定はまだありません。下の欄に 1 行で書くか、「行きたい所」から入れます。</p>' + (store.readOnly || !t.destination ? '' : '<button type="button" class="km1-btn km1-btn--sm" data-act="draft">おまかせで下書き</button>') + '</div>';
     if (ui.reorderDay !== d && !store.readOnly) h += quickForm(d);
     h += '</section>';
   }

@@ -949,3 +949,16 @@ section.drop-day{outline:2px dashed var(--brand);outline-offset:4px;border-radiu
 .map-sel__title{margin:0;font:600 15px/22px var(--font-sans)}
 .map-sel__meta{margin:0;font:400 12px/18px var(--font-sans);color:var(--ink-secondary)}
 @media print{.tmap,.map-days{display:none}}
+
+/* おまかせの下書き */
+.draft-day{margin:var(--space-md) 0 0;padding:var(--space-sm) var(--space-md) var(--space-md);border:1px solid var(--stroke-subtle);border-left:5px solid var(--day-c);border-radius:6px}
+.draft-day legend{padding:0 4px}
+.draft-rows{list-style:none;margin:var(--space-xs) 0 0;padding:0}
+.draft-rows li{display:grid;grid-template-columns:3.2em 18px minmax(0,1fr);align-items:center;gap:var(--space-sm);padding:5px 0;border-bottom:1px solid var(--stroke-subtle);font:400 14px/20px var(--font-sans)}
+.draft-rows li:last-child{border-bottom:0}
+.draft-rows .num{text-align:right;font-family:var(--font-sans-en);color:var(--ink-secondary)}
+.draft-like{display:inline-flex;align-items:center;gap:2px;font-size:12px;color:var(--danger-ink,#a80000)}
+.draft-like .km1-icon{width:12px;height:12px;color:inherit}
+.day-empty{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-sm) var(--space-md);margin:var(--space-md) 0 var(--space-sm);padding:var(--space-md);border:1px dashed var(--stroke-strong);border-radius:8px;font:400 14px/22px var(--font-sans);color:var(--ink-secondary)}
+.day-empty p{flex:1;min-width:12em;margin:0}
+.day-empty>.km1-icon{flex:none;width:24px;height:24px;color:var(--brand-ink,#10218B)}

@@ -23,12 +23,14 @@ function tripSteps(t){
 function progressStrip(t){
   if (store.readOnly) return '';
   var st = tripSteps(t), done = st.filter(function(s){ return s.done; }).length, next = st.filter(function(s){ return !s.done; })[0];
-  var h = '<section class="prog" aria-labelledby="prog-title"><div class="prog__head"><h2 class="prog__title" id="prog-title">' + (next ? 'しおりができるまで' : 'しおりの準備ができました') + '</h2>' +
+  var h = '<section class="prog" aria-labelledby="prog-title"><div class="prog__head"><h2 class="prog__title" id="prog-title" tabindex="-1">' + (next ? 'しおりができるまで' : 'しおりの準備ができました') + '</h2>' +
     '<span class="prog__count num">' + done + ' / ' + st.length + '</span></div>' +
     '<ol class="prog__steps">' + st.map(function(s, i){
       return '<li class="prog__step' + (s.done ? ' is-done' : '') + (s === next ? ' is-next' : '') + '"><span class="prog__dot" aria-hidden="true">' + (s.done ? icon('check') : (i + 1)) + '</span><span class="prog__label">' + esc(s.label) + (s.n != null && !s.done ? '<small class="num">' + esc(String(s.n)) + '</small>' : '') + '</span><span class="sr">' + (s.done ? '（できた）' : '（まだ）') + '</span></li>';
     }).join('') + '</ol>';
-  if (next) h += '<p class="prog__next"><span>次は</span><button type="button" class="km1-btn km1-btn--sm km1-btn--primary" data-act="prog-next" data-step="' + next.id + '" id="prog-next">' + esc(next.next) + icon('chevron-right') + '</button></p>';
+  var canDraft = t.destination && draftDays(t).length;
+  if (next) h += '<p class="prog__next"><span>次は</span><button type="button" class="km1-btn km1-btn--sm km1-btn--primary" data-act="prog-next" data-step="' + next.id + '" id="prog-next">' + esc(next.next) + icon('chevron-right') + '</button>' +
+    (canDraft && (next.id === 'wish' || next.id === 'days') ? '<span>または</span><button type="button" class="km1-btn km1-btn--sm" data-act="draft" id="draft-open">' + icon('sparkle') + 'おまかせで下書き</button>' : '') + '</p>';
   else h += '<p class="prog__next"><span>印刷したり、リンクで配ったりできます。</span><a class="km1-btn km1-btn--sm km1-btn--primary" href="#shiori-' + esc(t.id) + '">' + icon('book') + 'しおりを見る</a></p>';
   return h + '</section>';
 }

@@ -86,6 +86,7 @@ document.addEventListener('click', function(e){
     case 'map-fit': mapSt.refit = true; focusAfter = '[data-act="map-fit"]'; render(); break;
     case 'map-pin': mapSt.sel = el.dataset.id; drawMap(t); var ms = document.getElementById('map-sel'); if (ms) ms.innerHTML = mapSelCard(t); var pb = $('.tpin[data-id="' + el.dataset.id + '"]'); if (pb) pb.focus(); break;
     case 'map-locate': mapLocateAll(t); break;
+    case 'draft': draftDialog(t); break;
     case 'prog-next': progNext(t, el.dataset.step); break;
     case 'locate': locateDay(t, parseInt(el.dataset.day, 10)); break;
     case 'foods-go': loadFoods(t); break;
