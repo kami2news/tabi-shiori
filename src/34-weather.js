@@ -81,7 +81,7 @@ function loadClimate(g, d0, days){
 }
 function refreshWx(){
   var t = trip(); if (!t || ui.view !== 'trip') return;
-  if (ui.tab === 'schedule') $$('[data-wx-day]').forEach(function(el){ el.innerHTML = wxChip(t, +el.dataset.wxDay); });
+  if (ui.tab === 'schedule') { $$('[data-wx-day]').forEach(function(el){ el.innerHTML = wxChip(t, +el.dataset.wxDay); }); $$('[data-rain-day]').forEach(function(el){ el.innerHTML = rainBtn(t, +el.dataset.rainDay); }); }
   var s = document.getElementById('wx-sec'); if (s) s.outerHTML = weatherSection(t);
   if (ui.tab === 'recommend' && wx.status === 'ok' && !wx.rendered) { wx.rendered = true; render(); }
 }

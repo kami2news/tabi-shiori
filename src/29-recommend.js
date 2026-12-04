@@ -36,7 +36,7 @@ function scheduleChecks(t){
   if (t.days > 1) for (var n = 1; n < t.days; n++) if (!stayForNight(t, n) && !t.items.some(function(x){ return x.day === n && (x.cat === 'stay' || us.indexOf(x) >= 0); })) { out.push({kind:'info', text:dayLabel(t, n) + 'の夜に泊まる宿が決まっていません。', act:'goto-stay', label:'宿を足す'}); break; }
   var needs = t.stays.filter(function(s){ return s.book === 'need'; }).concat(sortByDay(t.items).filter(function(x){ return x.book === 'need'; }));
   needs.forEach(function(r){ out.push({kind:'warn', text:'「' + (r.name || r.title) + '」の予約がまだです。', act:'book', id:r.id, label:'予約サイトを開く'}); });
-  return out.concat(eventChecks(t));
+  return out.concat(crowdChecks(t), seasonChecks(t), eventChecks(t));
 }
 
 /* 2. 持ち物のおすすめ（季節・日数・乗り物・行き先や予定の言葉から） */

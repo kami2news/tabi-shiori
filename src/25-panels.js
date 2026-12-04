@@ -124,10 +124,10 @@ function panelSchedule(t){
     var n = t.items.filter(function(x){ return x.day === d; }).length;
     var dt = dayDate(t, d), title = t.dayTitles[d] || '', td = todayDay(t);
     h += '<section class="sec day-sec" aria-labelledby="day-' + d + '" id="sec-day-' + d + '" style="--day-c:' + dayStyle(d).c + '">' +
-      secHead('<span class="num">' + d + '</span>日目' + (td === d ? badge('今日', 'brand') : td && td + 1 === d ? badge('明日') : ''), {id:'day-' + d, sub:(dt ? md(dt) : '') + (title ? '<span class="day-title">' + esc(title) + '</span>' : '') + dayFaces(t, d) + '<span class="wx-slot" data-wx-day="' + d + '">' + wxChip(t, d) + '</span>', count:n + NB + '件',
+      secHead('<span class="num">' + d + '</span>日目' + (td === d ? badge('今日', 'brand') : td && td + 1 === d ? badge('明日') : ''), {id:'day-' + d, sub:(dt ? md(dt) : '') + (title ? '<span class="day-title">' + esc(title) + '</span>' : '') + dayFaces(t, d) + '<span class="wx-slot" data-wx-day="' + d + '">' + wxChip(t, d) + '</span>' + dayBusyBadge(t, d), count:n + NB + '件',
         end:(n > 1 ? '<button type="button" class="km1-btn km1-btn--sm' + (ui.reorderDay === d ? ' km1-btn--primary' : ' km1-btn--subtle') + '" data-act="reorder" data-day="' + d + '" id="reorder-' + d + '" aria-pressed="' + (ui.reorderDay === d) + '">' + icon(ui.reorderDay === d ? 'check' : 'sort') + '<span>' + (ui.reorderDay === d ? '並べ替えを終える' : '並べ替え') + '<span class="sr">（' + d + '日目）</span></span></button>' : '') +
           '<button type="button" class="km1-btn km1-btn--sm km1-btn--subtle" data-act="day-title" data-day="' + d + '" id="day-title-' + d + '">' + icon('edit') + '<span>' + (title ? '題名を直す' : '題名を付ける') + '<span class="sr">（' + d + '日目）</span></span></button>' +
-          addBtn('add-item', '予定を追加<span class="sr">（' + d + '日目）</span>', 'add-day-' + d, ' data-day="' + d + '"')});
+          '<span class="rain-slot" data-rain-day="' + d + '">' + rainBtn(t, d) + '</span>' + addBtn('add-item', '予定を追加<span class="sr">（' + d + '日目）</span>', 'add-day-' + d, ' data-day="' + d + '"')});
     var body = yutoriLine(t, d) + dayEditor(t, d) + (store.readOnly ? '' : locateBtn(t, d));
     if (ui.reorderDay === d) body = '<p class="sec-note reorder-note">' + icon('status-info') + 'つまみをドラッグするか、矢印で順番を入れ替えます。別の日の欄まで運ぶと、その日に移ります。時刻のある予定どうしは、長さはそのままで開始の時刻を入れ替えます。</p>' + body;
     h += n || body ? body : '';
@@ -267,6 +267,7 @@ function panelBudget(t){
   if (!t.members.length) h += '<p class="sec-note">参加する人が入っていないため、1 人として計算しています。人数は「基本情報」で入れます。</p>';
   h += '<div class="limit"><div class="km1-field"><label class="km1-label" for="limit">予算の上限（1人あたり・円）</label><input class="km1-input num" id="limit" inputmode="numeric" data-bind="budgetLimit" value="' + (lim || '') + '" aria-describedby="limit-hint"></div></div>' +
     '<p class="km1-hint" id="limit-hint">上限を入れると、1 人あたりの費用を目盛りで見られます。空にすると上限なしになります。</p></section>';
+  h += estimateSection(t);
   h += '<section class="sec">' + secHead('種類ごとの費用');
   if (!b.total) h += emptyRow('費用はまだありません。予定に費用を入れるか、下の「費用を追加」から入れます。');
   else h += '<ul class="bud-rows">' + CATS.filter(function(c){ return b.byCat[c.id]; }).map(function(c){

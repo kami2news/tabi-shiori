@@ -177,12 +177,15 @@ function findCard(r, from){
 function renderFind(){
   var f = findState(), from = ui.findTrip ? find(data.trips, ui.findTrip) : null;
   var list = findRank(), shown = list.slice(0, f.shown);
-  loadFindImgs(shown.map(function(r){ return r.x; }));
   var opt = function(v, l, cur){ return '<option value="' + esc(v) + '"' + (String(cur) === String(v) ? ' selected' : '') + '>' + esc(l) + '</option>'; };
   var h = '<div class="main__inner main__inner--wide find">' +
     (from ? '<a class="km1-btn km1-btn--subtle back" href="#trip-' + esc(from.id) + '-info">' + icon('chevron-left') + '「' + esc(from.title || '名前のない旅') + '」に戻る</a>' : '<a class="km1-btn km1-btn--subtle back" href="#">' + icon('chevron-left') + '旅の一覧</a>') +
     '<h1 class="find__title">行き先から探す</h1><p class="find__lead">したいこと・時期・日数・出発地を選ぶと、合う行き先を並べます。</p>' +
-    '<form class="find__form" id="find-form" data-form="find" onsubmit="return false">' +
+    '<div class="km1-seg find__mode" role="radiogroup" aria-label="見せ方">' + [['list', '候補を並べる'], ['cal', '季節のカレンダー']].map(function(v){ var on = (ui.findMode || 'list') === v[0]; return '<button type="button" role="radio" aria-checked="' + on + '" class="km1-seg__opt' + (on ? ' km1-seg__opt--on' : '') + '" data-act="find-mode" data-mode="' + v[0] + '" tabindex="' + (on ? 0 : -1) + '">' + v[1] + '</button>'; }).join('') + '</div>' +
+    '';
+  if (ui.findMode === 'cal') return h + findCalendar() + '</div>';
+  loadFindImgs(shown.map(function(r){ return r.x; }));
+  h += '<form class="find__form" id="find-form" data-form="find" onsubmit="return false">' +
       '<fieldset class="find__th"><legend>したいこと（いくつでも）</legend><div class="find__chips">' + FIND_TH.map(function(x){
         return '<label class="fpick"><input type="checkbox" name="th" value="' + x[0] + '"' + (f.th.indexOf(x[0]) >= 0 ? ' checked' : '') + '><span>' + x[1] + '</span></label>'; }).join('') + '</div></fieldset>' +
       '<div class="frow find__row">' +

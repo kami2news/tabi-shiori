@@ -2554,6 +2554,28 @@ section.drop-day{outline:2px dashed var(--brand);outline-offset:4px;border-radiu
 .find__more{margin:var(--space-lg) 0;text-align:center}
 @media (max-width:479px){.find__form{padding:var(--space-md)}.fgrid{grid-template-columns:1fr}}
 .side-find{margin:var(--space-sm) 0 0}
+.find__mode{margin:0 0 var(--space-lg)}
+.fcal{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:var(--space-md)}
+.fcal__m{padding:var(--space-md) var(--space-lg);border:1px solid var(--stroke);border-radius:var(--radius-md);background:var(--surface)}
+.fcal__h{margin:0 0 var(--space-sm);font:600 16px/24px var(--font-sans)}
+.fcal__h .num{font-size:22px;color:var(--brand-ink)}
+.fcal__list{display:flex;flex-wrap:wrap;gap:var(--space-xs);margin:0;padding:0;list-style:none}
+.fcal__chip{display:inline-flex;flex-direction:column;align-items:flex-start;min-height:44px;padding:4px 10px;border:1px solid var(--stroke);border-radius:var(--radius-md);background:var(--surface);color:var(--ink-primary);font:400 12px/16px var(--font-sans);text-align:left;cursor:pointer}
+.fcal__chip b{font:600 14px/20px var(--font-sans)}
+.fcal__chip span{color:var(--ink-secondary)}
+.fcal__chip:hover{background:var(--surface-hover);border-color:var(--stroke-strong)}
+.est-form .frow{margin-bottom:var(--space-md)}
+.est-table{width:100%;border-collapse:collapse;font:400 14px/20px var(--font-sans)}
+.est-table th,.est-table td{padding:var(--space-sm) 0;border-bottom:1px solid var(--stroke-subtle);text-align:left;vertical-align:top}
+.est-table th{font-weight:600}
+.est-table th small{display:block;font-weight:400;font-size:12px;line-height:18px;color:var(--ink-secondary)}
+.est-table td{text-align:right;white-space:nowrap;padding-left:var(--space-md)}
+.est-table tfoot th,.est-table tfoot td{border-bottom:0;border-top:2px solid var(--stroke-strong);font-size:16px}
+.est-acts{margin-top:var(--space-md)}
+.rain-list{display:flex;flex-direction:column;gap:var(--space-md);margin:var(--space-md) 0;padding:0;list-style:none}
+.rain-row{padding:var(--space-sm) var(--space-md);border:1px solid var(--stroke);border-radius:var(--radius-md)}
+.rain-row__from{margin-bottom:var(--space-xs);font-weight:600}
+.rain-slot{display:contents}
 </style>
 </head>
 <body>
@@ -3259,10 +3281,10 @@ function panelSchedule(t){
     var n = t.items.filter(function(x){ return x.day === d; }).length;
     var dt = dayDate(t, d), title = t.dayTitles[d] || '', td = todayDay(t);
     h += '<section class="sec day-sec" aria-labelledby="day-' + d + '" id="sec-day-' + d + '" style="--day-c:' + dayStyle(d).c + '">' +
-      secHead('<span class="num">' + d + '</span>日目' + (td === d ? badge('今日', 'brand') : td && td + 1 === d ? badge('明日') : ''), {id:'day-' + d, sub:(dt ? md(dt) : '') + (title ? '<span class="day-title">' + esc(title) + '</span>' : '') + dayFaces(t, d) + '<span class="wx-slot" data-wx-day="' + d + '">' + wxChip(t, d) + '</span>', count:n + NB + '件',
+      secHead('<span class="num">' + d + '</span>日目' + (td === d ? badge('今日', 'brand') : td && td + 1 === d ? badge('明日') : ''), {id:'day-' + d, sub:(dt ? md(dt) : '') + (title ? '<span class="day-title">' + esc(title) + '</span>' : '') + dayFaces(t, d) + '<span class="wx-slot" data-wx-day="' + d + '">' + wxChip(t, d) + '</span>' + dayBusyBadge(t, d), count:n + NB + '件',
         end:(n > 1 ? '<button type="button" class="km1-btn km1-btn--sm' + (ui.reorderDay === d ? ' km1-btn--primary' : ' km1-btn--subtle') + '" data-act="reorder" data-day="' + d + '" id="reorder-' + d + '" aria-pressed="' + (ui.reorderDay === d) + '">' + icon(ui.reorderDay === d ? 'check' : 'sort') + '<span>' + (ui.reorderDay === d ? '並べ替えを終える' : '並べ替え') + '<span class="sr">（' + d + '日目）</span></span></button>' : '') +
           '<button type="button" class="km1-btn km1-btn--sm km1-btn--subtle" data-act="day-title" data-day="' + d + '" id="day-title-' + d + '">' + icon('edit') + '<span>' + (title ? '題名を直す' : '題名を付ける') + '<span class="sr">（' + d + '日目）</span></span></button>' +
-          addBtn('add-item', '予定を追加<span class="sr">（' + d + '日目）</span>', 'add-day-' + d, ' data-day="' + d + '"')});
+          '<span class="rain-slot" data-rain-day="' + d + '">' + rainBtn(t, d) + '</span>' + addBtn('add-item', '予定を追加<span class="sr">（' + d + '日目）</span>', 'add-day-' + d, ' data-day="' + d + '"')});
     var body = yutoriLine(t, d) + dayEditor(t, d) + (store.readOnly ? '' : locateBtn(t, d));
     if (ui.reorderDay === d) body = '<p class="sec-note reorder-note">' + icon('status-info') + 'つまみをドラッグするか、矢印で順番を入れ替えます。別の日の欄まで運ぶと、その日に移ります。時刻のある予定どうしは、長さはそのままで開始の時刻を入れ替えます。</p>' + body;
     h += n || body ? body : '';
@@ -3402,6 +3424,7 @@ function panelBudget(t){
   if (!t.members.length) h += '<p class="sec-note">参加する人が入っていないため、1 人として計算しています。人数は「基本情報」で入れます。</p>';
   h += '<div class="limit"><div class="km1-field"><label class="km1-label" for="limit">予算の上限（1人あたり・円）</label><input class="km1-input num" id="limit" inputmode="numeric" data-bind="budgetLimit" value="' + (lim || '') + '" aria-describedby="limit-hint"></div></div>' +
     '<p class="km1-hint" id="limit-hint">上限を入れると、1 人あたりの費用を目盛りで見られます。空にすると上限なしになります。</p></section>';
+  h += estimateSection(t);
   h += '<section class="sec">' + secHead('種類ごとの費用');
   if (!b.total) h += emptyRow('費用はまだありません。予定に費用を入れるか、下の「費用を追加」から入れます。');
   else h += '<ul class="bud-rows">' + CATS.filter(function(c){ return b.byCat[c.id]; }).map(function(c){
@@ -3894,7 +3917,7 @@ function scheduleChecks(t){
   if (t.days > 1) for (var n = 1; n < t.days; n++) if (!stayForNight(t, n) && !t.items.some(function(x){ return x.day === n && (x.cat === 'stay' || us.indexOf(x) >= 0); })) { out.push({kind:'info', text:dayLabel(t, n) + 'の夜に泊まる宿が決まっていません。', act:'goto-stay', label:'宿を足す'}); break; }
   var needs = t.stays.filter(function(s){ return s.book === 'need'; }).concat(sortByDay(t.items).filter(function(x){ return x.book === 'need'; }));
   needs.forEach(function(r){ out.push({kind:'warn', text:'「' + (r.name || r.title) + '」の予約がまだです。', act:'book', id:r.id, label:'予約サイトを開く'}); });
-  return out.concat(eventChecks(t));
+  return out.concat(crowdChecks(t), seasonChecks(t), eventChecks(t));
 }
 
 /* 2. 持ち物のおすすめ（季節・日数・乗り物・行き先や予定の言葉から） */
@@ -5232,7 +5255,7 @@ function loadClimate(g, d0, days){
 }
 function refreshWx(){
   var t = trip(); if (!t || ui.view !== 'trip') return;
-  if (ui.tab === 'schedule') $$('[data-wx-day]').forEach(function(el){ el.innerHTML = wxChip(t, +el.dataset.wxDay); });
+  if (ui.tab === 'schedule') { $$('[data-wx-day]').forEach(function(el){ el.innerHTML = wxChip(t, +el.dataset.wxDay); }); $$('[data-rain-day]').forEach(function(el){ el.innerHTML = rainBtn(t, +el.dataset.rainDay); }); }
   var s = document.getElementById('wx-sec'); if (s) s.outerHTML = weatherSection(t);
   if (ui.tab === 'recommend' && wx.status === 'ok' && !wx.rendered) { wx.rendered = true; render(); }
 }
@@ -6637,12 +6660,15 @@ function findCard(r, from){
 function renderFind(){
   var f = findState(), from = ui.findTrip ? find(data.trips, ui.findTrip) : null;
   var list = findRank(), shown = list.slice(0, f.shown);
-  loadFindImgs(shown.map(function(r){ return r.x; }));
   var opt = function(v, l, cur){ return '<option value="' + esc(v) + '"' + (String(cur) === String(v) ? ' selected' : '') + '>' + esc(l) + '</option>'; };
   var h = '<div class="main__inner main__inner--wide find">' +
     (from ? '<a class="km1-btn km1-btn--subtle back" href="#trip-' + esc(from.id) + '-info">' + icon('chevron-left') + '「' + esc(from.title || '名前のない旅') + '」に戻る</a>' : '<a class="km1-btn km1-btn--subtle back" href="#">' + icon('chevron-left') + '旅の一覧</a>') +
     '<h1 class="find__title">行き先から探す</h1><p class="find__lead">したいこと・時期・日数・出発地を選ぶと、合う行き先を並べます。</p>' +
-    '<form class="find__form" id="find-form" data-form="find" onsubmit="return false">' +
+    '<div class="km1-seg find__mode" role="radiogroup" aria-label="見せ方">' + [['list', '候補を並べる'], ['cal', '季節のカレンダー']].map(function(v){ var on = (ui.findMode || 'list') === v[0]; return '<button type="button" role="radio" aria-checked="' + on + '" class="km1-seg__opt' + (on ? ' km1-seg__opt--on' : '') + '" data-act="find-mode" data-mode="' + v[0] + '" tabindex="' + (on ? 0 : -1) + '">' + v[1] + '</button>'; }).join('') + '</div>' +
+    '';
+  if (ui.findMode === 'cal') return h + findCalendar() + '</div>';
+  loadFindImgs(shown.map(function(r){ return r.x; }));
+  h += '<form class="find__form" id="find-form" data-form="find" onsubmit="return false">' +
       '<fieldset class="find__th"><legend>したいこと（いくつでも）</legend><div class="find__chips">' + FIND_TH.map(function(x){
         return '<label class="fpick"><input type="checkbox" name="th" value="' + x[0] + '"' + (f.th.indexOf(x[0]) >= 0 ? ' checked' : '') + '><span>' + x[1] + '</span></label>'; }).join('') + '</div></fieldset>' +
       '<div class="frow find__row">' +
@@ -6677,6 +6703,201 @@ function findPick(i){
   }
   var f = findState(), dd = parseInt(f.days, 10) || 0;
   newTripDialog({title:x.n + (dd ? ' ' + nightsLabel(dd === 4 ? 4 : dd) : ''), destination:x.q});
+}
+
+/* ---------- 探す・決める：混みやすい日、季節の見どころ、費用の見積もり、雨の日プラン ---------- */
+
+/* ===== 祝日（祝日法に沿ってこの端末で計算する。1980〜2099 年の春分・秋分の近似式を使う） ===== */
+var holCache = {};
+function nthMon(y, m, n){ var d = new Date(y, m - 1, 1), wd = d.getDay(), first = 1 + ((8 - wd) % 7); return first + (n - 1) * 7; }
+function jpHolidays(y){
+  if (holCache[y]) return holCache[y];
+  var H = {}, k = function(m, d){ return y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0'); };
+  var add = function(m, d, n){ H[k(m, d)] = n; };
+  var sp = Math.floor(20.8431 + 0.242194 * (y - 1980) - Math.floor((y - 1980) / 4)), au = Math.floor(23.2488 + 0.242194 * (y - 1980) - Math.floor((y - 1980) / 4));
+  add(1, 1, '元日'); add(1, nthMon(y, 1, 2), '成人の日'); add(2, 11, '建国記念の日'); add(2, 23, '天皇誕生日'); add(3, sp, '春分の日');
+  add(4, 29, '昭和の日'); add(5, 3, '憲法記念日'); add(5, 4, 'みどりの日'); add(5, 5, 'こどもの日'); add(7, nthMon(y, 7, 3), '海の日');
+  add(8, 11, '山の日'); add(9, nthMon(y, 9, 3), '敬老の日'); add(9, au, '秋分の日'); add(10, nthMon(y, 10, 2), 'スポーツの日');
+  add(11, 3, '文化の日'); add(11, 23, '勤労感謝の日');
+  var keys = Object.keys(H).sort();
+  /* 国民の休日：祝日にはさまれた平日 */
+  keys.forEach(function(a){ var d = pd(a), n2 = iso(addDays(d, 2)), n1 = iso(addDays(d, 1)); if (H[n2] && !H[n1] && addDays(d, 1).getDay() !== 0) H[n1] = '国民の休日'; });
+  /* 振替休日：日曜の祝日のあと、最初の平日 */
+  Object.keys(H).sort().forEach(function(a){ var d = pd(a); if (d.getDay() !== 0) return; var x = addDays(d, 1); while (H[iso(x)]) x = addDays(x, 1); H[iso(x)] = '振替休日'; });
+  holCache[y] = H; return H;
+}
+function holidayOf(d){ return jpHolidays(d.getFullYear())[iso(d)] || ''; }
+function isOff(d){ var m = d.getMonth() + 1, dd = d.getDate(); return d.getDay() === 0 || d.getDay() === 6 || !!holidayOf(d) || (m === 12 && dd >= 29) || (m === 1 && dd <= 3); }
+/* その日を含む休みの続き（土日・祝日・年末年始） */
+function offRun(d){
+  if (!isOff(d)) return null;
+  var a = d, b = d;
+  while (isOff(addDays(a, -1)) && diffDays(addDays(a, -1), d) < 20) a = addDays(a, -1);
+  while (isOff(addDays(b, 1)) && diffDays(d, addDays(b, 1)) < 20) b = addDays(b, 1);
+  return {from:a, to:b, len:diffDays(a, b) + 1};
+}
+/* 混みやすい時期 */
+function busyOf(d){
+  var m = d.getMonth() + 1, dd = d.getDate(), r = offRun(d);
+  if ((m === 12 && dd >= 28) || (m === 1 && dd <= 4)) return {kind:'nen', label:'年末年始'};
+  if ((m === 4 && dd >= 29) || (m === 5 && dd <= 6)) return {kind:'gw', label:'ゴールデンウィーク'};
+  if (m === 8 && dd >= 11 && dd <= 17) return {kind:'obon', label:'お盆'};
+  if (r && r.len >= 3) return {kind:'renkyu', label:r.len + ' 連休', run:r};
+  return null;
+}
+function dayBusyBadge(t, d){
+  var dt = dayDate(t, d); if (!dt) return '';
+  var h = holidayOf(dt), b = busyOf(dt);
+  return (h ? badge('祝日 ' + h) : '') + (b ? badge(b.label, 'warning') : '');
+}
+function crowdChecks(t){
+  var s = pd(t.start); if (!s) return [];
+  var busy = [], hol = [], satNight = 0;
+  for (var d = 1; d <= t.days; d++) {
+    var dt = dayDate(t, d), b = busyOf(dt);
+    if (b && busy.indexOf(b.label) < 0) busy.push(b.label);
+    if (holidayOf(dt)) hol.push(md(dt) + ' ' + holidayOf(dt));
+    if (d < t.days && isOff(addDays(dt, 1))) satNight++;
+  }
+  var out = [];
+  if (busy.length) out.push({kind:'warn', text:'日程が' + busy.join('・') + 'に重なります' + (hol.length ? '（' + hol.join('、') + '）' : '') + '。宿や新幹線・飛行機が混みやすく、料金も上がりやすい時期です。早めに予約し、人気の所は朝のうちに回ると安心です。', act:'goto-tab', tab:'stay', label:'予約を見る'});
+  else if (satNight && t.days > 1) out.push({kind:'info', text:'休みの前の夜に泊まります（' + satNight + NB + '泊）。宿は平日より混みやすく、料金も上がりやすい夜です。', act:'goto-tab', tab:'stay', label:'予約を見る'});
+  return out;
+}
+
+/* ===== 季節の見どころ（行き先から探すの一覧を使う） ===== */
+function findEntryOf(t){
+  var dest = String(t.destination || '').trim(); if (!dest) return null;
+  var c = cityOf(dest);
+  for (var i = 0; i < FIND.length; i++) { var x = FIND[i]; if (x.q === dest || (c && x.q.indexOf(c) >= 0) || dest.indexOf(cityOf(x.q)) >= 0) return x; }
+  return null;
+}
+function seasonChecks(t){
+  var x = findEntryOf(t), s = pd(t.start); if (!x || !s) return [];
+  var ms = []; for (var d = 1; d <= t.days; d++) { var m = dayDate(t, d).getMonth() + 1; if (ms.indexOf(m) < 0) ms.push(m); }
+  var hit = null; ms.some(function(m){ var v = findSeason(x, m); if (v) hit = {m:m, label:v}; return !!v; });
+  if (!hit) return [];
+  return [{kind:'idea', text:'例年 ' + hit.m + ' 月の' + x.n + 'は「' + hit.label + '」の時期です。年によって前後するので、時期と見ごろは公式の観光案内で確かめます。', act:'season-web', q:x.n + ' ' + hit.label + ' 見ごろ', label:'見ごろを調べる'}];
+}
+function findCalendar(){
+  var h = '<div class="fcal">';
+  for (var m = 1; m <= 12; m++) {
+    var list = []; FIND.forEach(function(x, i){ var v = findSeason(x, m); if (v) list.push({x:x, i:i, v:v}); });
+    h += '<section class="fcal__m" aria-labelledby="fcal-' + m + '"><h3 class="fcal__h" id="fcal-' + m + '"><span class="num">' + m + '</span> 月</h3>' +
+      (list.length ? '<ul class="fcal__list">' + list.map(function(r){ return '<li><button type="button" class="fcal__chip" data-act="find-cal" data-m="' + m + '" data-i="' + r.i + '"><b>' + esc(r.x.n) + '</b><span>' + esc(r.v) + '</span></button></li>'; }).join('') + '</ul>' : '<p class="muted">この一覧には、この月の見どころはありません。</p>') + '</section>';
+  }
+  return h + '</div><p class="sec-note">見どころの時期は例年の目安で、年によって前後します。押すと、その月を選んで候補の一覧に戻ります。</p>';
+}
+function findCalPick(m, i){
+  var f = findState(); f.month = String(m); f.th = []; ui.findMode = 'list';
+  var list = findRank(), idx = list.map(function(r){ return r.i; }).indexOf(i);
+  f.shown = Math.max(12, idx + 1); focusAfter = '.fcard [data-act=find-pick][data-i="' + i + '"]'; render();
+  var el = document.querySelector(focusAfter); if (el) el.closest('.fcard').scrollIntoView({block:'center'});
+}
+
+/* ===== 費用の見積もり（目安） ===== */
+var EST_STAY = [['biz', 'ビジネスホテル', 9000], ['city', 'シティホテル', 16000], ['ryokan', '旅館（2 食つき）', 22000], ['guest', 'ゲストハウス・ホステル', 4500], ['none', '泊まる所の費用はなし', 0]];
+var EST_FOOD = 5000, EST_LOCAL = 1000;
+function destPosQuick(t){
+  var dest = String(t.destination || '').trim(); if (!dest) return null;
+  var g = cand.geo[dest]; if (g && g.status === 'ok') return {lat:g.lat, lng:g.lng};
+  var s = geoCache()[dest]; if (s) return {lat:s.lat, lng:s.lng};
+  var x = findEntryOf(t); if (x) return {lat:x.p[0], lng:x.p[1]};
+  var pf = /^(北海道|東京都|京都府|大阪府|.{2,3}県)/.exec(dest); if (pf && PREF_POS[pf[1]]) return {lat:PREF_POS[pf[1]][0], lng:PREF_POS[pf[1]][1]};
+  return null;
+}
+/* 片道の運賃の目安：直線距離 × 1.25 を道のりとみて、近い所は在来線、遠い所は新幹線・特急、とても遠い所は飛行機の運賃に近い額 */
+function fareGuess(km){
+  if (km == null) return null;
+  var road = km * 1.25, y;
+  if (road <= 60) y = road * 22;
+  else if (road <= 120) y = road * 26;
+  else if (road <= 900) y = 1000 + road * 30;
+  else y = 25000 + (road - 900) * 8;
+  return Math.max(0, Math.round(y / 500) * 500);
+}
+function estimate(t){
+  var e = t.est || {}, from = e.from || findState().from || '', pos = destPosQuick(t), o = PREF_POS[from];
+  var km = o && pos ? distKm(o[0], o[1], pos.lat, pos.lng) : null;
+  var nights = Math.max(0, t.days - 1), st = EST_STAY.filter(function(x){ return x[0] === (e.stay || 'biz'); })[0] || EST_STAY[0];
+  var fare = e.fare !== undefined && e.fare !== '' ? Number(e.fare) || 0 : (fareGuess(km) || 0) * 2;
+  var n = memberCount(t), sights = 0;
+  t.items.forEach(function(it){ if (it.cat === 'sight' || it.cat === 'activity') sights += itemCostTotal(t, it) / n; });
+  var rows = [
+    {k:'fare', label:'行き帰りの交通', v:fare, note:e.fare !== undefined && e.fare !== '' ? '入れた額' : km != null ? from + 'から直線 ' + Math.round(km) + NB + 'km をもとにした往復の目安' : '出発地を選ぶと目安が出ます'},
+    {k:'stay', label:'宿', v:st[2] * nights, note:nights ? st[1] + '・' + nights + NB + '泊（1 人 1 泊 ' + yen(st[2]) + ' の目安）' : '日帰り'},
+    {k:'food', label:'食事', v:(st[0] === 'ryokan' ? EST_FOOD * t.days - 4000 * nights : EST_FOOD * t.days), note:'1 日 ' + yen(EST_FOOD) + '（朝 800・昼 1,500・夜 3,000 円くらい）' + (st[0] === 'ryokan' && nights ? '。旅館の朝夕食の分は引いています' : '')},
+    {k:'local', label:'現地の交通', v:EST_LOCAL * t.days, note:'1 日 ' + yen(EST_LOCAL) + '（バス・電車の目安）'},
+    {k:'sight', label:'観光・体験', v:Math.round(sights), note:'予定に入れた入場料・体験の費用（1 人あたり）'}
+  ];
+  return {rows:rows, total:rows.reduce(function(s, r){ return s + Math.max(0, r.v); }, 0), km:km, from:from};
+}
+function estimateSection(t){
+  var e = t.est || {}, E = estimate(t), ro = store.readOnly ? ' disabled' : '';
+  var opt = function(v, l, cur){ return '<option value="' + esc(v) + '"' + (String(cur) === String(v) ? ' selected' : '') + '>' + esc(l) + '</option>'; };
+  var h = '<section class="sec" id="est-sec">' + secHead('費用の見積もり（目安）', {sub:'1 人あたり'}) +
+    '<form class="est-form" data-form="est" onsubmit="return false"><div class="frow">' +
+      field('est-from', '出発地', '<select class="km1-select" id="est-from" name="from"' + ro + '>' + opt('', '選ばない', E.from) + Object.keys(PREF_POS).map(function(p){ return opt(p, p, E.from); }).join('') + '</select>') +
+      field('est-stay', '泊まる所', '<select class="km1-select" id="est-stay" name="stay"' + ro + '>' + EST_STAY.map(function(x){ return opt(x[0], x[1], e.stay || 'biz'); }).join('') + '</select>') +
+      field('est-fare', '行き帰りの交通（分かっていれば）', '<input class="km1-input num" id="est-fare" name="fare" inputmode="numeric" value="' + esc(e.fare === undefined ? '' : e.fare) + '" placeholder="' + esc(String(E.rows[0].v || '')) + '"' + ro + ' aria-describedby="est-fare-hint">', '空なら距離からの目安') +
+    '</div></form>' +
+    '<table class="est-table"><tbody>' + E.rows.map(function(r){ return '<tr><th scope="row">' + esc(r.label) + '<small>' + esc(r.note) + '</small></th><td class="num">' + esc(yen(Math.max(0, r.v))) + '</td></tr>'; }).join('') +
+    '</tbody><tfoot><tr><th scope="row">合計（1 人あたり）</th><td class="num"><b>' + esc(yen(E.total)) + '</b></td></tr></tfoot></table>' +
+    (store.readOnly ? '' : '<div class="est-acts"><button type="button" class="km1-btn" data-act="est-limit">' + icon('wallet') + '約 ' + esc(yen(Math.ceil(E.total / 1000) * 1000)) + ' を予算の上限にする</button></div>') +
+    '<p class="sec-note"><b>実際の料金ではありません。</b>運賃は直線距離から出した目安、宿と食事は種類ごとのおおよその額です。時期（連休・休みの前の夜）や予約の早さで大きく変わります。決まった費用は予定や「そのほかの費用」に入れると、上の合計に入ります。</p></section>';
+  return h;
+}
+document.addEventListener('change', function(e){
+  var fm = e.target.form; if (!fm || fm.dataset.form !== 'est') return;
+  var t = trip(); if (!t || store.readOnly) return;
+  t.est = t.est || {};
+  t.est.from = fm.elements.from.value; t.est.stay = fm.elements.stay.value;
+  var fv = String(fm.elements.fare.value || '').trim(); if (fv === '') delete t.est.fare; else { var n = parseAmount(fv); if (!isNaN(n)) t.est.fare = n; }
+  if (t.est.from) { findState().from = t.est.from; try { localStorage.setItem('tabi-shiori-find', JSON.stringify({from:t.est.from})); } catch(err){} }
+  commit(); focusAfter = '#' + e.target.id; render();
+});
+
+/* ===== 雨の日プラン ===== */
+var INDOOR = /美術館|博物館|資料館|記念館|水族館|科学館|ミュージアム|ギャラリー|文学館|図書館|温泉|湯|スパ|市場|ショッピング|モール|百貨店|デパート|商店街|アーケード|カフェ|喫茶|工房|体験|映画|劇場|ホール|プラネタリウム|室内|屋内|駅ビル|地下街|酒蔵|蔵元/;
+var OUTDOOR = /公園|庭園|園$|山|岳|峠|滝|海|浜|ビーチ|岬|川|湖|池|渓|展望|散歩|散策|街歩き|町並み|茶屋街|ハイキング|トレッキング|登山|ハイク|サイクリング|自転車|クルーズ|船|遊覧|動物園|牧場|花畑|農園|キャンプ|ピクニック|外観|城跡|古道|参道|ロープウェイ/;
+function isOutdoor(it){ var s = it.title + ' ' + (it.place || ''); return (it.cat === 'sight' || it.cat === 'activity') && OUTDOOR.test(s) && !INDOOR.test(s); }
+function rainyDay(t, d){
+  var w = wxDay(t, d); if (!w) return false;
+  if (w.kind === 'fc') { var f = wx.fc.days[iso(dayDate(t, d))]; return Math.floor(+f.code / 100) === 3 || +f.pop >= 50; }
+  var c = wx.clim && wx.clim.days[d - 1]; return !!(c && c.wet >= .4);
+}
+function rainCands(t){ return t.wishes.filter(function(w){ return w.rainy || INDOOR.test(w.name + ' ' + (w.place || '')); }); }
+function rainBtn(t, d){
+  if (store.readOnly || !rainyDay(t, d) || !t.items.some(function(it){ return it.day === d && isOutdoor(it); })) return '';
+  return '<button type="button" class="km1-btn km1-btn--sm km1-btn--subtle" data-act="rain-plan" data-day="' + d + '" id="rain-' + d + '">' + icon('weather-rain') + '<span>雨の日プラン<span class="sr">（' + d + '日目）</span></span></button>';
+}
+function rainDialog(t, d){
+  var outs = sortItems(t.items.filter(function(it){ return it.day === d && isOutdoor(it); })), cs = rainCands(t), w = wxDay(t, d);
+  var body = '<p class="sec-note">' + icon('weather-rain') + d + '日目は' + (w ? (w.kind === 'fc' ? '気象庁の予報で「' + esc(w.text) + '」' + (w.pop ? '（降水 ' + esc(w.pop) + '）' : '') : '例年「' + esc(w.text) + '」（' + esc(w.pop) + '）の時期') : '雨になりそう') + 'です。外で過ごす予定を、屋内で楽しめる所に差し替える案です。差し替えた予定は「行きたい所」に残ります。</p>';
+  if (!cs.length) body += '<p>差し替えに使える候補がまだありません。「行きたい所」で「雨の日も行ける」に印を付けた場所や、美術館・博物館・温泉・市場などが候補になります。</p>';
+  body += '<ul class="rain-list">' + outs.map(function(it){
+    return '<li class="rain-row"><div class="rain-row__from"><span class="num">' + esc(it.start ? tm(it.start) : '—') + '</span> ' + esc(it.title) + '</div>' +
+      (cs.length ? field('rain-' + it.id, '「' + esc(it.title) + '」の代わり', '<select class="km1-select" id="rain-' + esc(it.id) + '" name="r_' + esc(it.id) + '"><option value="">そのまま行く</option>' + cs.map(function(c, i){ return '<option value="' + i + '"' + (i === outs.indexOf(it) ? ' selected' : '') + '>' + esc(c.name + (c.rainy ? '（雨の日も行ける）' : '')) + '</option>'; }).join('') + '</select>') : '') + '</li>';
+  }).join('') + '</ul>' +
+    (t.destination ? '<p><a class="km1-link" href="' + esc(mapSearchUrl('美術館 博物館 水族館 ' + t.destination)) + '" target="_blank" rel="noopener">屋内で楽しめる所を地図で探す</a></p>' : '');
+  openDialog({title:d + '日目の雨の日プラン', body:body, submitLabel:cs.length ? '差し替える' : null, cancelLabel:cs.length ? 'キャンセル' : '閉じる', focusSel:'#rain-' + d,
+    onSubmit:function(f){
+      var snapI = clone(t.items), snapW = clone(t.wishes), n = 0, used = {};
+      outs.forEach(function(it){
+        var v = f.elements['r_' + it.id] && f.elements['r_' + it.id].value; if (v === '' || v == null || used[v]) return;
+        used[v] = 1; var c = cs[+v]; if (!c) return;
+        var rec = {id:uid(), day:it.day, start:it.start || '', end:it.end || '', cat:'sight', title:c.name, place:c.place || '', memo:c.note || '', url:c.url || '', costUnit:'person', source:c.source || ''};
+        if (c.lat != null) { rec.lat = c.lat; rec.lng = c.lng; rec.geoQ = geoQuery(t, rec); }
+        t.items = t.items.filter(function(x){ return x !== it; }); t.items.push(rec);
+        t.wishes = t.wishes.filter(function(x){ return x !== c; });
+        t.wishes.push({id:uid(), name:it.title, place:it.place || '', note:'雨の日プランで差し替え（もとは ' + it.day + '日目' + (it.start ? ' ' + tm(it.start) : '') + '）', url:it.url || ''});
+        n++;
+      });
+      if (!n) return true;
+      commit(); render();
+      toast(n + NB + '件の予定を、屋内の所に差し替えました。', {kind:'success', action:'元に戻す', onAction:function(){ t.items = snapI; t.wishes = snapW; commit(); render(); }});
+      return '#rain-' + d;
+    }});
 }
 
 /* ---------- 項目を足す・直すダイアログ（共通の形）---------- */
@@ -7374,6 +7595,10 @@ document.addEventListener('click', function(e){
   switch (act) {
     case 'save': save(); break;
     case 'new-trip': newTripDialog(); break;
+    case 'find-cal': findCalPick(parseInt(el.dataset.m, 10), parseInt(el.dataset.i, 10)); break;
+    case 'find-mode': ui.findMode = el.dataset.mode; focusAfter = '[data-act=find-mode][data-mode="' + el.dataset.mode + '"]'; render(); break;
+    case 'rain-plan': rainDialog(t, parseInt(el.dataset.day, 10)); break;
+    case 'est-limit': { var E = estimate(t); t.budgetLimit = Math.ceil(E.total / 1000) * 1000; commit(); focusAfter = '#limit'; render(); toast('予算の上限を ' + yen(t.budgetLimit) + '（1 人あたり）にしました。見積もりは目安です。', {kind:'success'}); break; }
     case 'find-pick': findPick(parseInt(el.dataset.i, 10)); break;
     case 'find-more': findState().shown += 12; focusAfter = '.fgrid > li:nth-child(' + (findState().shown - 11) + ') [data-act=find-pick]'; render(); break;
     case 'sample': var s = sampleTrip(); data.trips.push(s); commit(); go('#trip-' + s.id + '-schedule'); toast('見本の旅を入れました。自由に書き換えたり、削除したりできます。', {kind:'success'}); break;
@@ -7761,6 +7986,9 @@ function recCheck(t, c){
   if (c.act === 'goto-stay') { go('#trip-' + t.id + '-stay'); stayDialog(t); return; }
   if (c.act === 'goto-events') { go('#trip-' + t.id + '-wish'); var es = document.getElementById('cand-events-title'); if (es) { es.tabIndex = -1; es.scrollIntoView({block:'start'}); es.focus(); } return; }
   if (c.act === 'edit-item') { itemDialog(t, find(t.items, c.id)); return; }
+  if (c.act === 'goto-tab') { go('#trip-' + t.id + '-' + c.tab); return; }
+  if (c.act === 'season-web') { window.open('https://www.google.com/search?q=' + encodeURIComponent(c.q), '_blank', 'noopener'); return; }
+  if (c.act === 'rain-plan') { rainDialog(t, c.day); return; }
   if (c.act === 'item-to-stay') { var si = find(t.items, c.id); if (si) itemToStay(t, si); return; }
   if (c.act === 'book') { var bi = find(t.items, c.id); bookDialog(t, bi || find(t.stays, c.id), !bi); return; }
   if (c.act === 'open-day') { ui.schedView = 'day'; focusAfter = '#add-day-' + c.day; go('#trip-' + t.id + '-schedule'); var sec = document.getElementById('sec-day-' + c.day); if (sec) sec.scrollIntoView({block:'start'}); return; }

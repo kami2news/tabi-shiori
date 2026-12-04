@@ -34,6 +34,10 @@ document.addEventListener('click', function(e){
   switch (act) {
     case 'save': save(); break;
     case 'new-trip': newTripDialog(); break;
+    case 'find-cal': findCalPick(parseInt(el.dataset.m, 10), parseInt(el.dataset.i, 10)); break;
+    case 'find-mode': ui.findMode = el.dataset.mode; focusAfter = '[data-act=find-mode][data-mode="' + el.dataset.mode + '"]'; render(); break;
+    case 'rain-plan': rainDialog(t, parseInt(el.dataset.day, 10)); break;
+    case 'est-limit': { var E = estimate(t); t.budgetLimit = Math.ceil(E.total / 1000) * 1000; commit(); focusAfter = '#limit'; render(); toast('予算の上限を ' + yen(t.budgetLimit) + '（1 人あたり）にしました。見積もりは目安です。', {kind:'success'}); break; }
     case 'find-pick': findPick(parseInt(el.dataset.i, 10)); break;
     case 'find-more': findState().shown += 12; focusAfter = '.fgrid > li:nth-child(' + (findState().shown - 11) + ') [data-act=find-pick]'; render(); break;
     case 'sample': var s = sampleTrip(); data.trips.push(s); commit(); go('#trip-' + s.id + '-schedule'); toast('見本の旅を入れました。自由に書き換えたり、削除したりできます。', {kind:'success'}); break;
@@ -421,6 +425,9 @@ function recCheck(t, c){
   if (c.act === 'goto-stay') { go('#trip-' + t.id + '-stay'); stayDialog(t); return; }
   if (c.act === 'goto-events') { go('#trip-' + t.id + '-wish'); var es = document.getElementById('cand-events-title'); if (es) { es.tabIndex = -1; es.scrollIntoView({block:'start'}); es.focus(); } return; }
   if (c.act === 'edit-item') { itemDialog(t, find(t.items, c.id)); return; }
+  if (c.act === 'goto-tab') { go('#trip-' + t.id + '-' + c.tab); return; }
+  if (c.act === 'season-web') { window.open('https://www.google.com/search?q=' + encodeURIComponent(c.q), '_blank', 'noopener'); return; }
+  if (c.act === 'rain-plan') { rainDialog(t, c.day); return; }
   if (c.act === 'item-to-stay') { var si = find(t.items, c.id); if (si) itemToStay(t, si); return; }
   if (c.act === 'book') { var bi = find(t.items, c.id); bookDialog(t, bi || find(t.stays, c.id), !bi); return; }
   if (c.act === 'open-day') { ui.schedView = 'day'; focusAfter = '#add-day-' + c.day; go('#trip-' + t.id + '-schedule'); var sec = document.getElementById('sec-day-' + c.day); if (sec) sec.scrollIntoView({block:'start'}); return; }

@@ -40,6 +40,8 @@ async def main():
             await pg.goto((ROOT/'index.html').as_uri() + '#find'); await pg.wait_for_timeout(300)
             await pg.click('.fpick:has-text("温泉")'); await pg.select_option('#find-month', '4'); await pg.select_option('#find-from', '東京都'); await pg.wait_for_timeout(300)
             await scan(pg, theme + ':find', out)
+            await pg.click('[data-act=find-mode][data-mode=cal]'); await pg.wait_for_timeout(200)
+            await scan(pg, theme + ':find-cal', out)
             await ctx.close()
     for o in out: print('\t'.join(map(str, o)))
     print('violations:', len(out))
