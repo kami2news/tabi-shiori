@@ -81,7 +81,7 @@ document.addEventListener('click', function(e){
       focusAfter = '#' + el.id;
       if (had) { t.wishes.splice(t.wishes.indexOf(had), 1); commit(); render(); toast('「' + sp.name + '」を気になる所から外しました。'); break; }
       if (t.wishes.some(function(w){ return w.name === sp.name; })) { toast('「' + sp.name + '」はもう日程に入っています。'); break; }
-      t.wishes.push({id:uid(), name:sp.name, place:sp.name, note:[sp.desc].concat(sp.heritage || []).filter(Boolean).join('・'), url:sp.web || sp.url || '', rainy:sp.indoor, source:'wikipedia', refs:{wiki:sp.url, official:sp.web || ''}, lat:sp.lat, lng:sp.lng, cat:'sight',
+      t.wishes.push({id:uid(), name:sp.name, place:sp.name, note:[sp.desc].concat(sp.heritage || []).filter(Boolean).join('・'), url:sp.web || sp.url || '', rainy:sp.indoor, source:sp.wiki ? 'wikipedia' : 'osm', refs:{wiki:sp.wiki ? sp.url : '', osm:sp.osmUrl || '', official:sp.web || ''}, lat:sp.lat, lng:sp.lng, cat:'sight',
         photo:sp.img && sp.credit ? {src:sp.img, credit:sp.credit} : null, likes:{}});
       commit(); render(); toast('「' + sp.name + '」を気になる所に入れました。', {kind:'success'}); break;
     case 'wish-like':

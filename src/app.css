@@ -895,6 +895,11 @@ section.drop-day{outline:2px dashed var(--brand);outline-offset:4px;border-radiu
 .wcard__meta{margin:0;font:400 12px/18px var(--font-sans);color:var(--ink-secondary)}
 .wcard__note{margin:0;font:400 14px/20px var(--font-sans);color:var(--ink);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .wcard__tags{margin:0;display:flex;flex-wrap:wrap;gap:var(--space-xs)}
+.wcard__hours{display:flex;gap:var(--space-xxs);align-items:flex-start;margin:0;font:400 12px/18px var(--font-sans);color:var(--ink)}
+.wcard__hours .ic{flex:none;width:16px;height:16px;margin-top:1px;color:var(--ink-secondary)}
+.wcard__hint{color:var(--ink-secondary)}
+.cand-partial{margin:var(--space-sm) 0}
+.cand-partial__act{margin:var(--space-xs) 0 0}
 .wcard__credit{margin:auto 0 0;padding-top:var(--space-xs);font:400 12px/18px var(--font-sans);color:var(--ink-secondary)}
 .wcard__credit a{color:inherit}
 .wcard__foot{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-xs);margin-top:var(--space-xs)}

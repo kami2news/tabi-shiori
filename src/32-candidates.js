@@ -182,85 +182,225 @@ function spotClassify(title, desc, classLabels, heritage){
   if (bytext) return bytext;
   return heritage ? 'history' : '';
 }
+/* ---------- Wikipedia・Wikidata の側 ----------
+   Wikipedia の記事がある所を集め、Wikidata で種類・文化財の指定・公式サイトを付ける。読めないときは Promise が失敗する */
+function wikiSpots(g, r, step){
+  var near = wikiJson('generator=geosearch&ggscoord=' + g.lat.toFixed(5) + '|' + g.lng.toFixed(5) + '&ggsradius=' + r + '&ggslimit=500&prop=description')
+    .then(function(j){ return ((j.query && j.query.pages) || []).map(function(p){ return p.title; }); });
+  return Promise.all([near, wdAround(g, Math.round(r / 100) / 10)]).then(function(rs){
+    var sl = {}, titles = [], seen = {};
+    rs[1].forEach(function(x){ sl[x.title] = Math.max(sl[x.title] || 0, x.sl); });
+    rs[1].map(function(x){ return x.title; }).concat(rs[0]).forEach(function(x){ if (!seen[x] && !SPOT_TITLE_NOT.test(x.replace(/ \(.*\)$/, ''))) { seen[x] = 1; titles.push(x); } });
+    titles = titles.slice(0, 450);
+    step('記事の説明と位置を読んでいます');
+    return inTurn(chunks(titles, 50).map(function(ch){
+      return function(){ return wikiJson('redirects=1&prop=description|pageimages|coordinates|info|pageprops&ppprop=wikibase_item&piprop=thumbnail|name&pithumbsize=160&colimit=50&titles=' + ch.map(encodeURIComponent).join('|')); };
+    }), 2).then(function(js){
+      var list = [], byQ = {}, got = {};
+      js.forEach(function(j){ ((j.query && j.query.pages) || []).forEach(function(p){
+        var c = (p.coordinates || [])[0]; if (!c || p.missing || got[p.title]) return;
+        var km = distKm(g.lat, g.lng, c.lat, c.lon); if (km * 1000 > r * 1.05) return;
+        got[p.title] = 1;
+        var s = {title:p.title, name:p.title.replace(/ \(.*\)$/, ''), desc:p.description || '', type:'', indoor:false, km:km, len:p.length || 0, lat:c.lat, lng:c.lon, pv:null, sl:sl[p.title] || 0,
+          img:'', thumb:p.thumbnail ? safeUrl(p.thumbnail.source) : '', file:p.pageimage || '', credit:null, url:'https://ja.wikipedia.org/wiki/' + encodeURIComponent(p.title.replace(/ /g, '_')),
+          wiki:true, qid:(p.pageprops && p.pageprops.wikibase_item) || '', web:'', heritage:[], cls:[]};
+        list.push(s); if (s.qid) byQ[s.qid] = s;
+      }); });
+      step('種類を見分けています');
+      var qids = Object.keys(byQ), clsIds = {}, heriIds = {};
+      return inTurn(chunks(qids, 50).map(function(ch){ return function(){ return wdJson('props=claims&ids=' + ch.join('|')).catch(function(){ return {entities:{}}; }); }; }), 2)
+        .then(function(rs2){
+          rs2.forEach(function(rr){ Object.keys(rr.entities || {}).forEach(function(q){
+            var s = byQ[q], cl = (rr.entities[q] || {}).claims || {}; if (!s) return;
+            s.web = safeUrl(pickWeb(cl));
+            s.clsIds = (cl.P31 || []).map(function(c){ var v = wdValue(c); return v && v.id; }).filter(Boolean);
+            s.heritageIds = (cl.P1435 || []).map(function(c){ var v = wdValue(c); return v && v.id; }).filter(Boolean);
+            s.clsIds.forEach(function(x){ clsIds[x] = 1; }); s.heritageIds.forEach(function(x){ heriIds[x] = 1; });
+          }); });
+          var ids = Object.keys(clsIds).concat(Object.keys(heriIds));
+          return inTurn(chunks(ids, 50).map(function(ch){ return function(){ return wdJson('props=labels&languages=ja|en&ids=' + ch.join('|')).catch(function(){ return {entities:{}}; }); }; }), 2);
+        })
+        .then(function(rs3){
+          var lab = {}, out = [];
+          rs3.forEach(function(rr){ Object.keys(rr.entities || {}).forEach(function(q){ var L = (rr.entities[q] || {}).labels || {}; lab[q] = [L.ja && L.ja.value, L.en && L.en.value].filter(Boolean); }); });
+          list.forEach(function(s){
+            s.cls = [].concat.apply([], (s.clsIds || []).map(function(x){ return lab[x] || []; }));
+            s.heritage = (s.heritageIds || []).map(function(h){ return (lab[h] || [])[0] || ''; }).filter(Boolean);
+            s.type = spotClassify(s.title, s.desc, s.cls, s.heritage.length > 0); if (!s.type) return;
+            s.top = s.heritage.some(function(h){ return /国宝|世界遺産|World Heritage|特別名勝|特別史跡|特別天然記念物/.test(h); });
+            out.push(s);
+          });
+          return spotSitelinks(out).then(function(){ return out; });
+        });
+    });
+  });
+}
+/* ---------- 地図データ（OpenStreetMap）の側 ----------
+   Wikipedia に記事がない所（湧き水・展望台・町家・小さな資料館など）も拾い、営業時間・公式サイト・
+   「観光地」の印（tourism=attraction）・文化財の印（heritage）を、Wikipedia とは別の目で見るために使う。
+   Overpass API（OpenStreetMap のデータを範囲で取り出す公開サーバー）は混みやすいので、
+   4 か所に順に頼み、1 か所 25 秒・全体 34 秒ほどで打ち切る。読めなくても Wikipedia の側だけで続ける。
+   同じ範囲は 7 日間この端末に覚えておき、同じ問い合わせをくり返さない（公開サーバーの使い方の決まり）。 */
+var OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
+var OSMS_LS = 'tabi-shiori-osm-spots';
+var OSM_NAME_NOT = /^(展望台|展望所|展望広場|眺望台|道祖神|石碑|記念碑|碑|句碑|歌碑|案内板|説明板|鳥居|公園|広場|庭園|神社|寺|お寺|地蔵|お地蔵さん|祠|鐘楼|山門|手水舎|狛犬|灯籠|石灯籠|像|銅像|お茶屋|Viewpoint|Shrine|Temple)$|スタンプ|御朱印所|朱印所|授与所|受付|案内所|休憩所|休憩館|トイレ|駐車場|売店|ボウル|ボウリング|カラオケ|撮影スポット|写真スポット|フォトスポット|開始|入口$|^Photo|^Stamp/i;
+/* お寺・神社・お城の中の建物（金堂・三門・本殿・櫓跡など）は、その寺社・城の候補に含まれるので、地図データだけの候補にはしない */
+var OSM_PART = /^(.{0,3}(門|堂|殿|塔|楼|蔵|倉|舎|閣|廊|間|院|亭|庵|櫓|櫓跡|社|宮)|本堂|本殿|拝殿|幣殿|書院|庫裡|庫裏|浴室|鐘楼|経蔵|宝物殿|宝物館|天守|天守閣|天守閣跡|.{1,4}櫓跡|.{1,3}丸跡)$/;
+var OSM_HIST_NOT = /^(railway_car|locomotive|aircraft|ship|tank|cannon|vehicle|boundary_stone|milestone|wayside_cross|wayside_shrine|stone|optical_telegraph|bomb_crater|pillory|marker)$/;
+function osmSpotCache(key, v){
+  try {
+    var c = JSON.parse(localStorage.getItem(OSMS_LS) || '{}'), now = Date.now();
+    Object.keys(c).forEach(function(k){ if (now - c[k].at > 7 * 864e5) delete c[k]; });
+    if (v) {
+      var ks = Object.keys(c).sort(function(a, b){ return c[b].at - c[a].at; }); ks.slice(5).forEach(function(k){ delete c[k]; });   // 新しい 6 か所まで
+      c[key] = {at:now, list:v}; localStorage.setItem(OSMS_LS, JSON.stringify(c)); return v;
+    }
+    return c[key] ? c[key].list : null;
+  } catch(e){ return null; }
+}
+function osmSpotType(tg){
+  var h = tg.historic || '', tr = tg.tourism || '', nat = tg.natural || '';
+  if (OSM_HIST_NOT.test(h)) return '';
+  if (/^(castle|palace|fort|city_gate)$/.test(h)) return 'history';
+  if (h === 'district') return 'sight';   // 茶屋街・武家屋敷の町並みなど
+  if (tg.amenity === 'place_of_worship') return 'shrine';
+  if (/^(museum|gallery|aquarium)$/.test(tr)) return 'museum';
+  if (/^(park|garden)$/.test(tg.leisure || '')) return 'park';
+  if (h) return 'history';
+  if (nat === 'hot_spring' || tg.amenity === 'public_bath') return 'spa';
+  if (tr === 'viewpoint' || nat === 'peak' || nat === 'volcano') return 'view';
+  if (/^(waterfall|beach|cape|spring|bay)$/.test(nat)) return 'nature';
+  if (/^(zoo|theme_park|attraction)$/.test(tr)) return 'sight';
+  return '';
+}
+/* 地図データだけの所に、地図の印から短い説明を付ける（Wikipedia の説明の代わり） */
+function osmKind(tg){
+  var r = tg.religion, h = tg.historic, tr = tg.tourism, nat = tg.natural;
+  if (tg.amenity === 'place_of_worship') return r === 'buddhist' ? '寺' : r === 'shinto' ? '神社' : r === 'christian' ? '教会' : '祈りの場';
+  if (h === 'castle') return '城'; if (h === 'district') return '歴史のある町並み'; if (h === 'ruins') return '遺構・跡'; if (h === 'archaeological_site') return '遺跡'; if (h === 'tomb') return '墓所・古墳';
+  if (h === 'city_gate') return '門'; if (h === 'monument') return '記念碑'; if (h === 'manor' || h === 'building' || h === 'house') return '歴史のある建物';
+  if (tr === 'museum') return '博物館・資料館'; if (tr === 'gallery') return '美術館・ギャラリー'; if (tr === 'aquarium') return '水族館'; if (tr === 'zoo') return '動物園'; if (tr === 'theme_park') return 'テーマパーク'; if (tr === 'viewpoint') return '眺めのよい所';
+  if (nat === 'peak' || nat === 'volcano') return '山'; if (nat === 'waterfall') return '滝'; if (nat === 'beach') return '浜'; if (nat === 'cape') return '岬'; if (nat === 'hot_spring' || tg.amenity === 'public_bath') return '温泉';
+  if (tg.leisure === 'garden') return '庭園'; if (tg.leisure === 'park') return '公園';
+  return tg.heritage ? '文化財' : '見どころ';
+}
+/* Overpass の返事を、旅の候補に使う形にそろえる（名前・種類・位置と、ほかの言語の名前の数などの手がかり） */
+function osmSpotPick(els, jp){
+  var out = [], JA = /[\u3040-\u30ff\u3400-\u9fff]/;
+  (els || []).forEach(function(e){
+    var tg = e.tags || {}, nm = String(tg['name:ja'] || tg.name || '').trim(), c = e.center || e;
+    if (!nm || c.lat == null || OSM_NAME_NOT.test(nm) || SPOT_TITLE_NOT.test(nm)) return;
+    if (jp && !JA.test(nm)) return;   // 日本の中で日本語の名前がない所は、外国人向けの体験教室などが多いので外す
+    if (tg.historic === 'memorial' && !tg.heritage && tg.tourism !== 'attraction') return;   // 由来の札・旧町名の碑は外す
+    var type = osmSpotType(tg); if (!type) return;
+    out.push({n:nm, t:type, lat:+c.lat, lng:+c.lon, id:e.type + '/' + e.id, wd:/^Q\d+$/.test(tg.wikidata || '') ? tg.wikidata : '',
+      at:tg.tourism === 'attraction' ? 1 : 0, her:tg.heritage ? String(tg.heritage) : '', langs:Object.keys(tg).filter(function(k){ return /^name:/.test(k) && k !== 'name:ja'; }).length,
+      web:safeUrl(String(tg.website || tg['contact:website'] || '').split(';')[0].trim()), hours:String(tg.opening_hours || '').slice(0, 120), k:osmKind(tg)});
+  });
+  return out;
+}
+function osmSpots(g, r, jp){
+  var dLat = r / 111000, dLng = r / (111000 * Math.cos(g.lat * Math.PI / 180));
+  var key = g.lat.toFixed(3) + ',' + g.lng.toFixed(3) + '|' + r + (jp ? '' : '|w'), cached = osmSpotCache(key);
+  if (cached) return Promise.resolve(cached);
+  var bb = [g.lat - dLat, g.lng - dLng, g.lat + dLat, g.lng + dLng].map(function(x){ return x.toFixed(4); }).join(',');
+  var q = '[out:json][timeout:25][bbox:' + bb + '];(' +
+    'nwr[tourism~"^(attraction|museum|gallery|viewpoint|zoo|aquarium|theme_park)$"][name];' +
+    'nwr[historic~"^(castle|palace|fort|city_gate|ruins|archaeological_site|tomb|monument|district|manor)$"][name];' +
+    'nwr[heritage][name];' +
+    'nwr[leisure~"^(park|garden)$"][name][wikidata];' +
+    'nwr[amenity=place_of_worship][name][wikidata];' +
+    'nwr[natural~"^(peak|volcano|waterfall|beach|cape|hot_spring)$"][name];' +
+    'nwr[amenity=public_bath]["bath:type"=onsen][name];' +
+    ');out center tags 1500;';
+  var t0 = Date.now();
+  var tryAt = function(i){
+    if (i >= OVERPASS.length || Date.now() - t0 > 32000) return Promise.resolve(null);
+    var ctl = new AbortController(), to = setTimeout(function(){ ctl.abort(); }, Math.min(25000, 34000 - (Date.now() - t0)));
+    return fetch(OVERPASS[i], {method:'POST', signal:ctl.signal, headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:'data=' + encodeURIComponent(q)})
+      .then(function(res){ if (!res.ok) throw new Error('http ' + res.status); return res.text(); })
+      .then(function(tx){
+        clearTimeout(to);
+        var j = JSON.parse(tx);   // 混んでいるサーバーは 200 のまま HTML の説明を返すことがある（JSON でなければ次へ）
+        if (j.remark && !(j.elements || []).length) throw new Error('remark');
+        return osmSpotCache(key, osmSpotPick(j.elements, jp));
+      })
+      .catch(function(){ clearTimeout(to); return tryAt(i + 1); });
+  };
+  return tryAt(0);
+}
+/* 名前の比べ方：全角半角・空白・かっこ書き・「の」をそろえる */
+function spotNorm(s){ return String(s || '').normalize('NFKC').replace(/[（(].*?[）)]/g, '').replace(/[\s・･の]/g, '').toLowerCase(); }
+/* 地図データの手がかりの強さ：観光地の印・文化財の印・ほかの言語の名前の数・公式サイト・営業時間 */
+function osmSig(o){ return o ? (o.at ? 0.5 : 0) + (o.her ? 0.4 : 0) + Math.log2(1 + o.langs) * 0.2 + (o.web ? 0.1 : 0) + (o.hours ? 0.05 : 0) : 0; }
+/* 2 つの出どころを照らし合わせる。Wikidata の番号が同じか、名前が同じで近い（600 m 以内）なら同じ所として 1 枚にまとめ、
+   地図データだけにある所は、地図データの名前・種類で足す */
+function spotMerge(wiki, osm, g, r){
+  var list = (wiki || []).slice(), byQ = {}, byN = {};
+  list.forEach(function(s){ if (s.qid) byQ[s.qid] = s; (byN[spotNorm(s.name)] = byN[spotNorm(s.name)] || []).push(s); });
+  var near = function(a, b, km){ return distKm(a.lat, a.lng, b.lat, b.lng) <= km; };
+  (osm || []).forEach(function(o){
+    var n = spotNorm(o.n), hit = (o.wd && byQ[o.wd]) || (byN[n] || []).filter(function(s){ return near(s, o, 0.6); })[0];
+    if (!hit && n.length >= 3) hit = list.filter(function(s){ var m = spotNorm(s.name); return m.length >= 3 && (m.indexOf(n) >= 0 || n.indexOf(m) >= 0) && near(s, o, 0.25); })[0];
+    if (hit) {
+      if (!hit.osm || osmSig(o) > osmSig(hit.osm)) hit.osm = o;
+      if (!hit.web && o.web) hit.web = o.web;
+      if (!hit.hours && o.hours) hit.hours = o.hours;
+      return;
+    }
+    if (OSM_PART.test(o.n.replace(/[（(].*$/, '')) && !o.at) return;
+    if ((byN[n] || []).some(function(x){ return near(x, o, 1.5); })) return;   // 同じ名前の点と面の二重など
+    var km = distKm(g.lat, g.lng, o.lat, o.lng); if (km * 1000 > r * 1.05) return;
+    var s = {title:o.n, name:o.n, desc:o.k ? o.k + (o.at ? '（地図データで観光地として登録）' : '') : '', type:o.t, indoor:false, km:km, len:0, lat:o.lat, lng:o.lng, pv:null, sl:0, img:'', thumb:'', file:'', credit:null,
+      url:'https://www.openstreetmap.org/' + o.id, wiki:false, qid:o.wd, web:o.web, hours:o.hours, heritage:o.her === '1' ? ['世界遺産'] : o.her ? ['文化財'] : [], cls:[], top:o.her === '1', osm:o};
+    list.push(s); byN[n] = (byN[n] || []).concat([s]);
+  });
+  list.forEach(function(s){ if (s.osm) s.osmUrl = 'https://www.openstreetmap.org/' + s.osm.id; });
+  // 地図データだけの候補は、手がかりの強い順に 150 件まで（京都のように所が多い町で、小さな所ばかりにならないように）
+  var only = list.filter(function(s){ return !s.wiki; }).sort(function(a, b){ return osmSig(b.osm) - osmSig(a.osm) || a.km - b.km; }).slice(150);
+  return only.length ? list.filter(function(s){ return only.indexOf(s) < 0; }) : list;
+}
+/* 並べ方：
+   ・Wikipedia の記事がある所は、日本語版の閲覧数（30 日）・記事のある言語の数（上位 40 件）
+   ・地図データの手がかり（観光地の印・文化財・ほかの言語の名前・公式サイト・営業時間）
+   ・両方に載っている所は少し上げる（別々の人たちが「行く所」として登録している）
+   ・文化財の指定・公式サイト・近さ */
+function spotBase(s, rk){
+  return (s.top ? 0.6 : s.heritage.length ? 0.3 : 0) + (s.web ? 0.1 : 0) - (s.km / rk) * 0.35 + (s.wiki && s.osm ? 0.25 : 0) + osmSig(s.osm) * (s.wiki ? 0.5 : 1);
+}
+function spotFame(s){
+  if (s.pv != null) return Math.log10(s.pv + 10);
+  return s.wiki ? 1 + Math.log2(1 + s.sl) * 0.3 : 1.2;   // 地図データだけの所は、閲覧数の代わりに地図データの手がかり（spotBase）で比べる
+}
 function loadSpots(t, force){
   var dest = (t.destination || '').trim(); if (!dest) return;
   var r = Math.min(10000, +cand.sf.radius || 3000), key = dest + '|' + r;
   if (!force && cand.spots.key === key && cand.spots.status !== 'idle') return;
-  if (!force && spotCache[key]) { cand.spots = {key:key, status:'ok', list:spotCache[key], error:'', trace:'ok'}; refreshCand(); return; }
+  if (!force && spotCache[key]) { cand.spots = Object.assign({}, spotCache[key], {key:key, status:'ok', error:''}); refreshCand(); return; }
   cand.spots = {key:key, status:'busy', step:'位置を調べています', list:[], error:''};
   refreshCand();
   var live = function(){ return cand.spots.key === key; }, step = function(x){ if (live()) { cand.spots.step = x; refreshCand(); } };
   geoFor(dest, function(g){
     if (!live()) return;
-    step('観光地を集めています（Wikipedia・Wikidata）');
-    var near = wikiJson('generator=geosearch&ggscoord=' + g.lat.toFixed(5) + '|' + g.lng.toFixed(5) + '&ggsradius=' + r + '&ggslimit=500&prop=description')
-      .then(function(j){ return ((j.query && j.query.pages) || []).map(function(p){ return p.title; }); });
-    Promise.all([near, wdAround(g, Math.round(r / 100) / 10)]).then(function(rs){
+    step('観光地を集めています（Wikipedia・Wikidata と地図データ）');
+    var wDone = false, oDone = false, wait = function(){ if (wDone && !oDone) step('地図データ（OpenStreetMap）の返事を待っています。混んでいると 30 秒ほどかかります'); };
+    var wp = wikiSpots(g, r, function(x){ if (!wDone) step(x); }).then(function(v){ wDone = true; wait(); return v; }, function(){ wDone = true; wait(); return null; });
+    var op = osmSpots(g, r, !isAbroad(t)).then(function(v){ oDone = true; return v; });
+    Promise.all([wp, op]).then(function(rs){
       if (!live()) return;
-      var sl = {}, titles = [], seen = {};
-      rs[1].forEach(function(x){ sl[x.title] = Math.max(sl[x.title] || 0, x.sl); });
-      rs[1].map(function(x){ return x.title; }).concat(rs[0]).forEach(function(x){ if (!seen[x] && !SPOT_TITLE_NOT.test(x.replace(/ \(.*\)$/, ''))) { seen[x] = 1; titles.push(x); } });
-      titles = titles.slice(0, 450);
+      if (!rs[0] && !(rs[1] || []).length) { cand.spots.status = 'error'; cand.spots.error = netMsg(); refreshCand(); return; }
+      var rk = r / 1000, out = spotMerge(rs[0], rs[1], g, r);
+      out.forEach(function(s){ s.indoor = spotIndoor(s.type); s.base = spotBase(s, rk); s.score = (s.wiki ? Math.log2(1 + s.sl) * 0.5 : 0.3) + s.base; });
+      out.sort(function(x, y){ return y.score - x.score; });
       step('よく見られている所を調べています');
-      return inTurn(chunks(titles, 50).map(function(ch){
-        return function(){ return wikiJson('redirects=1&prop=description|pageimages|coordinates|info|pageprops&ppprop=wikibase_item&piprop=thumbnail|name&pithumbsize=160&colimit=50&titles=' + ch.map(encodeURIComponent).join('|')); };
-      }), 2).then(function(js){
+      return spotViews(out.filter(function(s){ return s.wiki; }).slice(0, 40)).then(function(){
         if (!live()) return;
-        var list = [], byQ = {};
-        js.forEach(function(j){ ((j.query && j.query.pages) || []).forEach(function(p){
-          var c = (p.coordinates || [])[0]; if (!c || p.missing) return;
-          var km = distKm(g.lat, g.lng, c.lat, c.lon); if (km * 1000 > r * 1.05) return;
-          if (list.some(function(x){ return x.title === p.title; })) return;
-          var s = {title:p.title, name:p.title.replace(/ \(.*\)$/, ''), desc:p.description || '', type:'', indoor:false, km:km, len:p.length || 0, lat:c.lat, lng:c.lon, pv:null, sl:sl[p.title] || 0,
-            img:'', thumb:p.thumbnail ? safeUrl(p.thumbnail.source) : '', file:p.pageimage || '', credit:null, url:'https://ja.wikipedia.org/wiki/' + encodeURIComponent(p.title.replace(/ /g, '_')),
-            qid:(p.pageprops && p.pageprops.wikibase_item) || '', web:'', heritage:[], cls:[]};
-          list.push(s); if (s.qid) byQ[s.qid] = s;
-        }); });
-        step('種類を見分けています');
-        var qids = Object.keys(byQ), clsIds = {}, heriIds = {};
-        return inTurn(chunks(qids, 50).map(function(ch){ return function(){ return wdJson('props=claims&ids=' + ch.join('|')).catch(function(){ return {entities:{}}; }); }; }), 2)
-          .then(function(rs2){
-            rs2.forEach(function(rr){ Object.keys(rr.entities || {}).forEach(function(q){
-              var s = byQ[q], cl = (rr.entities[q] || {}).claims || {}; if (!s) return;
-              s.web = safeUrl(pickWeb(cl));
-              s.clsIds = (cl.P31 || []).map(function(c){ var v = wdValue(c); return v && v.id; }).filter(Boolean);
-              s.heritageIds = (cl.P1435 || []).map(function(c){ var v = wdValue(c); return v && v.id; }).filter(Boolean);
-              s.clsIds.forEach(function(x){ clsIds[x] = 1; }); s.heritageIds.forEach(function(x){ heriIds[x] = 1; });
-            }); });
-            var ids = Object.keys(clsIds).concat(Object.keys(heriIds));
-            return inTurn(chunks(ids, 50).map(function(ch){ return function(){ return wdJson('props=labels&languages=ja|en&ids=' + ch.join('|')).catch(function(){ return {entities:{}}; }); }; }), 2);
-          })
-          .then(function(rs3){
-            if (!live()) return;
-            var lab = {};
-            rs3.forEach(function(rr){ Object.keys(rr.entities || {}).forEach(function(q){ var L = (rr.entities[q] || {}).labels || {}; lab[q] = [L.ja && L.ja.value, L.en && L.en.value].filter(Boolean); }); });
-            var out = [], rk = r / 1000;
-            list.forEach(function(s){
-              s.cls = [].concat.apply([], (s.clsIds || []).map(function(x){ return lab[x] || []; }));
-              s.heritage = (s.heritageIds || []).map(function(h){ return (lab[h] || [])[0] || ''; }).filter(Boolean);
-              s.type = spotClassify(s.title, s.desc, s.cls, s.heritage.length > 0); if (!s.type) return;
-              s.indoor = spotIndoor(s.type);
-              s.top = s.heritage.some(function(h){ return /国宝|世界遺産|World Heritage|特別名勝|特別史跡|特別天然記念物/.test(h); });
-              s.base = (s.top ? 0.6 : s.heritage.length ? 0.3 : 0) + (s.web ? 0.1 : 0) - (s.km / rk) * 0.35;
-              out.push(s);
-            });
-            step('よく知られている所を調べています');
-            return spotSitelinks(out).then(function(){
-              out.forEach(function(s){ s.score = Math.log2(1 + s.sl) * 0.5 + s.base; });
-              out.sort(function(x, y){ return y.score - x.score; });
-              return spotViews(out.slice(0, 40));
-            }).then(function(){
-              if (!live()) return;
-              // 上位 40 件は、日本語版の閲覧数（30 日）も入れて並べ直す（日本の旅行者に知られているか）
-              var head = out.slice(0, 40), rest = out.slice(40);
-              head.forEach(function(s){ s.score = (s.pv != null ? Math.log10(s.pv + 10) : 1 + Math.log2(1 + s.sl) * 0.3) + Math.log2(1 + s.sl) * 0.2 + s.base + 10; });
-              head.sort(function(x, y){ return y.score - x.score; });
-              out = head.concat(rest);
-              spotCache[key] = out;
-              cand.spots.status = 'ok'; cand.spots.list = out; cand.spots.trace = 'ok'; refreshCand();
-              creditPhotos(out, key);
-            });
-          });
+        out.forEach(function(s){ s.score = spotFame(s) + Math.log2(1 + s.sl) * 0.2 + s.base; });
+        out.sort(function(x, y){ return y.score - x.score; });
+        var res = {list:out, wikiFail:!rs[0], osmFail:!rs[1], nOsm:out.filter(function(s){ return !s.wiki; }).length};
+        if (rs[0] && rs[1]) spotCache[key] = res;   // 片方が読めなかったときは覚えず、次に開いたときに取り直す
+        Object.assign(cand.spots, res, {status:'ok', trace:'ok'}); refreshCand();
+        creditPhotos(out, key);
       });
     }).catch(function(){ if (!live()) return; cand.spots.status = 'error'; cand.spots.error = netMsg(); refreshCand(); });
   }, function(msg){ if (!live()) return; cand.spots.status = 'error'; cand.spots.error = msg; refreshCand(); });
@@ -316,19 +456,26 @@ function spotSection(t){
     '<label class="chip"><input type="checkbox" name="official"' + (f.official ? ' checked' : '') + '><span>公式サイトで確かめられる所だけ</span></label>' +
     '<label class="cand-filter__sel"><span>範囲</span><select class="km1-select" name="radius">' + [[1500,'1.5 km'],[3000,'3 km'],[6000,'6 km'],[10000,'10 km']].map(function(o){ return '<option value="' + o[0] + '"' + (+f.radius === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
     '<label class="cand-filter__sel"><span>並び順</span><select class="km1-select" name="sort">' + [['famous','よく知られた順'],['near','近い順']].map(function(o){ return '<option value="' + o[0] + '"' + ((f.sort || 'famous') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label></div></form>';
-  if (st.status === 'busy') h += candBusy(st.step, '位置を調べる → 観光地を集める → 並べる。ふつうは 2〜5 秒かかります。');
+  if (st.status === 'busy') h += candBusy(st.step, '位置を調べる → Wikipedia・Wikidata と地図データ（OpenStreetMap）から集める → 照らし合わせて並べる。ふつうは 5〜15 秒、地図データが混んでいるときは 30 秒ほどかかります。');
   else if (st.status === 'error') h += candError(st.error, 'spots-retry');
   else if (st.status === 'ok') {
     var list = spotsFiltered(t), shown = list.slice(0, ui.spotMore ? 80 : 12);
     h += '<p class="cand-count" role="status">' + list.length + NB + '件' + (list.length !== st.list.length ? '（全 ' + st.list.length + NB + '件から絞り込み）' : '') + '</p>';
     h += list.length ? '<ul class="wboard wboard--cand">' + shown.map(function(s, i){ return spotCard(t, s, i); }).join('') + '</ul>' + (list.length > shown.length ? '<button type="button" class="km1-btn cand-more" data-act="spot-more">あと ' + Math.min(68, list.length - shown.length) + NB + '件を見る</button>' : '')
       : emptyRow('この条件に合う所はありませんでした。種類を増やすか、範囲を広げます。');
-    h += '<p class="sec-note">' + heartIc() + ' を押すと上の「気になる所」に入ります。Wikipedia に記事がある場所を、日本語版の閲覧数（30 日）・記事のある言語の数・文化財の指定・近さから「よく知られた順」に並べ、Wikidata の「何であるか」で駅・学校・会社・出来事などを外しています。Wikipedia は入口として使い、記事に結びついた Wikidata から公式サイトと文化財の指定までたどっています。営業日・料金は公式サイトで確かめます。日程に入れた予定は、確かめるまで「未確認」と出ます。説明は <a class="km1-link" href="https://ja.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a>・Wikidata、写真は Wikimedia Commons など（写真ごとに作者とライセンスを表示。表示できない写真は出しません）、位置は <a class="km1-link" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> から。</p>';
+    if (st.osmFail) h += candPartial('地図データ（OpenStreetMap）のサーバーが混んでいて、今回は Wikipedia・Wikidata だけで集めました。Wikipedia に記事がない所と、営業時間の目安は入っていません。', 'spots-retry');
+    if (st.wikiFail) h += candPartial('Wikipedia が読めなかったので、今回は地図データ（OpenStreetMap）だけで集めました。閲覧数が使えないので「よく知られた順」の確かさが下がります。', 'spots-retry');
+    h += '<p class="sec-note">' + heartIc() + ' を押すと上の「気になる所」に入ります。候補は 2 つの別々の出どころを照らし合わせて集めています。ひとつは Wikipedia・Wikidata（記事のある所、日本語版の閲覧数・記事のある言語の数・文化財の指定）、もうひとつは地図データの <a class="km1-link" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>（地図を作る人たちが「観光地」「文化財」として登録した所、営業時間・公式サイト。Wikipedia に記事がない湧き水・展望台・町家なども入る）。両方に載っている所は少し上に並べ、駅・学校・会社・出来事などは外しています。営業時間と料金は公式サイトで確かめます。日程に入れた予定は、確かめるまで「未確認」と出ます。写真は Wikimedia Commons など（写真ごとに作者とライセンスを表示。表示できない写真は出しません）。地図データ © OpenStreetMap contributors（ODbL）。</p>';
   }
   return h + '</section>';
 }
 function candBusy(step, steps){
   return '<div class="ask-progress" role="status"><span class="km1-spinner" aria-hidden="true"><span class="km1-spinner__ring"></span></span><div><p class="ask-progress__title">' + esc(step || '集めています') + '</p><p class="ask-progress__steps">' + esc(steps) + '</p></div></div>';
+}
+/* 片方の出どころだけで集めたときの知らせ（候補は出ている。止まってはいない） */
+function candPartial(msg, act){
+  return '<div class="km1-alert km1-alert--info cand-partial" role="status"><span class="km1-alert__icon">' + icon('status-info') + '</span><div class="km1-alert__body"><p class="km1-alert__text">' + esc(msg) + '</p>' +
+    '<p class="cand-partial__act"><button type="button" class="km1-btn km1-btn--sm" data-act="' + act + '">' + icon('sync') + 'もう一度集める</button></p></div></div>';
 }
 function candError(msg, act){
   return '<div class="km1-alert km1-alert--warning" role="alert"><span class="km1-alert__icon">' + icon('status-warning') + '</span><div class="km1-alert__body"><p class="km1-alert__text">' + esc(msg) + '</p>' +

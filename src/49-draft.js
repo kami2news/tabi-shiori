@@ -13,7 +13,7 @@ function draftPool(t){
   var have = {}; pool.forEach(function(p){ have[p.name] = 1; }); t.wishes.forEach(function(w){ have[w.name] = 1; });
   if (cand.spots.status === 'ok') cand.spots.list.forEach(function(s){
     if (have[s.name] || used[s.name] || s.type === 'event' || s.lat == null) return;
-    pool.push({name:s.name, lat:s.lat, lng:s.lng, mins:DRAFT_MIN[s.type] || 75, cat:'sight', spot:s, src:'wikipedia', photo:s.img && s.credit ? {src:s.img, credit:s.credit} : null, refs:{wiki:s.url, official:s.web || ''}, url:s.web || s.url || '', note:s.desc || '', liked:0});
+    pool.push({name:s.name, lat:s.lat, lng:s.lng, mins:DRAFT_MIN[s.type] || 75, cat:'sight', spot:s, src:s.wiki === false ? 'osm' : 'wikipedia', photo:s.img && s.credit ? {src:s.img, credit:s.credit} : null, refs:{wiki:s.wiki === false ? '' : s.url, osm:s.osmUrl || '', official:s.web || ''}, url:s.web || s.url || '', note:s.desc || '', liked:0});
   });
   return pool;
 }

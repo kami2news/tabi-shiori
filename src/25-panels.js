@@ -159,7 +159,7 @@ function panelWish(t){
   var done = t.wishes.filter(function(w){ return w.day; });
   var row = function(w){
     return withMap(editRow({act:'edit-wish', id:w.id, domId:'wish-' + w.id, lead:icon('location'), title:esc(w.name),
-      badges:(w.rainy ? badge('雨の日も行ける') : '') + (w.day ? badge(w.day + NB + '日目に入れた', 'success') : '') + (w.source === 'claude' ? badge('Claude の提案') : w.source === 'wikipedia' ? badge(w.refs && w.refs.official ? '公式サイトあり' : 'Wikipedia から') : ''),
+      badges:(w.rainy ? badge('雨の日も行ける') : '') + (w.day ? badge(w.day + NB + '日目に入れた', 'success') : '') + (w.source === 'claude' ? badge('Claude の提案') : w.source === 'wikipedia' || w.source === 'osm' ? badge(w.refs && w.refs.official ? '公式サイトあり' : w.source === 'osm' ? '地図データから' : 'Wikipedia から') : ''),
       desc:esc([w.place, w.note].filter(Boolean).join(' · '))}), mapSearchUrl(w.name + ' ' + (t.destination || '')), '「' + w.name + '」を地図で開く');
   };
   var h = boardSection(t);

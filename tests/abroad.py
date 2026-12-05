@@ -76,6 +76,34 @@ async def main():
           __tabi.spotClassify('東山ひがし', '石川県金沢市の地区名', ['重要伝統的建造物群保存地区'], true),
           __tabi.spotClassify('兼六園', '石川県金沢市にある庭園', [], true)]''')
         check('観光地の種類：神社・城・文化財の学校は残し、映画館・公館・出来事・駅は外す', sc == ['shrine', 'history', 'museum', '', '', '', '', 'sight', 'park'], sc)
+        om = await pg.evaluate('''() => {
+          const E = (id, lat, lon, tags) => ({type:'node', id, lat, lon, tags});
+          const picked = __tabi.osmSpotPick([
+            E(1, 35.0, 135.0, {name:'源智の井戸', tourism:'attraction'}),
+            E(2, 35.0, 135.0, {name:'展望台', tourism:'viewpoint'}),
+            E(3, 35.0, 135.0, {name:'江戸時代末の旧町名安原町', historic:'memorial'}),
+            E(4, 35.0, 135.0, {name:'Photo Shot', tourism:'attraction'}),
+            E(5, 35.0, 135.0, {name:'0系電動客車', historic:'railway_car', heritage:'2'}),
+            E(6, 35.0, 135.0, {name:'松本城', historic:'castle', heritage:'1', wikidata:'Q1', 'name:en':'Matsumoto Castle', 'name:fr':'x', opening_hours:'Mo-Su 08:30-17:00'}),
+            E(7, 35.0, 135.0, {name:'御朱印所', tourism:'attraction'}),
+            E(8, 35.0, 135.0, {name:'ホットプラザ浅間', amenity:'public_bath', 'bath:type':'onsen'})], true);
+          const g = {lat:35, lng:135};
+          const wiki = [{title:'松本城', name:'松本城', wiki:true, qid:'Q1', lat:35.001, lng:135.001, km:0.1, heritage:[], web:''},
+                        {title:'四柱神社', name:'四柱神社', wiki:true, qid:'Q2', lat:35.002, lng:135.0, km:0.2, heritage:[], web:''}];
+          const osm = [{n:'松本城', t:'history', lat:35.0012, lng:135.0012, id:'way/1', wd:'Q1', at:1, her:'1', langs:2, web:'https://x.example/', hours:'Mo-Su 08:30-17:00'},
+                       {n:'四柱 神社', t:'shrine', lat:35.0021, lng:135.0, id:'node/2', wd:'', at:0, her:'', langs:0, web:'', hours:''},
+                       {n:'源智の井戸', t:'sight', lat:35.003, lng:135.0, id:'node/3', wd:'', at:1, her:'', langs:0, web:'', hours:''},
+                       {n:'源智の井戸', t:'sight', lat:35.0031, lng:135.0, id:'way/4', wd:'', at:1, her:'', langs:0, web:'', hours:''},
+                       {n:'本殿', t:'history', lat:35.002, lng:135.0, id:'way/5', wd:'', at:0, her:'2', langs:0, web:'', hours:''},
+                       {n:'遠すぎる滝', t:'nature', lat:35.5, lng:135.0, id:'node/6', wd:'', at:1, her:'', langs:0, web:'', hours:''}];
+          const m = __tabi.spotMerge(wiki, osm, g, 3000);
+          const c = m.filter(x => x.name === '松本城')[0], y = m.filter(x => x.name === '四柱神社')[0];
+          return [picked.map(x => x.n + ':' + x.t).join(','), m.length, !!(c.osm && c.web && c.hours && c.osmUrl === 'https://www.openstreetmap.org/way/1'), !!(y.osm),
+                  m.filter(x => !x.wiki).map(x => x.name + '|' + x.url).join(','), __tabi.hoursJa('Mo-Fr 09:00-17:00; Sa,Su 10:00-16:00; PH off')];
+        }''')
+        check('地図データの候補：名前だけ・由来の碑・外国語だけ・車両・御朱印所は外し、温泉は拾う', om[0] == '源智の井戸:sight,松本城:history,ホットプラザ浅間:spa', om[0])
+        check('Wikipedia と地図データの照らし合わせ（Wikidata の番号・近くの同じ名前でまとめ、寺社の中の建物・二重・範囲外は足さない）', om[1:5] == [3, True, True, '源智の井戸|https://www.openstreetmap.org/node/3'], om[1:5])
+        check('営業時間の目安を日本語に直す', om[5] == '月〜金 09:00〜17:00、土・日 10:00〜16:00、祝 休み', om[5])
         st = await pg.evaluate("[__tabi.abroadStale(new Date(2027, 2, 1)), __tabi.abroadStale(new Date(2027, 6, 1)) > 180]")
         check('確かめてから 180 日を過ぎると、古いかもしれないと出す', st == [0, True], st)
         bali = await pg.evaluate('''() => [__tabi.entriesOf({destination:'バリ島ウブド', start:'2027-03-01', days:4}).map(e => e.key), __tabi.entriesOf({destination:'インドネシア・ジャカルタ', start:'2027-03-01', days:4}).map(e => e.key)]''')

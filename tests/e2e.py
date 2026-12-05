@@ -60,6 +60,14 @@ EVX = {"query": {"pages": [
     {"title": "金沢百万石まつり", "extract": "金沢百万石まつりは、石川県金沢市で毎年%d月第1土曜日を中心に開催される。" % HMG, "pageprops": {"wikibase_item": "Q11"}},
     {"title": "アエノコト", "extract": "アエノコトは、奥能登で古くから行われている農耕儀礼。" + _AENO + "。"},
     {"title": "能登の祭", "extract": "能登の祭は能登地方の祭りの総称である。"}]}}
+# 地図データ（Overpass）の見本：Wikipedia と同じ所（兼六園、Wikidata の番号で結びつく）・地図データだけの所（主計町茶屋街）・
+# 外す所（名前だけの「展望台」、日本語の名前がない体験教室、お寺の中の建物「本殿」）
+OVP = {"elements": [
+    {"type": "way", "id": 11, "center": {"lat": 36.5621, "lon": 136.6627}, "tags": {"name": "兼六園", "leisure": "garden", "tourism": "attraction", "wikidata": "Q1", "name:en": "Kenroku-en", "opening_hours": "Mo-Su 07:00-18:00"}},
+    {"type": "node", "id": 12, "lat": 36.5700, "lon": 136.6620, "tags": {"name": "主計町茶屋街", "tourism": "attraction", "historic": "district", "name:en": "Kazuemachi", "website": "https://example.jp/kazue"}},
+    {"type": "node", "id": 13, "lat": 36.5650, "lon": 136.6600, "tags": {"name": "展望台", "tourism": "viewpoint"}},
+    {"type": "node", "id": 14, "lat": 36.5611, "lon": 136.6583, "tags": {"name": "KIMONO TEA EXPERIENCE", "tourism": "attraction"}},
+    {"type": "way", "id": 15, "center": {"lat": 36.5651, "lon": 136.6591}, "tags": {"name": "本殿", "historic": "building", "heritage": "2"}}]}
 TILE = bytes.fromhex('89504e470d0a1a0a0000000d4948445200000001000000010806000000'+'1f15c4890000000d49444154789c63f8cfc0f01f0005000201a2c3b0f20000000049454e44ae426082')
 async def route(r):
     u = r.request.url
@@ -69,6 +77,8 @@ async def route(r):
         return await r.fulfill(status=200, content_type='application/json', body=json.dumps(EVS), headers=CORS)
     if 'wikipedia' in u and 'prop=extracts' in u:
         return await r.fulfill(status=200, content_type='application/json', body=json.dumps(EVX), headers=CORS)
+    if '/api/interpreter' in u:
+        return await r.fulfill(status=200, content_type='application/json', body=json.dumps(OVP), headers=CORS)
     if 'archive-api.open-meteo' in u:
         return await r.fulfill(status=200, content_type='application/json', body=ARCH, headers=CORS)
     if 'jma.go.jp/bosai/common/const/area.json' in u:
@@ -162,15 +172,18 @@ async def main():
         # 観光地の候補と出典
         await pg.click('#tab-wish'); await pg.wait_for_timeout(1200)
         rows = await pg.eval_on_selector_all('#cand-spots .wcard__body', 'es=>es.map(e=>e.innerText)')
-        check('観光地の候補（駅は除く）', len(rows) == 3 and not any('金沢駅' in r for r in rows), rows)
+        check('観光地の候補（駅は除く。地図データだけの所も入る）', len(rows) == 4 and not any('金沢駅' in r for r in rows) and any('主計町茶屋街' in r for r in rows), rows)
+        check('地図データの名前だけの所・日本語の名前がない所・寺社の中の建物は外す', not any(x in r for r in rows for x in ('展望台', 'KIMONO', '本殿')), rows)
+        check('Wikipedia と地図データを 1 枚にまとめ、営業時間の目安を出す', sum('兼六園' in r for r in rows) == 1 and any('兼六園' in r and '月〜日 07:00〜18:00' in r for r in rows), rows)
+        check('出どころのリンク（地図データだけの所は OpenStreetMap）', await pg.locator('#cand-spots a[href="https://www.openstreetmap.org/node/12"]').count() == 1 and await pg.locator('#cand-spots a[href="https://www.openstreetmap.org/way/11"]').count() == 1)
         check('出典を公式サイトまでたどる', await pg.locator('#cand-spots a[href*="pref.ishikawa.jp"]').count() == 1, rows)
         check('写真の作者を出す', any('写真：Taro' in r for r in rows), rows)
 
         # 気になる所のボード：♡ で集め、名前の ♡ で相談し、「日程へ」で日に入れる
-        await pg.click('#cand-wish-1'); await pg.wait_for_timeout(200)
+        await pg.click('[data-act=cand-wish][data-name="金沢21世紀美術館"]'); await pg.wait_for_timeout(200)
         names = await pg.eval_on_selector_all('.wboard:not(.wboard--cand) .wcard__name', 'es=>es.map(e=>e.innerText)')
         check('候補の ♡ で気になる所に入る', any('金沢21世紀美術館' in n for n in names), names)
-        await pg.click('#cand-wish-1'); await pg.wait_for_timeout(200)
+        await pg.click('[data-act=cand-wish][data-name="金沢21世紀美術館"]'); await pg.wait_for_timeout(200)
         names = await pg.eval_on_selector_all('.wboard:not(.wboard--cand) .wcard__name', 'es=>es.map(e=>e.innerText)')
         check('もう一度 ♡ を押すと外れる', not any('金沢21世紀美術館' in n for n in names), names)
         first = await pg.inner_text('.wboard:not(.wboard--cand) .wcard__name >> nth=2')

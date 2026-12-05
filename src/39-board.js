@@ -51,6 +51,13 @@ function boardSection(t){
   return h + '</section>';
 }
 /* 候補のカード（見つける） */
+/* 地図データの営業時間（opening_hours の書き方）を、読める日本語に直す。細かい書き方はそのまま残す */
+function hoursJa(h){
+  var D = {Mo:'月', Tu:'火', We:'水', Th:'木', Fr:'金', Sa:'土', Su:'日', PH:'祝'};
+  var out = String(h || '').replace(/\b(Mo|Tu|We|Th|Fr|Sa|Su|PH)\b/g, function(m){ return D[m]; }).replace(/\boff\b|\bclosed\b/gi, '休み')
+    .replace(/24\/7/, '24 時間').replace(/\s*;\s*/g, '、').replace(/\s*,\s*/g, '・').replace(/([月火水木金土日祝])-([月火水木金土日祝])/g, '$1〜$2').replace(/(\d{2}:\d{2})-(\d{2}:\d{2})/g, '$1〜$2');
+  return out.length > 60 ? out.slice(0, 58) + '…' : out;
+}
 function spotCard(t, s, i){
   var c = cat('sight'), type = SPOT_TYPES.filter(function(x){ return x.id === s.type; })[0].label;
   var art = s.img && s.credit ? '<span class="wcard__art has-photo"><img src="' + esc(bigThumb(s.img)) + '" alt="" loading="lazy" decoding="async"></span>'
@@ -61,7 +68,9 @@ function spotCard(t, s, i){
     '<p class="wcard__meta">' + esc([type, kmLabel(s.km), s.indoor ? '屋内' : ''].filter(Boolean).join(' · ')) + '</p>' +
     ((s.heritage || []).length ? '<p class="wcard__tags">' + s.heritage.slice(0, 2).map(function(x){ return '<span class="km1-badge km1-badge--outline">' + esc(x) + '</span>'; }).join('') + '</p>' : '') +
     (s.desc ? '<p class="wcard__note">' + esc(s.desc) + '</p>' : '') +
-    '<p class="wcard__credit"><a href="' + esc(s.url) + '" target="_blank" rel="noopener">Wikipedia</a>' + (s.web ? ' · <a href="' + esc(s.web) + '" target="_blank" rel="noopener">公式サイト<span class="sr">（' + esc(s.name) + '）</span></a>' : '') +
+    (s.hours ? '<p class="wcard__hours">' + icon('clock') + '<span><span class="sr">営業時間の目安：</span>' + esc(hoursJa(s.hours)) + '<span class="wcard__hint">（地図データ。公式で確かめる）</span></span></p>' : '') +
+    '<p class="wcard__credit">' + [s.wiki ? '<a href="' + esc(s.url) + '" target="_blank" rel="noopener">Wikipedia</a>' : '', s.osmUrl ? '<a href="' + esc(s.osmUrl) + '" target="_blank" rel="noopener">地図データ<span class="sr">（OpenStreetMap の「' + esc(s.name) + '」）</span></a>' : '',
+      s.web ? '<a href="' + esc(s.web) + '" target="_blank" rel="noopener">公式サイト<span class="sr">（' + esc(s.name) + '）</span></a>' : ''].filter(Boolean).join(' · ') +
     (s.credit ? ' · 写真：<a href="' + esc(s.credit.page) + '" target="_blank" rel="noopener">' + esc(s.credit.artist.slice(0, 24)) + '</a>（' + esc(s.credit.license) + '）' : '') + '</p></div></li>';
 }
 /* 気になる所を日程の日に入れる。9 時〜20 時のうち、入る長さの空きがいちばん早い所に 30 分単位で入れる（なければ時刻なし） */
