@@ -5,7 +5,7 @@
 var EXT_SENDS = [
   {to:'Google Fonts（Google LLC）', what:'このページを開いた端末の IP アドレス、ブラウザの種類、開いたページの URL', why:'日本語の書体を表示するため', when:'ページを開いたとき'},
   {to:'OpenStreetMap Foundation（Nominatim）', what:'行き先の文字、予定の場所の名前、IP アドレス、開いたページの URL（リファラ）', why:'行き先と予定の場所の位置を調べるため。宿・お店の候補を集めるときは、まわりの範囲と種類も送る', when:'行き先を決めたとき、「場所の位置を調べる」「宿を集める」「お店を集める」を押したとき'},
-  {to:'Wikimedia Foundation（Wikipedia・Wikidata・Wikimedia Commons）', what:'行き先の緯度・経度、行き先の都道府県と市町村の名前、IP アドレス、開いたページの URL', why:'まわりの観光地と、その公式サイト・文化財の指定・写真の作者、その都道府県の祭り・行事を調べるため', when:'行き先を決めたとき、「行きたい所」「おすすめ」タブを開いたとき、「行き先から探す」を開いたとき（候補の記事の名前だけを送り、選んだ条件や出発地は送らない）'},
+  {to:'Wikimedia Foundation（Wikipedia・Wikidata と Wikidata Query Service・Wikimedia Commons）', what:'行き先の緯度・経度、行き先の都道府県と市町村の名前、IP アドレス、開いたページの URL', why:'まわりの観光地と、その公式サイト・文化財の指定・写真の作者、その都道府県の祭り・行事を調べるため', when:'行き先を決めたとき、「行きたい所」「おすすめ」タブを開いたとき、「行き先から探す」を開いたとき（候補の記事の名前だけを送り、選んだ条件や出発地は送らない）'},
   {to:'OpenStreetMap Foundation（地図のタイル）', what:'表示している範囲のタイルの番号（場所と縮尺が分かる）、IP アドレス、開いたページの URL（リファラ）', why:'「日程」の「地図」で、旅の道のりの下に地図を描くため', when:'「地図」を開いたとき、地図を動かしたとき'},
   {to:'気象庁', what:'IP アドレス、開いたページの URL（送るのは地域の番号だけで、行き先の文字や日程は送らない）', why:'旅の日が 7 日以内のとき週間天気予報を、今日のモード・もしものときに警報・注意報を表示するため', when:'「日程」「おすすめ」タブ、今日のモード、もしものときを開いたとき'},
   {to:'Frankfurter（為替）', what:'通貨の記号（USD など）、IP アドレス、開いたページの URL', why:'海外の旅で、現地の通貨が何円かを出すため', when:'海外の旅の「基本情報」を開いたとき（6 時間に 1 回まで）'},
@@ -15,7 +15,7 @@ var EXT_SENDS = [
   {to:'Anthropic（Claude）', what:'旅の中身（行き先・日程・予定・条件）', why:'「Claude に聞く」で提案を受けるため', when:'claude.ai の中で開き、「Claude に聞く」を押したとき'}
 ];
 var DATA_SOURCES = [
-  ['観光地の候補', 'Wikipedia（記事の短い説明と記事へのリンク。Wikidata 由来の説明は CC0）', 'https://ja.wikipedia.org/'],
+  ['観光地の候補', 'Wikipedia（記事の短い説明・記事へのリンク・日本語版の閲覧数）と Wikidata（位置・記事のある言語の数・何であるか・文化財の指定・公式サイト。CC0）', 'https://ja.wikipedia.org/'],
   ['行き先から探す', 'このサイトで用意した約 60 か所の一覧（見どころ・例年の時期・テーマ）と、Wikipedia の記事の代表写真（Wikimedia Commons。自由に使えるものだけ、作者つき）。並びは選んだ条件に合う数と近さだけで決める', 'https://ja.wikipedia.org/'],
   ['祭り・行事の例年の時期', 'Wikipedia の「〇〇県の祭り」の分類にある記事の冒頭から、このサイトが読み取った目安（記事の文は載せない）', 'https://ja.wikipedia.org/'],
   ['公式サイト・文化財の指定', 'Wikidata（CC0）', 'https://www.wikidata.org/'],

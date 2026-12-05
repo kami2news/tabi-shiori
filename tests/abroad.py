@@ -65,6 +65,17 @@ async def main():
         check('免除の期限で「条件が変わっていないか確かめる」に切り替わる', late == [False, True, False, True], late)
         ep = await pg.evaluate('''() => [__tabi.evPref({destination:'沖縄'}), __tabi.evPref({destination:'京都・奈良'}), __tabi.evPref({destination:'東京都'}), __tabi.evPref({destination:'金沢'}, {label:'金沢市, 石川県, 日本'}), __tabi.evPref({destination:'どこか'}), __tabi.evPref({destination:'金沢', evPref:'富山県', evPrefFor:'金沢'}), __tabi.evPref({destination:'札幌', evPref:'富山県', evPrefFor:'金沢'})]''')
         check('祭りを探す都道府県：県の付かない名前・住所・選んだもの', ep == ['沖縄県', '京都府', '東京都', '石川県', '', '富山県', '北海道'], ep)
+        sc = await pg.evaluate('''() => [
+          __tabi.spotClassify('平安神宮', '京都市にある神社', ['神社', 'Shinto shrine', 'festival'], true),
+          __tabi.spotClassify('二条城', '', ['日本の城', 'Japanese castle', 'museum'], true),
+          __tabi.spotClassify('旧開智学校', '明治時代の小学校校舎', ['学校', 'school building', 'museum'], true),
+          __tabi.spotClassify('シネマライツ8', '', ['シネマコンプレックス', 'multiplex cinema'], false),
+          __tabi.spotClassify('米国在台湾協会', '', ['在外公館', 'diplomatic mission'], false),
+          __tabi.spotClassify('本能寺の変', '1582年の事件', ['事件'], false),
+          __tabi.spotClassify('金沢駅', '', ['鉄道駅'], false),
+          __tabi.spotClassify('東山ひがし', '石川県金沢市の地区名', ['重要伝統的建造物群保存地区'], true),
+          __tabi.spotClassify('兼六園', '石川県金沢市にある庭園', [], true)]''')
+        check('観光地の種類：神社・城・文化財の学校は残し、映画館・公館・出来事・駅は外す', sc == ['shrine', 'history', 'museum', '', '', '', '', 'sight', 'park'], sc)
         st = await pg.evaluate("[__tabi.abroadStale(new Date(2027, 2, 1)), __tabi.abroadStale(new Date(2027, 6, 1)) > 180]")
         check('確かめてから 180 日を過ぎると、古いかもしれないと出す', st == [0, True], st)
         bali = await pg.evaluate('''() => [__tabi.entriesOf({destination:'バリ島ウブド', start:'2027-03-01', days:4}).map(e => e.key), __tabi.entriesOf({destination:'インドネシア・ジャカルタ', start:'2027-03-01', days:4}).map(e => e.key)]''')
