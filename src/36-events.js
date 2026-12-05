@@ -47,9 +47,23 @@ function festDates(text, year){
   });
   return out;
 }
+/* 祭りを探す都道府県：選んだもの → 行き先の文字（「石川県金沢市」「沖縄」「京都・奈良」など）→ 大きな駅・都市の名前 → 地図データの住所 */
 function evPref(t, g){
-  var m = /^(北海道|東京都|大阪府|京都府|.{2,3}県)/.exec((t.destination || '').trim()) || /(北海道|東京都|大阪府|京都府|[^\s,、]{2,3}県)/.exec((g && g.label) || '');
-  return m ? m[1] : '';
+  // 選んだ都道府県は、選んだときの行き先のままのときだけ使う（行き先を変えたら選び直し）
+  if (t.evPref && PREF_POS[t.evPref] && (t.evPrefFor === undefined || t.evPrefFor === String(t.destination || '').trim())) return t.evPref;
+  var d = String(t.destination || '').trim(), p = prefOf(d);
+  return (p && PREF_POS[p] ? p : '') || prefInText(d) || prefFromPlace(d) || (g && g.label ? prefInText(g.label) : '');
+}
+/* 文の中でいちばん前に出てくる都道府県（「県」などが付いていなくても見つける） */
+function prefInText(s){
+  s = String(s || ''); var best = '', at = 1e9;
+  Object.keys(PREF_POS).forEach(function(p){ [p, p.replace(/[都府県]$/, '')].forEach(function(w){ var i = s.indexOf(w); if (i >= 0 && i < at) { at = i; best = p; } }); });
+  return best;
+}
+function evKey(t){ return (t.destination || '').trim() + '|' + t.start + '|' + t.days + '|' + evPref(t); }
+function evPrefSelect(t, cur){
+  return '<label class="ev-pref" for="ev-pref"><span>探す都道府県</span><select class="km1-select" id="ev-pref" data-ev-pref>' + (cur ? '' : '<option value="">選ぶ</option>') +
+    Object.keys(PREF_POS).map(function(p){ return '<option value="' + p + '"' + (p === cur ? ' selected' : '') + '>' + p + '</option>'; }).join('') + '</select></label>';
 }
 function evCity(t){ return cityOf(t.destination).replace(/(市|区|町|村)$/, ''); }
 function evTrip(t){ var s = pd(t.start); return s ? {from:s, to:addDays(s, t.days - 1)} : null; }
@@ -65,13 +79,15 @@ function evRel(t, e){
 }
 function loadEvents(t, force){
   var dest = (t.destination || '').trim(); if (!dest) return;
-  var key = dest + '|' + t.start + '|' + t.days;
+  var key = evKey(t);
   if (!force && ev.key === key && ev.status !== 'idle') return;
+  // 海外の旅は、日本の祭り・行事（Wikipedia の都道府県の分類）を集めない
+  if (typeof isAbroad === 'function' && isAbroad(t)) { ev = {key:key, status:'abroad', list:[], error:'', all:ev.all}; refreshEvents(); return; }
   ev = {key:key, status:'busy', step:'都道府県を調べています', list:[], error:'', all:ev.all};
   refreshEvents();
-  geoFor(dest, function(g){
+  var go = function(g){
     var pref = evPref(t, g);
-    if (!pref) { ev.status = 'error'; ev.error = '行き先の都道府県が分かりませんでした。「基本情報」の行き先を「石川県金沢市」のように都道府県から入れると探せます。'; refreshEvents(); return; }
+    if (!pref) { ev.status = 'nopref'; refreshEvents(); return; }
     ev.step = pref + 'の祭り・行事を集めています'; refreshEvents();
     var city = evCity(t), year = (evTrip(t) || {from:today()}).from.getFullYear();
     var search = function(q){
@@ -95,7 +111,7 @@ function loadEvents(t, force){
           var ex = p.extract || '', c = (p.coordinates || [])[0];
           var when = festDates(ex, year);
           list.push({name:p.title.replace(/ \(.*\)$/, ''), when:when, local:!!city && (ex.indexOf(city) >= 0 || p.title.indexOf(city) >= 0),
-            km:c ? distKm(g.lat, g.lng, c.lat, c.lon) : null, lat:c ? c.lat : null, lng:c ? c.lon : null,
+            km:c && g ? distKm(g.lat, g.lng, c.lat, c.lon) : null, lat:c ? c.lat : null, lng:c ? c.lon : null,
             url:'https://ja.wikipedia.org/wiki/' + encodeURIComponent(p.title.replace(/ /g, '_')), qid:(p.pageprops && p.pageprops.wikibase_item) || '', web:'', order:titles.indexOf(p.title)});
         }); });
         list.forEach(function(e){ e.rel = evRel(t, e); });
@@ -105,7 +121,9 @@ function loadEvents(t, force){
         evOfficial(list.filter(function(e){ return e.qid && (e.rel === 'on' || e.rel === 'near' || e.local); }).slice(0, 40), key);
       });
     }).catch(function(){ if (ev.key !== key) return; ev.status = 'error'; ev.error = netMsg(); refreshEvents(); });
-  }, function(msg){ if (ev.key !== key) return; ev.status = 'error'; ev.error = msg; refreshEvents(); });
+  };
+  // 地図データ（距離を出すのに使う）が読めなくても、都道府県が文字から分かれば探す
+  geoFor(dest, go, function(msg){ if (ev.key !== key) return; if (evPref(t)) go(null); else { ev.status = 'nopref'; ev.error = msg; refreshEvents(); } });
 }
 function evOfficial(list, key){
   if (!list.length) return;
@@ -135,6 +153,8 @@ function eventSection(t){
   var h = '<section class="sec cand" id="cand-events" aria-labelledby="cand-events-title">' + secHead('祭り・行事と旅の日程', {id:'cand-events-title', sub:evTrip(t) ? md(evTrip(t).from) + (t.days > 1 ? '〜' + md(evTrip(t).to) : '') + 'と照らし合わせ' : ''});
   if (!t.destination) return h + emptyRow('「基本情報」で行き先を入れると、その都道府県の祭り・行事を、旅の日程と照らし合わせて出します。') + '</section>';
   if (ev.status === 'busy') return h + candBusy(ev.step, '都道府県を調べる → 祭り・行事の記事を集める → 例年の時期を読み取る。ふつうは 2〜4 秒です。') + '</section>';
+  if (ev.status === 'abroad') return h + emptyRow('海外の旅なので、日本の祭り・行事は集めていません。現地の行事や祝日は、その国の観光局の公式サイトで確かめます。') + '</section>';
+  if (ev.status === 'nopref') return h + '<p class="sec-note">「' + esc(t.destination) + '」がどの都道府県か分かりませんでした。探す都道府県を選びます。</p>' + evPrefSelect(t, '') + '</section>';
   if (ev.status === 'error') return h + candError(ev.error, 'events-retry') + '</section>';
   if (ev.status !== 'ok') return h + '</section>';
   var tr = evTrip(t), hit = ev.list.filter(function(e){ return e.rel === 'on' || e.rel === 'near'; });
@@ -152,11 +172,19 @@ function eventSection(t){
       '<span class="cand-row__acts">' + (have[e.name] ? '<span class="km1-badge km1-badge--success row-badge">行きたい所に入れた</span>' : '<button type="button" class="km1-btn km1-btn--sm" data-act="ev-wish" data-i="' + ev.list.indexOf(e) + '" id="ev-wish-' + i + '">' + icon('add') + '<span>行きたい所に入れる<span class="sr">（' + esc(e.name) + '）</span></span></button>') + '</span></li>';
   }).join('') + '</ul>';
   if (tr) h += '<p class="cand-go"><button type="button" class="km1-btn km1-btn--sm km1-btn--subtle" data-act="events-all" id="events-all">' + (ev.all ? '旅の日程に近いものだけにする' : 'ほかの時期の祭り・行事も見る') + '</button></p>';
+  h += evPrefSelect(t, evPref(t));
   return h + '<p class="sec-note">' + esc(evPref(t) || '都道府県') + 'の祭りの記事（Wikipedia の分類）を集め、記事の冒頭の書き方から例年の時期を読み取っています。日にちは年によって変わり、中止や変更もあるので、行く前に公式サイトや観光協会で今年の日程を確かめます。祭りの日は混み合い、宿も取りにくくなります。</p></section>';
 }
 /* おすすめの見直しに出す */
 function eventChecks(t){
-  if (ev.status !== 'ok' || ev.key !== (t.destination || '').trim() + '|' + t.start + '|' + t.days) return [];
+  if (ev.status !== 'ok' || ev.key !== evKey(t)) return [];
   var on = ev.list.filter(function(e){ return e.rel === 'on' && (e.local || (e.km != null && e.km < 20)); }).slice(0, 2);
   return on.map(function(e){ return {kind:'info', text:'旅の日程に「' + e.name + '」（' + evWhenText(e) + '）が重なりそうです。混み合ったり宿が取りにくかったりするので、今年の日程を確かめます。', act:'goto-events', label:'祭り・行事を見る'}; });
 }
+
+/* 探す都道府県を選んだら、その都道府県で集め直す */
+document.addEventListener('change', function(e){
+  var el = e.target; if (!el.dataset || el.dataset.evPref === undefined) return;
+  var t = trip(); if (!t || !el.value || store.readOnly) return;
+  t.evPref = el.value; t.evPrefFor = String(t.destination || '').trim(); commit(); loadEvents(t, true);
+});

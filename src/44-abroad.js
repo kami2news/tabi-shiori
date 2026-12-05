@@ -423,4 +423,4 @@ document.addEventListener('click', function(e){
 
 /* 自動テスト（tests/abroad.py）から中の計算を呼ぶための入口。画面の動きには使わない */
 window.__tabi = {ccFromText:ccFromText, zoneOf:zoneOf, timeDiff:timeDiff, jpAtNoon:jpAtNoon, isAbroad:isAbroad, trip:function(){ return trip(); }, budget:budget, memberCount:memberCount,
-  shareCopy:shareCopy, bookLinks:bookLinks, tripStayCtx:tripStayCtx, routeLinks:routeLinks, entriesOf:entriesOf, settle:settle, abroadStale:abroadStale};
+  shareCopy:shareCopy, bookLinks:bookLinks, tripStayCtx:tripStayCtx, routeLinks:routeLinks, entriesOf:entriesOf, settle:settle, abroadStale:abroadStale, evPref:evPref};

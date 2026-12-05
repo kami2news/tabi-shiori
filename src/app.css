@@ -1349,3 +1349,5 @@ section.drop-day{outline:2px dashed var(--brand);outline-offset:4px;border-radiu
   .ab-facts__row{grid-template-columns:minmax(0,1fr)}
 }
 .ab-mofa .sec-note,.ab-facts__sub{overflow-wrap:anywhere}
+.ev-pref{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-xs) var(--space-sm);margin:var(--space-sm) 0;font:400 14px/20px var(--font-sans);color:var(--ink)}
+.ev-pref .km1-select{width:auto;min-width:160px}

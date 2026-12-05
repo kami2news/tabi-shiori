@@ -63,6 +63,8 @@ async def main():
         # 免除の期限：K-ETA は 2027 年末、中国は 2028 年末まで（2026 年 11・12 月の発表）
         late = await pg.evaluate('''() => [['韓国 ソウル','2027-06-01'],['韓国 ソウル','2028-01-05'],['中国 上海','2028-06-01'],['中国 上海','2029-01-05']].map(([d,s]) => __tabi.entriesOf({destination:d, start:s, days:3}).some(e => e.late))''')
         check('免除の期限で「条件が変わっていないか確かめる」に切り替わる', late == [False, True, False, True], late)
+        ep = await pg.evaluate('''() => [__tabi.evPref({destination:'沖縄'}), __tabi.evPref({destination:'京都・奈良'}), __tabi.evPref({destination:'東京都'}), __tabi.evPref({destination:'金沢'}, {label:'金沢市, 石川県, 日本'}), __tabi.evPref({destination:'どこか'}), __tabi.evPref({destination:'金沢', evPref:'富山県', evPrefFor:'金沢'}), __tabi.evPref({destination:'札幌', evPref:'富山県', evPrefFor:'金沢'})]''')
+        check('祭りを探す都道府県：県の付かない名前・住所・選んだもの', ep == ['沖縄県', '京都府', '東京都', '石川県', '', '富山県', '北海道'], ep)
         st = await pg.evaluate("[__tabi.abroadStale(new Date(2027, 2, 1)), __tabi.abroadStale(new Date(2027, 6, 1)) > 180]")
         check('確かめてから 180 日を過ぎると、古いかもしれないと出す', st == [0, True], st)
         bali = await pg.evaluate('''() => [__tabi.entriesOf({destination:'バリ島ウブド', start:'2027-03-01', days:4}).map(e => e.key), __tabi.entriesOf({destination:'インドネシア・ジャカルタ', start:'2027-03-01', days:4}).map(e => e.key)]''')
@@ -121,6 +123,10 @@ async def main():
         check('国を選び直す（タイ）：時差・TDAC・電圧', all(w in sec for w in ['日本より 2 時間遅い', 'TDAC', '230 V', '変圧器']) and any('/country/0066L.xml' in s for s in seen) and any('/rate/thb/jpy' in s for s in seen), sec[:700])
         await pg.goto(URL + '#trip-%s-packing' % sid); await pg.wait_for_timeout(300)
         check('出発前にやること：タイは電圧の確かめと TDAC', '電圧に合う機器か確かめる' in await pg.inner_text('#prep-sec') and 'TDAC' in await pg.inner_text('#prep-sec'))
+
+        # 海外の旅は、日本の祭り・行事を集めない
+        await pg.goto(URL + '#trip-%s-wish' % sid); await pg.wait_for_timeout(500)
+        check('海外の旅：祭り・行事は「集めていない」と出す（都道府県のエラーにしない）', '海外の旅なので' in await pg.inner_text('#cand-events') and '都道府県が分かりません' not in await pg.inner_text('#cand-events'), await pg.inner_text('#cand-events'))
 
         # 今日のモードともしものとき
         await pg.goto(URL + '#today-' + sid); await pg.wait_for_timeout(500)
