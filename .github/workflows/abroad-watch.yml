@@ -1,0 +1,41 @@
+# 海外の旅の情報の見直し（毎週月曜 9:17、日本時間）。
+# 公式サイトが開けるか・免除の期限・外務省の「査証、出入国審査」の変化・国の表の変化・確かめた日の古さを調べ、
+# 知らせることがあれば Issue（ラベル abroad-watch）に書く。変わった表は abroad-watch/日付 の枝に上げる（main には入れない）。
+name: abroad-watch
+on:
+  schedule:
+    - cron: '17 0 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: write
+  issues: write
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install openpyxl babel pytz pycountry
+      - name: 調べる
+        run: python tools/check_abroad.py --report report.md
+      - name: 見直すことを Issue に書く
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ ! -s report.md ]; then echo '知らせることはありません'; exit 0; fi
+          if ! git diff --quiet -- tools/abroad_watch.json src/44-abroad-data.js; then
+            br="abroad-watch/$(date +%Y%m%d)"
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git switch -c "$br"
+            git add tools/abroad_watch.json src/44-abroad-data.js
+            git commit -m '海外の旅の情報の見直し（自動）'
+            git push -f origin "$br"
+            printf '\n---\n変わった表は枝 `%s` に上げました（main には入れていません）：%s/%s/compare/main...%s\n' "$br" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$br" >> report.md
+          fi
+          gh label create abroad-watch --color 0E8A16 --description '海外の旅の情報の見直し' --force
+          n=$(gh issue list --label abroad-watch --state open --json number --jq '.[0].number // empty')
+          if [ -n "$n" ]; then gh issue comment "$n" --body-file report.md; else gh issue create --title '海外の旅の情報の見直し' --label abroad-watch --body-file report.md; fi

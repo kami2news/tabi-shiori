@@ -18,7 +18,7 @@ var ENT = {
   eta_uk:{t:'ETA（電子渡航認証）を申請する', d:'2025 年 1 月 8 日から、日本のパスポートでも英国に入る（乗り継ぎを含む）ときに要ります。申請は英国政府のサイトか公式アプリで行います。', u:'https://www.gov.uk/guidance/apply-for-an-electronic-travel-authorisation-eta', due:21},
   eta_au:{t:'ETA（サブクラス 601）を申請する', d:'オーストラリアに観光で入るときに要ります。申請は豪州政府の公式アプリ（AustralianETA）で行います。', u:'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/electronic-travel-authority-601', due:21},
   nzeta:{t:'NZeTA を申請する', d:'ニュージーランドに入るときに要ります。申請はニュージーランド政府のサイトか公式アプリで行います。', u:'https://www.immigration.govt.nz/new-zealand-visas/visas/visa/nzeta', due:21},
-  kr:{t:'電子入国申告（e-Arrival Card）を出す', d:'日本のパスポートは K-ETA の申請が 2027 年 12 月 31 日まで免除されています（2026 年 11 月 23 日に韓国法務部が延長を発表）。免除で入るときは、到着前に電子入国申告を出します。', u:'https://www.e-arrivalcard.go.kr/', due:3, until:'2027-12-31',
+  kr:{t:'電子入国申告（e-Arrival Card）を出す', d:'日本のパスポートは K-ETA の申請が 2027 年 12 月 31 日まで免除されています（2026 年 11 月 23 日に韓国法務部が延長を発表）。免除で入るときは、到着前に電子入国申告を出します。', u:'https://e-arrivalcard.go.kr/', due:3, until:'2027-12-31',
     after:'K-ETA の免除は 2027 年 12 月 31 日まで（2026 年 12 月 5 日の時点で、2028 年からの扱いは発表されていません）。出発前に K-ETA の公式サイトで確かめます。', afterU:'https://www.k-eta.go.kr/'},
   cn:{t:'ビザが要らない条件を確かめる', d:'日本のパスポートで 30 日以内の観光などは、2028 年 12 月 31 日までの入国はビザが要りません（2026 年 12 月 1 日に中国外交部が延長を発表）。', u:'https://www.mofa.go.jp/mofaj/toko/visa/index.html', due:30, until:'2028-12-31',
     after:'中国のビザ免除は 2028 年 12 月 31 日の入国まで（2026 年 12 月 5 日の時点で、その後の扱いは発表されていません）。発表がなければビザが要ります。在日本中国大使館の案内で確かめます。', afterU:'https://www.mofa.go.jp/mofaj/toko/visa/index.html'},
@@ -337,7 +337,9 @@ function abroadSection(t){
     '<a class="km1-link" href="https://worldweather.wmo.int/en/home.html" target="_blank" rel="noopener">World Weather Information Service（WMO）</a></dd></div>';
   h += '</dl>';
   var es = entriesOf(t, co);
+  var stale = abroadStale();
   h += '<h3 class="ab-h3">入国の手続き<span class="ab-h3__sub">日本のパスポートで観光の短い旅のとき（' + ABROAD_CHECKED + ' に確認）</span></h3>' +
+    (stale ? '<p class="ab-warn">' + icon('status-warning') + '確かめてから ' + stale + NB + '日たっています。変わっているかもしれないので、公式のサイトで必ず確かめます。</p>' : '') +
     (es.length ? '<ul class="ab-ent">' + es.map(function(e){ return '<li class="ab-ent__row' + (e.late ? ' ab-ent__row--warn' : '') + '"><b>' + esc(e.t) + '</b><span>' + esc(e.d) + '</span>' + entLink(e.u) + (e.more || []).map(function(m){ return entLink(m[1], m[0]); }).join('') + '</li>'; }).join('') + '</ul>'
       : '<p class="sec-note">' + (c.generic ? 'この国の手続きは、このサイトではまだ調べていません。' : 'ここに書いた手続きはありません。') + 'ビザや入国カードが要らないかを、下の外務省のページと、その国の大使館の案内で確かめます。</p>') +
     '<p class="ab-ent__mofa"><a class="km1-link" href="' + esc(mofaPage(t, co, 'safety', 2)) + '" target="_blank" rel="noopener">査証、出入国審査（外務省 安全対策基礎データ・' + esc(c.n) + '）</a></p>' +
@@ -349,6 +351,8 @@ function abroadSection(t){
   return h + '</section>';
 }
 
+/* 入国の手続きを確かめてから 180 日を過ぎたら、その日数（過ぎていなければ 0）。毎週の見直し（.github/workflows/abroad-watch.yml）とは別に、画面でも知らせる */
+function abroadStale(now){ var d = Math.floor(((now || today()) - pd(ABROAD_CHECKED)) / 864e5); return d > 180 ? d : 0; }
 function entLink(u, label){ return '<a class="km1-link" href="' + esc(u) + '" target="_blank" rel="noopener">' + (label ? esc(label) + '：' : '') + esc(u.replace(/^https:\/\//, '').replace(/\/$/, '')) + '</a>'; }
 
 /* しおり（印刷）の「海外の旅のメモ」 */
@@ -419,4 +423,4 @@ document.addEventListener('click', function(e){
 
 /* 自動テスト（tests/abroad.py）から中の計算を呼ぶための入口。画面の動きには使わない */
 window.__tabi = {ccFromText:ccFromText, zoneOf:zoneOf, timeDiff:timeDiff, jpAtNoon:jpAtNoon, isAbroad:isAbroad, trip:function(){ return trip(); }, budget:budget, memberCount:memberCount,
-  shareCopy:shareCopy, bookLinks:bookLinks, tripStayCtx:tripStayCtx, routeLinks:routeLinks, entriesOf:entriesOf, settle:settle};
+  shareCopy:shareCopy, bookLinks:bookLinks, tripStayCtx:tripStayCtx, routeLinks:routeLinks, entriesOf:entriesOf, settle:settle, abroadStale:abroadStale};

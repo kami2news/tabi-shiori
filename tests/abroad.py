@@ -63,6 +63,8 @@ async def main():
         # 免除の期限：K-ETA は 2027 年末、中国は 2028 年末まで（2026 年 11・12 月の発表）
         late = await pg.evaluate('''() => [['韓国 ソウル','2027-06-01'],['韓国 ソウル','2028-01-05'],['中国 上海','2028-06-01'],['中国 上海','2029-01-05']].map(([d,s]) => __tabi.entriesOf({destination:d, start:s, days:3}).some(e => e.late))''')
         check('免除の期限で「条件が変わっていないか確かめる」に切り替わる', late == [False, True, False, True], late)
+        st = await pg.evaluate("[__tabi.abroadStale(new Date(2027, 2, 1)), __tabi.abroadStale(new Date(2027, 6, 1)) > 180]")
+        check('確かめてから 180 日を過ぎると、古いかもしれないと出す', st == [0, True], st)
         bali = await pg.evaluate('''() => [__tabi.entriesOf({destination:'バリ島ウブド', start:'2027-03-01', days:4}).map(e => e.key), __tabi.entriesOf({destination:'インドネシア・ジャカルタ', start:'2027-03-01', days:4}).map(e => e.key)]''')
         check('インドネシア：到着ビザと All Indonesia、バリ島だけ観光税', bali == [['id_voa', 'id_all', 'id_bali'], ['id_voa', 'id_all']], bali)
 
