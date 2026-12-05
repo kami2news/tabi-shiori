@@ -17,7 +17,7 @@ function prepAuto(t){
   });
   if (t.packing.length && t.packing.some(function(p){ return !p.done; })) L.push({key:'pack', title:'持ち物をそろえる', due:at(2), why:'持ち物リストのうち、まだ用意していない物があります', act:'goto-tab', tab:'packing'});
   var abroad = isAbroad(t);
-  L.push({key:'wx', title:'天気予報を確かめる', due:at(1), why:abroad ? '現地の気象機関の予報で確かめます。このサイトでは、海外は過去の実績（例年の目安）だけを出します' : '気象庁の週間天気予報は 7 日先までです', act:'goto-tab', tab:abroad ? 'info' : 'recommend'});
+  L.push({key:'wx', title:'天気予報を確かめる', due:at(1), why:abroad ? '現地の気象機関の予報で確かめます。このサイトでは、海外は過去の実績（例年の目安）だけを出します' : '気象庁の週間天気予報は 7 日先までです', act:'goto-tab', tab:abroad ? 'info' : 'recommend', url:abroad ? 'https://worldweather.wmo.int/en/home.html' : ''});
   L = L.concat(abroadPrep(t, at));
   if (t.members.length > 1) L.push({key:'share', title:'しおりを印刷するか、共有リンクを送る', due:at(3), why:'集合の場所と時刻を、みんなが持っているようにします'});
   if (t.days > 1 || t.items.some(function(x){ return x.cat === 'move' && x.mode === 'plane'; })) L.push({key:'charge', title:'スマートフォンの充電器・モバイルバッテリーを用意する', due:at(1), why:'地図や電子のきっぷに使うので、旅の途中で切れないように'});

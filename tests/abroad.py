@@ -48,7 +48,8 @@ async def main():
 
         # 行き先の文字から国を見分ける（日本の地名と取り違えない）
         cases = {'ハワイ・ホノルル': 'US', 'スパリゾートハワイアンズ': '', '福島県いわき市': 'JP', 'バリ島': 'ID', 'インドネシア・ジャカルタ': 'ID', 'インド・デリー': 'IN',
-                 'タイ・バンコク': 'TH', 'タイ': 'TH', '中国地方': '', 'パリ': 'FR', 'ポルト': 'PT', 'ポルトガル': 'PT', 'グアム': 'GU', 'サイパン': 'MP', '韓国 ソウル': 'KR', '台北': 'TW'}
+                 'タイ・バンコク': 'TH', 'タイ': 'TH', '中国地方': '', 'パリ': 'FR', 'ポルト': 'PT', 'ポルトガル': 'PT', 'グアム': 'GU', 'サイパン': 'MP', '韓国 ソウル': 'KR', '台北': 'TW', 'アイスランド・レイキャビク': 'IS', 'クロアチア ドゥブロヴニク': 'HR', 'ジョージア州アトランタ': 'US', 'ジョージア トビリシ': 'GE',
+                 'パプアニューギニア': 'PG', 'ギニア': 'GN', '南スーダン': 'SS', 'ドミニカ共和国': 'DO'}
         got = await pg.evaluate('cs => Object.keys(cs).map(k => [k, __tabi.ccFromText(k)])', cases)
         bad = [g for g in got if g[1] != cases[g[0]]]
         check('行き先の文字から国を見分ける（ハワイアンズや中国地方は国内のまま）', not bad, bad)
@@ -58,6 +59,12 @@ async def main():
               await pg.evaluate('[__tabi.jpAtNoon(-1140), __tabi.jpAtNoon(-120), __tabi.jpAtNoon(0), __tabi.jpAtNoon(60)]'))
         dst = await pg.evaluate('''() => [__tabi.timeDiff({destination:'ロンドン', start:'2027-07-10', days:3}).text, __tabi.timeDiff({destination:'ロンドン', start:'2027-07-10', days:3}).dst, __tabi.timeDiff({destination:'ロンドン', start:'2027-01-10', days:3}).text]''')
         check('時差とサマータイム（ロンドン：夏は 8 時間、冬は 9 時間遅い）', dst == ['日本より 8 時間遅い', True, '日本より 9 時間遅い'], dst)
+
+        # 免除の期限：K-ETA は 2027 年末、中国は 2028 年末まで（2026 年 11・12 月の発表）
+        late = await pg.evaluate('''() => [['韓国 ソウル','2027-06-01'],['韓国 ソウル','2028-01-05'],['中国 上海','2028-06-01'],['中国 上海','2029-01-05']].map(([d,s]) => __tabi.entriesOf({destination:d, start:s, days:3}).some(e => e.late))''')
+        check('免除の期限で「条件が変わっていないか確かめる」に切り替わる', late == [False, True, False, True], late)
+        bali = await pg.evaluate('''() => [__tabi.entriesOf({destination:'バリ島ウブド', start:'2027-03-01', days:4}).map(e => e.key), __tabi.entriesOf({destination:'インドネシア・ジャカルタ', start:'2027-03-01', days:4}).map(e => e.key)]''')
+        check('インドネシア：到着ビザと All Indonesia、バリ島だけ観光税', bali == [['id_voa', 'id_all', 'id_bali'], ['id_voa', 'id_all']], bali)
 
         # 見本の旅を海外（ハワイ）にする
         await pg.click('#hero-sample'); await pg.wait_for_timeout(300)
@@ -126,12 +133,51 @@ async def main():
         bk = await pg.inner_text('#booklet') if await pg.locator('#booklet').count() else await pg.inner_text('body')
         check('しおりに「海外の旅のメモ」', '海外の旅のメモ' in bk and '時差' in bk and '緊急の電話' in bk, bk[:300])
 
+        # 表にない国（アイスランド）：外務省の一覧から、通貨・時間帯・コンセント・外務省のページ
+        await pg.goto(URL + '#trip-%s-info' % sid); await pg.wait_for_timeout(300)
+        await pg.select_option('#ab-cc', 'IS'); await pg.wait_for_timeout(600)
+        sec = await pg.inner_text('#abroad-sec'); html = await pg.inner_html('#abroad-sec')
+        check('表にない国（アイスランド）：時差・通貨・コンセント・外務省の安全対策基礎データ', all(w in sec for w in ['アイスランド', '日本より 9\u00a0時間遅い', 'ISK', 'C・F 型・230\u00a0V', 'まだ調べていません']) and 'pcsafetymeasure_282.html#menu_2' in html and 'pcsafetymeasure_282.html#menu_5' in html and any('/country/0354L.xml' in s for s in seen), sec[:700])
+        await pg.goto(URL + '#sos-' + sid); await pg.wait_for_timeout(300)
+        check('もしものとき（表にない国）：外務省の緊急時の連絡先と大使館', 'pcsafetymeasure_282.html#menu_5' in await pg.inner_html('.sos') and 'pcsafetymeasure_282.html#menu_6' in await pg.inner_html('.sos'))
+
+        # ドルで立て替えて、円で精算する
+        await pg.goto(URL + '#trip-%s-info' % sid); await pg.wait_for_timeout(300)
+        await pg.select_option('#ab-cc', 'US'); await pg.wait_for_timeout(600)
+        await pg.goto(URL + '#trip-%s-budget' % sid); await pg.wait_for_timeout(300)
+        if await pg.locator('#add-pay').count():
+            before = await pg.evaluate('Object.values(__tabi.settle(__tabi.trip()).paid).reduce((a, b) => a + b, 0)')
+            await pg.click('#add-pay'); await pg.wait_for_timeout(200)
+            await pg.fill('#g-ptitle', 'ルアウのショー'); await pg.fill('#g-pamount', '90'); await pg.select_option('#g-pcur', 'USD')
+            await pg.click('dialog[open] button[type=submit]'); await pg.wait_for_timeout(300)
+            body = await pg.inner_text('#panel')
+            after = await pg.evaluate('Object.values(__tabi.settle(__tabi.trip()).paid).reduce((a, b) => a + b, 0)')
+            check('ドルの立て替え：ドルのまま見せて、円で精算する', '90\u00a0USD（約 13,950\u00a0円）' in body and '旅のレート' in body and round(after - before) == 13950, (body[body.find('ルアウ'):][:80], after - before))
+        else:
+            check('立て替えのボタンがある', False, 'add-pay なし')
+
         # 国内に戻すと消える
         await pg.goto(URL + '#trip-%s-info' % sid); await pg.wait_for_timeout(300)
         await pg.select_option('#ab-cc', 'JP'); await pg.wait_for_timeout(300)
         check('日本に戻すと国内の旅', '国内の旅' in await pg.inner_text('#abroad-sec') and not await pg.evaluate('__tabi.isAbroad(__tabi.trip())'))
         rl = await pg.evaluate("__tabi.routeLinks(__tabi.trip(), {day:1, mode:'train'}, {from:'東京', to:'金沢'}).map(x => x.label)")
         check('国内の経路は Yahoo!乗換案内も出す', 'Yahoo!乗換案内' in rl, rl)
+
+        # 外務省と為替が読めないとき：何度も読みに行かない（描き直しのたびに読む繰り返しにならない）
+        ctx2 = await b.new_context(viewport={'width': 1280, 'height': 900}); hits = []
+        async def route2(r):
+            u = r.request.url
+            if 'frankfurter' in u or 'ezairyu' in u: hits.append(u); return await r.fulfill(status=503, body='x', headers=CORS)
+            return await (r.continue_() if u.startswith('file:') else r.abort())
+        await ctx2.route('**/*', route2)
+        p2 = await ctx2.new_page(); p2.on('pageerror', lambda e: errors.append(str(e)))
+        await p2.goto(URL); await p2.wait_for_timeout(300); await p2.click('#hero-sample'); await p2.wait_for_timeout(300)
+        sid2 = await p2.evaluate("location.hash.split('-')[1]")
+        await p2.goto(URL + '#trip-%s-info' % sid2); await p2.wait_for_timeout(300)
+        await p2.select_option('#ab-cc', 'TH'); await p2.wait_for_timeout(2500)
+        sec2 = await p2.inner_text('#abroad-sec')
+        check('読めないときは 1 回ずつで止め、手で入れる案内と読み直しのボタンを出す', len(hits) <= 2 and 'このの' not in sec2 and '読み込めませんでした' in sec2 and 'もう一度読み込む' in sec2, (len(hits), sec2[-300:]))
+        await ctx2.close()
 
         check('画面のエラーなし', not errors, errors)
         await b.close()

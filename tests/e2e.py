@@ -45,10 +45,20 @@ def jma_fc():
             {"reportDatetime": base.isoformat() + "T11:00:00+09:00", "timeSeries": [{"timeDefines": days, "areas": [{"area": {"name": "石川県"}, "weatherCodes": ["100", "101", "200", "300", "400", "100", "100"], "pops": ["", "20", "30", "70", "60", "10", "0"], "reliabilities": ["", "", "A", "B", "C", "A", "A"]}]},
              {"timeDefines": days, "areas": [{"area": {"name": "金沢"}, "tempsMin": ["", "1", "2", "3", "4", "5", "6"], "tempsMax": ["", "11", "12", "13", "14", "15", "16"]}]}]}]
 EVS = {"query": {"search": [{"title": "金沢冬の灯り祭"}, {"title": "金沢百万石まつり"}, {"title": "アエノコト"}, {"title": "能登の祭"}]}}
+# 見本の旅の日（今日から 21 日後のあとの金曜から 3 日間）に合わせて、祭りの時期の見本を作る（日がたっても重なり方が変わらないように）
+def _sample_days():
+    import datetime
+    d = (datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).date() + datetime.timedelta(days=21))
+    while d.weekday() != 4: d += datetime.timedelta(days=1)
+    return d, d + datetime.timedelta(days=2)
+_S, _E = _sample_days()
+_FEST = '毎年%d月%d日から%sに行われる' % (_S.month, _S.day, ('%d日' % _E.day) if _E.month == _S.month else ('%d月%d日' % (_E.month, _E.day)))
+_AENO = '毎年%d月と%d月に行われる' % (_S.month, _S.month % 12 + 1)
+HMG = 6 if _S.month not in (5, 6, 7) else 10
 EVX = {"query": {"pages": [
-    {"title": "金沢冬の灯り祭", "extract": "金沢冬の灯り祭は、石川県金沢市で毎年12月25日から27日に行われる行事。1990年12月1日に始まった。", "pageprops": {"wikibase_item": "Q10"}},
-    {"title": "金沢百万石まつり", "extract": "金沢百万石まつりは、石川県金沢市で毎年6月第1土曜日を中心に開催される。", "pageprops": {"wikibase_item": "Q11"}},
-    {"title": "アエノコト", "extract": "アエノコトは、奥能登で古くから行われている農耕儀礼。毎年12月と翌年2月に行われる。"},
+    {"title": "金沢冬の灯り祭", "extract": "金沢冬の灯り祭は、石川県金沢市で" + _FEST + "行事。1990年12月1日に始まった。", "pageprops": {"wikibase_item": "Q10"}},
+    {"title": "金沢百万石まつり", "extract": "金沢百万石まつりは、石川県金沢市で毎年%d月第1土曜日を中心に開催される。" % HMG, "pageprops": {"wikibase_item": "Q11"}},
+    {"title": "アエノコト", "extract": "アエノコトは、奥能登で古くから行われている農耕儀礼。" + _AENO + "。"},
     {"title": "能登の祭", "extract": "能登の祭は能登地方の祭りの総称である。"}]}}
 TILE = bytes.fromhex('89504e470d0a1a0a0000000d4948445200000001000000010806000000'+'1f15c4890000000d49444154789c63f8cfc0f01f0005000201a2c3b0f20000000049454e44ae426082')
 async def route(r):
@@ -177,7 +187,7 @@ async def main():
         check('祭り：旅の日程と重なるものを出す', '金沢冬の灯り祭' in evt and '旅の日程と重なる' in evt and 'アエノコト' in evt and '百万石' not in evt, evt[:400])
         await pg.click('#events-all'); await pg.wait_for_timeout(200)
         evt2 = await pg.inner_text('#cand-events')
-        check('祭り：ほかの時期も見られる', '金沢百万石まつり' in evt2 and '6月第1土曜日' in evt2, evt2[:400])
+        check('祭り：ほかの時期も見られる', '金沢百万石まつり' in evt2 and ('%d月第1土曜日' % HMG) in evt2, evt2[:400])
 
         # お店の候補
         await pg.click('#foods-go'); await pg.wait_for_timeout(3500)

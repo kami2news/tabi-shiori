@@ -140,15 +140,16 @@ function quickPayDialog(t){
   if (t.members.length < 2) { toast('立て替えは、参加する人が 2 人以上のときに記録できます。「基本情報」で人を入れます。', {kind:'warning'}); return; }
   var last = ui.qpPayer && find(t.members, ui.qpPayer) ? ui.qpPayer : t.members[0].id;
   openDialog({title:'立て替えを記録', submitLabel:'記録', focusSel:'#quick-pay', initialFocus:'#qp-amt',
-    body:field('qp-amt', '金額（円）', '<input class="km1-input num qp-amt" id="qp-amt" name="amt" inputmode="numeric" autocomplete="off" aria-describedby="qp-amt-hint">', '全員で割ります。割る人を変えるときは「予算」で直します', null, true) +
+    body:field('qp-amt', curOptions(t, '') ? '金額' : '金額（円）', '<input class="km1-input num qp-amt" id="qp-amt" name="amt" inputmode="decimal" autocomplete="off" aria-describedby="qp-amt-hint">', '全員で割ります。割る人を変えるときは「予算」で直します', null, true) +
+      (curOptions(t, '') ? field('qp-cur', '通貨', '<select class="km1-select" id="qp-cur" name="cur">' + curOptions(t, isAbroad(t) && t.fx ? t.fx.cur : '') + '</select>') : '') +
       '<fieldset class="cat-pick"><legend>何に</legend><div class="cat-pick__opts">' + QP_WHAT.map(function(w, i){ return '<label class="cat-pick__opt"><input type="radio" name="what" value="' + esc(w) + '"' + (i === 0 ? ' checked' : '') + '>' + esc(w) + '</label>'; }).join('') + '</div></fieldset>' +
       '<fieldset class="cat-pick"><legend>払った人</legend><div class="cat-pick__opts">' + t.members.map(function(m){ return '<label class="cat-pick__opt"><input type="radio" name="payer" value="' + esc(m.id) + '"' + (m.id === last ? ' checked' : '') + '>' + esc(m.name) + '</label>'; }).join('') + '</div></fieldset>',
     onSubmit:function(f, fail){
       var amt = parseAmount(val(f, 'amt')); if (isNaN(amt) || !amt) { fail('amt', '金額を数字で入れてください（例：1200）。'); return false; }
       var what = (f.querySelector('input[name=what]:checked') || {}).value || 'そのほか', payer = (f.querySelector('input[name=payer]:checked') || {}).value;
-      var td = todayOf(t), rec = {id:uid(), title:what + '（' + td.d + NB + '日目）', amount:amt, payer:payer, among:[]};
+      var td = todayOf(t), cur = f.elements.cur ? val(f, 'cur') : '', rec = {id:uid(), title:what + '（' + td.d + NB + '日目）', amount:amt, cur:cur, payer:payer, among:[]};
       t.payments.push(rec); ui.qpPayer = payer; commit(); render();
-      toast(yen(amt) + ' を記録しました（' + (find(t.members, payer) || {}).name + 'が立て替え）。', {kind:'success', action:'元に戻す', onAction:function(){ t.payments = t.payments.filter(function(x){ return x !== rec; }); commit(); render(); }});
+      toast((cur ? fmtMoney(amt, cur) : yen(amt)) + ' を記録しました（' + (find(t.members, payer) || {}).name + 'が立て替え）。', {kind:'success', action:'元に戻す', onAction:function(){ t.payments = t.payments.filter(function(x){ return x !== rec; }); commit(); render(); }});
       return '#quick-pay';
     }});
 }

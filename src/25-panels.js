@@ -307,7 +307,7 @@ function settle(t){
   t.payments.forEach(function(p){
     var among = (p.among && p.among.length ? p.among : t.members.map(function(m){ return m.id; })).filter(function(id){ return id in bal; });
     if (!(p.payer in bal) || !among.length) return;
-    var amt = Number(p.amount) || 0;
+    var amt = (Number(p.amount) || 0) * fxRate(t, p.cur);   // 現地の通貨は旅のレートで円にして精算する
     paid[p.payer] += amt; bal[p.payer] += amt;
     among.forEach(function(id){ owe[id] += amt / among.length; bal[id] -= amt / among.length; });
   });
@@ -330,10 +330,11 @@ function panelSettle(t){
   if (!t.payments.length) return h + emptyRow('宿代やごはん代を誰かがまとめて払ったら、ここに記録します。旅の最後に、誰が誰にいくら渡せば精算できるかを出します。') + '</section>';
   h += '<ul class="km1-list km1-list--dividers">' + t.payments.map(function(p){
     var among = p.among && p.among.length && p.among.length < t.members.length ? p.among.map(function(id){ return memberName(t, id); }).join('、') + 'で割る' : '全員で割る';
-    return editRow({act:'edit-pay', id:p.id, domId:'pay-' + p.id, lead:icon('wallet'), title:esc(p.title || '立て替え'), desc:esc(memberName(t, p.payer) + 'が払った · ' + among), meta:esc(yen(p.amount))});
+    return editRow({act:'edit-pay', id:p.id, domId:'pay-' + p.id, lead:icon('wallet'), title:esc(p.title || '立て替え'), desc:esc(memberName(t, p.payer) + 'が払った · ' + among), meta:esc(p.cur ? costLabel(t, p.amount, 'total', p.cur) : yen(p.amount))});
   }).join('') + '</ul>';
-  var r = settle(t);
+  var r = settle(t), foreign = t.payments.filter(function(p){ return p.cur; }), noRate = foreign.filter(function(p){ return !fxRate(t, p.cur); }).length;
   h += '<h3 class="sub-title">精算のしかた</h3>';
+  if (foreign.length) h += '<p class="sec-note">現地の通貨の立て替えは、旅のレート（' + (t.fx && t.fx.rate ? '1' + NB + esc(t.fx.cur) + ' = ' + fmtRate(t.fx.rate) + NB + '円' : 'まだ入っていません') + '）で円にして精算します。' + (noRate ? 'レートがないので、' + noRate + NB + '件は精算に入っていません。' : '') + '</p>';
   h += r.moves.length ? '<ul class="settle-list">' + r.moves.map(function(m){
     return '<li><span class="settle-who">' + esc(memberName(t, m.from)) + '</span>' + icon('arrow-right') + '<span class="settle-who">' + esc(memberName(t, m.to)) + '</span><span class="settle-amt num">' + esc(yen(m.v)) + '</span></li>';
   }).join('') + '</ul>' : '<p class="sec-note">いまは精算の必要はありません。</p>';

@@ -167,7 +167,8 @@ function payDialog(t, p){
   var isNew = !p; p = p || {payer:(t.members[0] || {}).id, among:[]};
   var all = !p.among || !p.among.length;
   var body = field('g-ptitle', '内容', '<input class="km1-input" id="g-ptitle" name="ptitle" value="' + esc(p.title || '') + '" aria-describedby="g-ptitle-hint">', '例：宿代（2 泊分）', null, true) +
-    '<div class="frow">' + field('g-pamount', '金額（円）', '<input class="km1-input num" id="g-pamount" name="pamount" inputmode="numeric" value="' + (p.amount || '') + '" aria-describedby="g-pamount-hint">', '', null, true) +
+    '<div class="frow">' + field('g-pamount', curOptions(t, p.cur) ? '金額' : '金額（円）', '<input class="km1-input num" id="g-pamount" name="pamount" inputmode="decimal" value="' + (p.amount || '') + '" aria-describedby="g-pamount-hint">', '', null, true) +
+    (curOptions(t, p.cur) ? field('g-pcur', '通貨', '<select class="km1-select" id="g-pcur" name="pcur">' + curOptions(t, p.cur) + '</select>') : '') +
     field('g-payer', '払った人', '<select class="km1-select" id="g-payer" name="payer">' + t.members.map(function(m){ return '<option value="' + esc(m.id) + '"' + (m.id === p.payer ? ' selected' : '') + '>' + esc(m.name) + '</option>'; }).join('') + '</select>') + '</div>' +
     '<fieldset class="cat-pick" id="g-among" aria-describedby="g-among-hint"><legend>割る人</legend><div class="pay-among">' + t.members.map(function(m){
       return '<label class="km1-check"><input type="checkbox" class="km1-check__box" name="among" value="' + esc(m.id) + '"' + (all || p.among.indexOf(m.id) >= 0 ? ' checked' : '') + '><span>' + esc(m.name) + '</span></label>';
@@ -183,7 +184,7 @@ function payDialog(t, p){
       if (!among.length) { var h = $('#g-among-hint', f); h.textContent = '割る人を 1 人以上選んでください。'; h.classList.add('km1-hint--error'); $('input[name=among]', f).focus(); return false; }
       if (!title || isNaN(amt) || !amt) return false;
       var rec = isNew ? {id:uid()} : p;
-      Object.assign(rec, {title:title, amount:amt, payer:val(f, 'payer'), among:among.length === t.members.length ? [] : among});
+      Object.assign(rec, {title:title, amount:amt, cur:f.elements.pcur ? val(f, 'pcur') : (rec.cur || ''), payer:val(f, 'payer'), among:among.length === t.members.length ? [] : among});
       if (isNew) t.payments.push(rec);
       commit(); render(); return '#pay-' + rec.id;
     }});
